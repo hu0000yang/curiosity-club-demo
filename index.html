@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>好奇心俱乐部 · 体验版（演示数据）</title>
+<style>
+  :root{
+    --paper:#f3f1ec; --ink:#15171b; --ink-2:#4a4d55; --ink-3:#8b8d93;
+    --line:rgba(21,23,27,.12); --line-2:rgba(21,23,27,.06);
+    --night:#080c16; --night-2:#101a2c; --amber:#e3a661; --amber-soft:#f2c894;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    overflow:hidden;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+  .serif{font-family:"Songti SC","Noto Serif SC",Georgia,serif}
+  #app{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .view{position:absolute;inset:0;display:none;opacity:0;transition:opacity .5s ease}
+  .view.on{display:flex;opacity:1}
+  .view-in{width:100%;height:100%;max-width:1180px;margin:0 auto;position:relative}
+
+  /* ---------------- 主空间 ---------------- */
+  #v-space{background:radial-gradient(120% 90% at 50% 6%,#fcfbf9 0%,#f3f1ec 46%,#e9e6df 100%)}
+  #v-space .grain{position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .032 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .topbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
+    align-items:center;padding:26px 32px;z-index:6}
+  .brand{font-size:12px;letter-spacing:.28em;color:var(--ink-3);text-transform:uppercase;white-space:nowrap}
+  .topbar .meta{display:flex;gap:16px;align-items:center;font-size:12px;color:var(--ink-3)}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:11px;letter-spacing:.04em;
+    color:var(--ink-2);background:rgba(255,255,255,.4)}
+  .pill.sim{border-color:rgba(180,120,40,.3);color:#8a5a1c;background:rgba(227,166,97,.1)}
+  .pill.real{border-color:rgba(40,120,80,.25);color:#2c6b4b;background:rgba(60,150,100,.08)}
+  .ghost{border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:12.5px;color:var(--ink-2);
+    background:rgba(255,255,255,.35);transition:.25s}
+  .ghost:hover{background:#fff;border-color:rgba(21,23,27,.2)}
+
+  .hall{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .island{position:relative;width:min(80vw,780px);height:min(58vh,470px);margin-top:1vh}
+  .island .plate{position:absolute;inset:0;width:100%;height:100%}
+  .being{position:absolute;left:31%;bottom:20%;width:clamp(96px,11.5vw,152px);animation:float 8s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .doors{position:absolute;left:51%;top:27%;right:0;display:flex;align-items:flex-start;
+    flex-wrap:wrap;gap:clamp(16px,3.4vw,34px) clamp(14px,2.8vw,26px)}
+  .entries{display:flex;gap:clamp(16px,3vw,30px);align-items:flex-start}
+  .entry{display:flex;flex-direction:column;align-items:center;gap:10px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .entry:hover{transform:translateY(-4px)}
+  .tile{width:clamp(66px,7.4vw,88px);height:clamp(66px,7.4vw,88px);border-radius:22px;position:relative;
+    background:linear-gradient(165deg,#28303f,#181e2a 60%,#12161f);
+    box-shadow:0 22px 30px -20px rgba(20,25,40,.8), inset 0 1px 0 rgba(255,255,255,.1),
+      inset 0 0 0 1px rgba(255,255,255,.06);
+    display:grid;place-items:center;overflow:hidden}
+  .tile:after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:62%;transform:translateX(-50%);
+    background:linear-gradient(0deg,rgba(242,200,148,.8),rgba(242,200,148,.05));
+    box-shadow:0 0 20px 6px rgba(227,166,97,.34)}
+  .tile .glow{position:absolute;left:50%;bottom:0;width:82%;height:48%;transform:translateX(-50%);
+    background:radial-gradient(60% 100% at 50% 100%,rgba(227,166,97,.38),transparent 70%)}
+  .entry .nm{font-size:12.5px;color:var(--ink-2);letter-spacing:.05em;white-space:nowrap}
+  .entry .tag{font-size:10.5px;color:var(--ink-3);margin-top:-6px;white-space:nowrap}
+  /* 占位门与真实入口在同一行流里，靠 flex 间距分开，不再用绝对定位叠在一起 */
+  .ghostmark{display:flex;flex-direction:column;align-items:center;gap:9px;opacity:.34;
+    margin-top:calc((clamp(66px,7.4vw,88px) - 52px) / 2)}
+  .ghostmark i{width:52px;height:52px;border-radius:15px;border:1px dashed rgba(21,23,27,.24);display:block}
+  .ghostmark em{font-style:normal;font-size:10px;color:var(--ink-3);white-space:nowrap}
+  
+  .space-foot{position:absolute;left:0;right:0;bottom:0;padding:20px 32px 24px;display:flex;
+    justify-content:space-between;align-items:flex-end;gap:24px}
+  .lastline{font-size:13px;color:var(--ink-2);line-height:1.75;max-width:56%}
+  .lastline b{font-weight:500;color:var(--ink)}
+  .foot-actions{display:flex;gap:10px}
+
+  /* ---------------- 世界 ---------------- */
+  #v-world{background:var(--night);color:#eae6df}
+  #v-world .view-in{display:flex;flex-direction:column;max-width:1280px}
+  .hud{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;gap:16px;z-index:6}
+  .hud .left{display:flex;align-items:center;gap:12px;font-size:12.5px;color:rgba(234,230,223,.6);min-width:0}
+  .hud .left .dot{width:5px;height:5px;border-radius:50%;background:var(--amber);opacity:.8;flex:0 0 auto}
+  .hud .left .place{color:#eae6df;font-size:13.5px;letter-spacing:.04em;white-space:nowrap}
+  .stash{display:flex;gap:14px;align-items:center;font-size:12px;color:rgba(234,230,223,.6)}
+  .stash b{color:var(--amber-soft);font-weight:500;margin-left:4px}
+  .hud .right{display:flex;align-items:center;gap:10px}
+  .hud button{border:1px solid rgba(234,230,223,.18);border-radius:999px;padding:8px 14px;font-size:12.5px;
+    color:rgba(234,230,223,.86);background:rgba(255,255,255,.03);transition:.25s;white-space:nowrap}
+  .hud button:hover{background:rgba(255,255,255,.09)}
+
+  .stage{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:20px;margin:0 18px;
+    background:var(--night-2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+  .stage svg.bg{position:absolute;inset:0;width:100%;height:100%}
+  .stage .vign{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 20%,transparent 40%,rgba(4,7,14,.75) 100%)}
+  .hot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;
+    gap:7px;z-index:3}
+  .hot .ring{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;position:relative;
+    border:1px solid rgba(242,200,148,.36);background:radial-gradient(circle at 50% 40%,rgba(227,166,97,.26),rgba(227,166,97,.05));
+    animation:ping 4.2s ease-out infinite;transition:.3s}
+  @keyframes ping{0%{box-shadow:0 0 0 0 rgba(227,166,97,.22)}70%{box-shadow:0 0 0 18px rgba(227,166,97,0)}100%{box-shadow:0 0 0 0 rgba(227,166,97,0)}}
+  .hot .ring svg{width:24px;height:24px;opacity:.95}
+  .hot .lbl{font-size:11px;letter-spacing:.05em;color:rgba(242,200,148,.92);white-space:nowrap;
+    padding:3px 8px;border-radius:999px;background:rgba(8,12,20,.55);backdrop-filter:blur(2px)}
+  .hot:hover .ring{background:radial-gradient(circle at 50% 40%,rgba(242,200,148,.46),rgba(227,166,97,.12));transform:translateY(-2px)}
+  .hot.seen .ring{border-style:dashed;border-color:rgba(234,230,223,.2);background:rgba(255,255,255,.04);animation:none;opacity:.5}
+  .hot.seen .lbl{color:rgba(234,230,223,.35)}
+  .hot.taken .ring{border-color:rgba(120,200,160,.35);background:rgba(90,180,140,.12);animation:none}
+  .hot.taken .lbl{color:rgba(160,220,190,.7)}
+  .hot.locked .ring{border-style:dotted;border-color:rgba(234,230,223,.28);background:rgba(255,255,255,.03);animation:none}
+  .hot.locked .lbl{color:rgba(234,230,223,.5)}
+  .hot.locked .ring:after{content:"";position:absolute;right:6px;bottom:6px;width:9px;height:7px;border-radius:2px;
+    border:1px solid rgba(242,200,148,.7)}
+
+  .panel{position:relative;z-index:4;margin:12px 18px 16px;padding:18px 22px 16px;border-radius:18px;
+    background:linear-gradient(180deg,rgba(18,26,42,.92),rgba(10,15,26,.96));
+    box-shadow:0 -20px 60px -30px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.06);
+    display:grid;grid-template-columns:1fr 300px;gap:20px}
+  .nar{font-size:14.5px;line-height:1.8;color:rgba(234,230,223,.84);max-height:8.6em;overflow:auto;
+    padding-right:8px;scrollbar-width:thin}
+  .nar p{margin:0 0 9px}
+  .nar .ev{color:rgba(242,200,148,.92)}
+  .nar .warn{color:rgba(255,206,150,.95)}
+  .effects{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+  .tag{font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid rgba(227,166,97,.28);
+    color:rgba(242,200,148,.9);background:rgba(227,166,97,.07)}
+  .tag.item{border-color:rgba(120,200,160,.3);color:rgba(170,225,195,.92);background:rgba(90,180,140,.08)}
+  .tag.flag{border-color:rgba(242,200,148,.48);color:#ffe6c4;background:rgba(227,166,97,.16)}
+  .tag.rel{border-color:rgba(150,185,235,.32);color:rgba(188,212,242,.95);background:rgba(120,155,225,.1)}
+  .tag.place{border-color:rgba(234,230,223,.2);color:rgba(234,230,223,.62);background:rgba(255,255,255,.03)}
+  .tag.todo{border-style:dashed;border-color:rgba(234,230,223,.28);color:rgba(234,230,223,.7);background:rgba(255,255,255,.02)}
+  .rowlabel{font-size:10px;letter-spacing:.16em;color:rgba(234,230,223,.3);margin:11px 0 6px}
+  .pocket{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(234,230,223,.16);
+    background:rgba(255,255,255,.035);border-radius:999px;padding:6px 11px;font-size:12px;
+    color:rgba(234,230,223,.82);transition:.22s}
+  .chip:hover{border-color:rgba(227,166,97,.42);background:rgba(227,166,97,.12);color:#fff2df}
+  .chip .u{font-size:10px;color:rgba(242,200,148,.7);letter-spacing:.06em}
+  .emptyline{font-size:11.5px;color:rgba(234,230,223,.28)}
+  .choices{display:flex;flex-wrap:wrap;gap:8px}
+  .choices button{border:1px solid rgba(234,230,223,.16);background:rgba(255,255,255,.03);
+    border-radius:999px;padding:7px 13px;font-size:12.5px;color:rgba(234,230,223,.85);transition:.22s}
+  .choices button:hover{background:rgba(227,166,97,.14);border-color:rgba(227,166,97,.4);color:#fff2df}
+  .say{display:flex;gap:10px;margin-top:10px}
+  .say input{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(234,230,223,.14);border-radius:999px;
+    padding:10px 16px;color:#f6f1e8;font-size:13.5px;outline:none;transition:.25s;min-width:0}
+  .say input:focus{border-color:rgba(227,166,97,.45);background:rgba(255,255,255,.07)}
+  .say input::placeholder{color:rgba(234,230,223,.32)}
+  .say button{border-radius:999px;padding:0 20px;background:rgba(227,166,97,.9);color:#221607;font-size:13px;font-weight:500}
+  .say button:hover{background:var(--amber-soft)}
+  .say button:disabled{opacity:.45;cursor:default}
+  .busy{position:absolute;right:22px;bottom:6px;font-size:10.5px;letter-spacing:.12em;color:rgba(242,200,148,.7);
+    opacity:0;transition:.3s}
+  .busy.on{opacity:1}
+  .who{display:flex;gap:11px;align-items:flex-start;margin-bottom:10px}
+  .who .av{width:36px;height:36px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(242,200,148,.3);
+    background:radial-gradient(circle at 40% 35%,rgba(242,200,148,.35),rgba(40,30,20,.6));display:grid;place-items:center;
+    font-size:11.5px;color:rgba(242,200,148,.95)}
+  .who .nm{font-size:11.5px;color:rgba(234,230,223,.55);letter-spacing:.05em}
+  .bubble{font-size:13.5px;line-height:1.78;color:rgba(255,246,235,.94)}
+  .bubble .badge{display:inline-block;font-size:10px;letter-spacing:.08em;padding:2px 7px;border-radius:6px;
+    margin-right:7px;vertical-align:1px;border:1px solid rgba(227,166,97,.35);color:rgba(242,200,148,.95);
+    background:rgba(227,166,97,.12)}
+  .bubble .badge.real{border-color:rgba(120,200,160,.35);color:rgba(170,225,195,.95);background:rgba(90,180,140,.12)}
+  .found{margin-top:14px;padding-top:11px;border-top:1px solid rgba(234,230,223,.09)}
+  .found .fk{font-size:10px;letter-spacing:.16em;color:rgba(234,230,223,.32);margin-bottom:7px}
+  .found div.it{font-size:11.5px;line-height:1.65;color:rgba(234,230,223,.72);padding-left:9px;position:relative;margin-bottom:4px}
+  .found div.it:before{content:"·";position:absolute;left:0;color:rgba(227,166,97,.8)}
+  .found .none{font-size:11.5px;color:rgba(234,230,223,.28)}
+
+  /* ---------------- 记录 ---------------- */
+  #v-record{background:radial-gradient(120% 100% at 50% 0%,#fbfaf7,#efece5 60%,#e6e2da)}
+  .recwrap{position:absolute;inset:0;overflow:auto;padding:64px 28px 40px;display:flex;justify-content:center}
+  .card{width:min(560px,100%);background:rgba(255,255,255,.62);border:1px solid rgba(21,23,27,.1);
+    border-radius:22px;padding:32px 32px 26px;box-shadow:0 40px 80px -50px rgba(21,23,27,.45);
+    backdrop-filter:blur(6px);height:fit-content;animation:rise .6s cubic-bezier(.2,.8,.2,1)}
+  @keyframes rise{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+  .card .dt{font-size:11px;letter-spacing:.2em;color:var(--ink-3)}
+  .card h2{font-size:22px;font-weight:400;margin:11px 0 6px;letter-spacing:.03em}
+  .card .sub{font-size:12.5px;color:var(--ink-3)}
+  .card .sec{margin-top:22px;padding-top:16px;border-top:1px solid var(--line-2)}
+  .card .sec .k{font-size:11px;letter-spacing:.16em;color:var(--ink-3);margin-bottom:9px}
+  .card ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.85;color:var(--ink-2)}
+  .card ul li::marker{color:var(--amber)}
+  .hook{font-size:13.5px;line-height:1.8;color:var(--ink-2);background:rgba(227,166,97,.08);
+    border-left:2px solid rgba(227,166,97,.5);padding:11px 14px;border-radius:0 10px 10px 0}
+  .card .acts{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+  .solid{background:var(--ink);color:#f6f3ec;border-radius:999px;padding:12px 22px;font-size:13px}
+  .solid:hover{background:#000;transform:translateY(-1px)}
+  .card .acts .ghost{padding:12px 20px;font-size:13px}
+
+  /* ---------------- 抽屉 ---------------- */
+  .sheet{position:fixed;inset:0;z-index:40;display:none}
+  .sheet.on{display:block}
+  .sheet .mask{position:absolute;inset:0;background:rgba(10,12,16,.35);backdrop-filter:blur(2px)}
+  .sheet .body{position:absolute;right:0;top:0;bottom:0;width:min(430px,94vw);background:#faf9f6;
+    padding:28px 26px;overflow:auto;box-shadow:-30px 0 60px -40px rgba(0,0,0,.4);animation:slide .35s ease}
+  @keyframes slide{from{transform:translateX(18px);opacity:.4}to{transform:none;opacity:1}}
+  .sheet h3{font-size:15px;font-weight:500;margin:0 0 4px}
+  .sheet .small{font-size:11.5px;color:var(--ink-3);line-height:1.7}
+  .field{margin-top:16px}
+  .field .fk{font-size:10.5px;letter-spacing:.12em;color:var(--ink-3);margin-bottom:5px}
+  .field .fv{font-size:13px;line-height:1.7;color:var(--ink);border-bottom:1px dashed var(--line);padding-bottom:5px}
+  .field .fv.empty{color:#b3a89a;font-style:italic}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .seg span{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(21,23,27,.05);color:var(--ink-2)}
+  .rule{font-size:12.5px;line-height:1.8;color:var(--ink-2);padding-left:14px;position:relative;margin-bottom:6px}
+  .rule:before{content:"—";position:absolute;left:0;color:var(--amber)}
+  .close{position:absolute;right:18px;top:16px;font-size:12px;color:var(--ink-3)}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important}
+  }
+  @media (max-width:860px){
+    .island{width:88vw;height:44vh}
+    .being{left:26%;width:84px}
+    .doors{left:45%;top:24%}
+    .panel{grid-template-columns:1fr;max-height:56vh;overflow:auto}
+    .nar{max-height:5em}
+    .space-foot{flex-direction:column;align-items:flex-start;gap:12px}
+    .lastline{max-width:100%}
+    .stash{display:none}
+  }
+  @media (max-width:560px){
+    .island{height:42vh}
+    .being{left:22%;width:68px}
+    .doors{left:45%;top:20%}
+    .ghostmark em{font-size:9.5px}
+    .topbar{flex-wrap:wrap;gap:10px;padding:16px}
+    .topbar .meta{gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .pill{font-size:10px;padding:4px 9px}
+    .ghost{padding:7px 12px;font-size:11.5px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 主空间 ================= -->
+  <section class="view on" id="v-space">
+    <div class="grain"></div>
+    <div class="view-in">
+      <div class="topbar">
+        <div class="brand">好奇心俱乐部</div>
+        <div class="meta">
+          <span class="pill" style="border-color:rgba(180,120,40,.3);color:#8a5a1c;background:rgba(227,166,97,.1)">体验版 · 演示数据</span>
+          <span id="space-ai" class="pill">—</span>
+          <button class="ghost" id="btn-sheet">她的资料</button>
+        </div>
+      </div>
+
+      <div class="hall">
+        <div class="island">
+          <svg class="plate" viewBox="0 0 760 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <defs>
+              <linearGradient id="pg" x1="0" y1="0" x2="0.2" y2="1">
+                <stop offset="0" stop-color="#fbf9f5"/><stop offset="0.55" stop-color="#f1eee7"/><stop offset="1" stop-color="#e4e0d6"/>
+              </linearGradient>
+              <clipPath id="pc">
+                <path d="M380 84 L642 206 Q656 214 642 222 L380 334 L118 222 Q104 214 118 206 Z"/>
+              </clipPath>
+            </defs>
+            <ellipse cx="382" cy="330" rx="268" ry="34" fill="#1b1b20" opacity=".075"/>
+            <path d="M380 84 L642 206 Q656 214 642 222 L380 334 L118 222 Q104 214 118 206 Z"
+                  fill="url(#pg)" stroke="rgba(21,23,27,.10)" stroke-width="1"/>
+            <g clip-path="url(#pc)" fill="none">
+              <path d="M380 128 L584 220 L380 292 L176 220 Z" stroke="rgba(21,23,27,.06)"/>
+
+            </g>
+          </svg>
+          <div class="being" aria-hidden="true">
+            <svg viewBox="0 0 200 260" fill="none">
+              <ellipse cx="100" cy="246" rx="44" ry="6" fill="#15171b" opacity=".1"/>
+              <path d="M100 58c16 0 28 12 28 28 0 10-4 18-11 23 8 5 13 15 13 25v48c0 5-3 8-8 8H78c-5 0-8-3-8-8v-48c0-10 5-20 13-25-7-5-11-13-11-23 0-16 12-28 28-28z"
+                stroke="#15171b" stroke-width="1.6" opacity=".82"/>
+              <path d="M84 59c3-13 10-20 16-20s13 7 16 20" stroke="#15171b" stroke-width="1.6" opacity=".82"/>
+              <circle cx="91" cy="88" r="2.2" fill="#15171b"/><circle cx="109" cy="88" r="2.2" fill="#15171b"/>
+              <path d="M94 99c3 2.6 8 2.6 12 0" stroke="#15171b" stroke-width="1.5" stroke-linecap="round" opacity=".65"/>
+              <path d="M63 140c-7 9-9 22-9 36v28M137 140c7 9 9 22 9 36v28" stroke="#15171b" stroke-width="1.5" stroke-linecap="round" opacity=".5"/>
+              <rect x="112" y="150" width="26" height="34" rx="8" stroke="#15171b" stroke-width="1.4" opacity=".5"/>
+              <circle cx="126" cy="118" r="1.5" fill="#e3a661"/>
+            </svg>
+          </div>
+          <div class="doors">
+            <div class="entries" id="entries"></div>
+            <div class="ghostmark" aria-hidden="true"><i></i><em>另一扇门 · 还没有出现</em></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-foot">
+        <div class="lastline" id="lastline">还没有进去过。门缝里有暖色的光。</div>
+        <div class="foot-actions"><button class="ghost" id="btn-records">上次的记录</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 世界 ================= -->
+  <section class="view" id="v-world">
+    <div class="view-in">
+      <div class="hud">
+        <div class="left">
+          <span class="dot"></span><span id="w-world">余烬图书馆</span><span>/</span>
+          <span class="place" id="w-place">穹顶大厅</span>
+        </div>
+        <div class="stash"><span>口袋 <b id="w-inv">0</b></span><span>线索 <b id="w-clue">0</b></span></div>
+        <div class="right"><span style="font-size:10.5px;letter-spacing:.08em;color:rgba(242,200,148,.72);border:1px solid rgba(242,200,148,.25);border-radius:999px;padding:5px 10px;white-space:nowrap">体验版 · 演示</span><button id="btn-leave">结束探索</button></div>
+      </div>
+
+      <div class="stage" id="stage"><div class="vign"></div></div>
+
+      <div class="panel">
+        <div>
+          <div class="nar" id="nar"></div>
+          <div class="effects" id="effects"></div>
+          <div class="rowlabel">口袋里 · 点一下就是用它</div>
+          <div class="pocket" id="pocket"><span class="emptyline">还是空的</span></div>
+          <div class="rowlabel">下一步</div>
+          <div class="choices" id="choices"></div>
+          <div class="say">
+            <input id="say" autocomplete="off" placeholder="你想说什么，或者想做什么？">
+            <button id="btn-say">说</button>
+          </div>
+        </div>
+        <div>
+          <div class="who">
+            <div class="av" id="who-av">阿灰</div>
+            <div><div class="nm" id="who-nm">守夜人阿灰</div></div>
+          </div>
+          <div class="bubble" id="bubble">……</div>
+          <div class="found" id="found"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 记录 ================= -->
+  <section class="view" id="v-record">
+    <div class="topbar">
+      <div class="brand">探索记录</div>
+      <div class="meta"><span class="pill" style="border-color:rgba(180,120,40,.3);color:#8a5a1c;background:rgba(227,166,97,.1)">体验版 · 演示数据</span><button class="ghost" id="btn-home">回主空间</button></div>
+    </div>
+    <div class="recwrap"><div class="card" id="card"></div></div>
+  </section>
+
+  <!-- ================= 抽屉 ================= -->
+  <div class="sheet" id="sheet">
+    <div class="mask" id="sheet-mask"></div>
+    <div class="body">
+      <button class="close" id="sheet-close">关闭</button>
+      <h3>她的资料（体验版演示）</h3>
+      <div class="small"><b>这里显示的是虚构的演示数据，不是真实孩子的档案。</b>本地完整版本把资料存在本机的一个资料文件里；只有代称、年龄、年级、兴趣摘要，以及和话题相关的一条课程进度会进入模型。公开体验版不含任何真实资料，也没有后端与模型调用。</div>
+      <div class="field"><div class="fk">称呼</div><div class="fv" id="p-alias">—</div></div>
+      <div class="field"><div class="fk">年龄 / 年级</div><div class="fv" id="p-age">—</div></div>
+      <div class="field"><div class="fk">最近感兴趣</div><div class="fv" id="p-int">—</div></div>
+      <div class="field"><div class="fk">当前进度</div><div id="p-pos" class="seg"></div></div>
+      <div class="field"><div class="fk">教材版本</div><div class="fv" id="p-book">—</div></div>
+      <div class="field"><div class="fk">资料来源（体验版）</div><div class="fv" id="p-src">—</div></div>
+      <div class="field"><div class="fk">这个世界的规矩</div><div id="p-rules"></div></div>
+    </div>
+  </div>
+</div>
+
+<script src="demo-data.js"></script>
+<script src="demo-engine.js"></script>
+<script>
+const S = {view:'space', scene:null, state:null, busy:false, worlds:[], aiEnabled:false};
+const $ = id => document.getElementById(id);
+
+async function api(path, body){
+  const opt = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
+  const r = await fetch('/api/v2/' + path, opt);
+  return await r.json();
+}
+function show(v){
+  S.view = v;
+  ['space','world','record'].forEach(k=>document.getElementById('v-'+k).classList.toggle('on', k===v));
+}
+
+/* ================= 主空间 ================= */
+function renderEntries(){
+  const box = $('entries'); box.innerHTML = '';
+  (S.worlds || []).forEach(w=>{
+    const el = document.createElement('button');
+    el.className = 'entry';
+    el.innerHTML = '<span class="tile"><span class="glow"></span></span>' +
+                   '<span class="nm">' + w.name + '</span>' +
+                   '<span class="tag">' + (w.size ? w.size + ' 间屋子' : '') + '</span>';
+    el.addEventListener('click', ()=>enterWorld(w.id));
+    box.appendChild(el);
+  });
+
+}
+
+function renderSpace(){
+  const el = $('space-ai');
+  el.textContent = S.aiEnabled ? '真实模型：已开启' : '模拟对话（体验版无后端）';
+  el.className = 'pill ' + (S.aiEnabled ? 'real' : 'sim');
+  renderEntries();
+  const cards = (S.state && S.state.cards) || [];
+  const c = cards[cards.length-1];
+  if (c){
+    const g = (c.moments || []).filter(x=>x.startsWith('带走了'))[0];
+    $('lastline').innerHTML = '上次在 <b>' + c.place + '</b>，' + (g || '什么也没带走') +
+      '。<br><span style="color:#8b8d93">' + (c.next_hook || '') + '</span>';
+  } else {
+    $('lastline').textContent = '还没有进去过。门缝里有暖色的光。';
+  }
+  $('btn-records').style.display = cards.length ? '' : 'none';
+}
+
+async function enterWorld(id){
+  const r = await api('enter', {world: id || 'ember'});
+  if (!r.ok) { alert('进不去：' + (r.error||'')); return; }
+  S.scene = r.scene;
+  const st = await api('state'); S.state = st; S.aiEnabled = !!(st.ai && st.ai.enabled);
+  renderWorld(r.scene, '', [], null, false);
+  show('world');
+}
+
+/* ================= 场景绘制 ================= */
+const SCENE_SVG = {
+  atrium: () => `
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0c1526"/><stop offset="55%" stop-color="#152238"/><stop offset="100%" stop-color="#1e2436"/>
+      </linearGradient>
+      <radialGradient id="halo" cx="50%" cy="18%" r="55%">
+        <stop offset="0" stop-color="#f2c894" stop-opacity=".33"/><stop offset="60%" stop-color="#e3a661" stop-opacity=".07"/><stop offset="100%" stop-color="#e3a661" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#sky)"/><rect width="100%" height="100%" fill="url(#halo)"/>
+    <g opacity=".5" stroke="#f2c894" stroke-width="1" fill="none">
+      <path d="M-40 470 Q 250 150 560 470" opacity=".28"/><path d="M40 470 Q 300 210 520 470" opacity=".18"/>
+    </g>
+    <g fill="#0a1120" opacity=".85">
+      <rect x="-20" y="300" width="150" height="240"/><rect x="250" y="250" width="120" height="290"/><rect x="470" y="285" width="160" height="255"/>
+    </g>
+    <g stroke="#8fa2c0" stroke-width=".8" opacity=".25">
+      <path d="M0 380h600M0 430h600M0 480h600"/><path d="M60 250v300M180 250v300M330 250v300M470 250v300M560 250v300"/>
+    </g>
+    <g stroke="#8fa2c0" stroke-opacity=".3" fill="#0c1526">
+      <rect x="468" y="238" width="132" height="232"/><path d="M468 292h132M468 346h132M468 400h132" stroke-opacity=".45"/>
+    </g>
+    <g fill="#2c3a55" opacity=".9">
+      <rect x="476" y="256" width="7" height="34"/><rect x="486" y="262" width="6" height="28"/><rect x="496" y="252" width="8" height="38"/>
+      <rect x="508" y="266" width="6" height="24"/><rect x="536" y="306" width="7" height="38"/><rect x="548" y="314" width="6" height="30"/>
+      <rect x="560" y="302" width="8" height="42"/><rect x="478" y="358" width="7" height="40"/><rect x="490" y="366" width="6" height="32"/>
+    </g>
+    <g opacity=".85">
+      <rect x="215" y="300" width="170" height="26" rx="3" fill="#2b2433" stroke="#e3a661" stroke-opacity=".35"/>
+      <rect x="205" y="326" width="190" height="12" rx="3" fill="#211b29"/>
+    </g>
+    <g stroke="#f2c894" stroke-opacity=".55" fill="none">
+      <path d="M300 86v104" stroke-width="1"/><path d="M262 190h76l-10 22h-56z" fill="#231c2a" stroke-opacity=".5"/>
+      <circle cx="300" cy="120" r="30" fill="#f2c894" opacity=".12" stroke="none"/>
+    </g>
+    <ellipse cx="300" cy="500" rx="240" ry="55" fill="#0a0e18" opacity=".6"/>`,
+  maproom: () => `
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0a1220"/><stop offset="60%" stop-color="#122033"/><stop offset="100%" stop-color="#1a2233"/>
+      </linearGradient>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#sky)"/>
+    <g fill="#0b1524" stroke="#7f93b3" stroke-opacity=".22">
+      <rect x="150" y="70" width="450" height="290"/>
+      ${Array.from({length:5},(_,r)=>Array.from({length:6},(_,c)=>
+        `<rect x="${164+c*72}" y="${88+r*56}" width="58" height="40" rx="2" fill="#101b2c" stroke-opacity=".28"/>`).join('')).join('')}
+    </g>
+    <g>
+      <rect x="18" y="70" width="118" height="290" fill="#0e1a2b" stroke="#7f93b3" stroke-opacity=".3"/>
+      <rect x="26" y="80" width="102" height="270" fill="#b9cfe0" opacity=".1"/>
+      <path d="M77 80v270M26 215h102" stroke="#0b1524" stroke-width="3" opacity=".6"/>
+      <path d="M136 90 L420 470 L300 470 L136 200 Z" fill="#cfe0ea" opacity=".055"/>
+    </g>
+    <rect x="0" y="360" width="600" height="160" fill="#0a1424" opacity=".7"/>
+    <path d="M0 360h600" stroke="#7f93b3" stroke-opacity=".18"/>
+    <g>
+      <rect x="200" y="330" width="230" height="14" rx="3" fill="#2a2433" stroke="#e3a661" stroke-opacity=".3"/>
+      <path d="M215 344v70M415 344v70" stroke="#2a2433" stroke-width="8"/>
+      <path d="M240 330 L300 300 L390 316 L400 332 Z" fill="#e8e0cf" opacity=".22"/>
+    </g>
+    <ellipse cx="300" cy="500" rx="240" ry="52" fill="#0a0e18" opacity=".55"/>`,
+  greenhouse: () => `
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0b1a1c"/><stop offset="60%" stop-color="#12282a"/><stop offset="100%" stop-color="#182b2c"/>
+      </linearGradient>
+      <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#a8d8c8" stop-opacity=".16"/><stop offset="100%" stop-color="#a8d8c8" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#sky)"/><rect width="100%" height="55%" fill="url(#mist)"/>
+    <g stroke="#9fc9bd" stroke-opacity=".28" fill="none">
+      <path d="M0 120 Q300 -10 600 120"/>
+      ${Array.from({length:7},(_,i)=>`<path d="M${i*100} ${120+Math.sin(i)*6} V430" stroke-opacity=".12"/>`).join('')}
+      <path d="M0 240h600M0 350h600" stroke-opacity=".15"/>
+    </g>
+    <g stroke="#7fb7a4" stroke-opacity=".5" fill="none">
+      <path d="M330 0 V120" stroke-width="2"/>
+      <path d="M330 120 C 300 160, 300 210, 340 240 C 380 270, 360 320, 320 340" stroke-width="1.4"/>
+      <path d="M330 160 C 370 175, 385 210, 375 235" stroke-width="1.2" stroke-opacity=".6"/>
+      <path d="M320 240 C 285 260, 275 300, 300 325" stroke-width="1.2" stroke-opacity=".6"/>
+    </g>
+    <g fill="#0e1f21" stroke="#7fb7a4" stroke-opacity=".2">
+      <ellipse cx="220" cy="470" rx="190" ry="34"/><ellipse cx="120" cy="486" rx="60" ry="14" opacity=".8"/><ellipse cx="470" cy="482" rx="70" ry="16" opacity=".7"/>
+    </g>
+    <g fill="#dff0e6" opacity=".05"><circle cx="300" cy="120" r="120"/></g>
+    <g stroke="#9fc9bd" stroke-opacity=".22" fill="none"><path d="M0 430h600M0 452h600" stroke-opacity=".12"/></g>
+    <g fill="#242a2a" stroke="#e3a661" stroke-opacity=".25">
+      <rect x="250" y="400" width="120" height="14" rx="3"/><path d="M262 414v42M358 414v42" stroke="#242a2a" stroke-width="7"/>
+    </g>
+    <ellipse cx="300" cy="502" rx="250" ry="48" fill="#080f11" opacity=".6"/>`,
+  archive: () => `
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#070a11"/><stop offset="70%" stop-color="#0d1420"/><stop offset="100%" stop-color="#111823"/>
+      </linearGradient>
+      <radialGradient id="candle" cx="50%" cy="52%" r="38%">
+        <stop offset="0" stop-color="#f2c894" stop-opacity=".26"/><stop offset="100%" stop-color="#f2c894" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#sky)"/><rect width="100%" height="100%" fill="url(#candle)"/>
+    <g fill="#0a1018" stroke="#8ea0b8" stroke-opacity=".26">
+      <rect x="40" y="60" width="200" height="400"/><rect x="360" y="40" width="210" height="420"/>
+    </g>
+    <g stroke="#8ea0b8" stroke-opacity=".26">
+      ${Array.from({length:6},(_,r)=>`<path d="M40 ${100+r*60}h200M360 ${90+r*60}h210"/>`).join('')}
+    </g>
+    <g opacity=".55">
+      ${Array.from({length:32},(_,i)=>{
+        const col=i%8, row=Math.floor(i/8);
+        const x1=52+col*24, y1=64+row*60, x2=372+col*24, y2=54+row*60;
+        const cols=['#4a3c2c','#2f3f52','#3d3242','#4a4030'];
+        return `<rect x="${x1}" y="${y1}" width="6" height="32" rx="1" fill="${cols[i%4]}"/>`+
+               `<rect x="${x2}" y="${y2}" width="6" height="32" rx="1" fill="${cols[(i+2)%4]}"/>`;
+      }).join('')}
+    </g>
+    <g stroke="#e3a661" stroke-opacity=".22"><path d="M300 60v400"/></g>
+    <g stroke="#8e9db3" stroke-opacity=".18"><path d="M0 470h600"/></g>
+    <ellipse cx="300" cy="500" rx="250" ry="46" fill="#05080d" opacity=".7"/>`
+};
+
+const OBJ_ICON = {
+  desk:'<path d="M6 11h12v2H6zM7 13v5M17 13v5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
+  lamp:'<path d="M12 3v6M8 15h8l-2-5H10z" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="12" cy="18" r="2.4" stroke="currentColor" stroke-width="1.3" fill="none"/>',
+  shelf:'<path d="M5 4v16M19 4v16M5 9h14M5 14h14" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
+  compass:'<circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M12 7.5 14 12l-4 4.5L12 7.5z" stroke="currentColor" stroke-width="1.2" fill="none"/>',
+  chart:'<path d="M5 5h14v14H5z" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M7 15l3-4 3 2 3-5" stroke="currentColor" stroke-width="1.2" fill="none"/>',
+  drawer:'<rect x="5" y="6" width="14" height="12" rx="1.6" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M5 12h14M10 14.5h4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
+  seed:'<path d="M12 18c4-2 6-5 6-8a6 6 0 0 0-12 0c0 3 2 6 6 8z" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M12 18v-7" stroke="currentColor" stroke-width="1.2"/>',
+  tree:'<path d="M12 4v9M12 8l4 3M12 11l-4 3M8 18h8" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/>',
+  pot:'<path d="M7 9h10l-1.4 9H8.4z" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M6 9h12" stroke="currentColor" stroke-width="1.3"/>',
+  book:'<path d="M5 5.5c3-1 5 0 7 1 2-1 4-2 7-1v12c-3-1-5 0-7 1-2-1-4-2-7-1z" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M12 6.5v12" stroke="currentColor" stroke-width="1.1"/>'
+};
+
+function tagClass(t){
+  if (t.indexOf('带走') === 0) return ' item';
+  if (t.indexOf('变化') === 0) return ' flag';
+  if (t.indexOf('关系') === 0) return ' rel';
+  if (t.indexOf('到了') === 0) return ' place';
+  if (t.indexOf('未完成') === 0) return ' todo';
+  return '';
+}
+
+function renderWorld(scene, narration, effects, ai, blocked, say){
+  $('w-world').textContent = scene.world.name;
+  $('w-place').textContent = scene.place.name;
+  $('w-inv').textContent = (scene.inventory||[]).length;
+  $('w-clue').textContent = (scene.clues||[]).length;
+
+  const stage = $('stage');
+  stage.querySelectorAll('.hot').forEach(n=>n.remove());
+  const old = stage.querySelector('svg.bg'); if (old) old.remove();
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','bg'); svg.setAttribute('viewBox','0 0 600 520');
+  svg.setAttribute('preserveAspectRatio','xMidYMid slice');
+  svg.innerHTML = (SCENE_SVG[scene.place.id] || SCENE_SVG.atrium)();
+  stage.insertBefore(svg, stage.firstChild);
+
+  (scene.objects||[]).forEach(o=>{
+    const d = document.createElement('button');
+    d.className = 'hot' + (o.locked ? ' locked' : (o.taken ? ' taken' : (o.seen ? ' seen' : '')));
+    d.style.left = o.x + '%'; d.style.top = o.y + '%';
+    d.innerHTML = '<span class="ring"><svg viewBox="0 0 24 24">' + (OBJ_ICON[o.shape]||OBJ_ICON.desk) + '</svg></span>' +
+                  '<span class="lbl">' + o.name + '</span>';
+    d.addEventListener('click', ()=>doAct({choice:'observe:'+o.id}));
+    stage.appendChild(d);
+  });
+
+  const nar = $('nar'); nar.innerHTML = '';
+  const p1 = document.createElement('p'); p1.className = 'ev'; p1.textContent = scene.event;
+  nar.appendChild(p1);
+  if (narration){
+    const p2 = document.createElement('p');
+    if (blocked) p2.className = 'warn';
+    p2.textContent = narration; nar.appendChild(p2);
+  }
+
+  const ef = $('effects'); ef.innerHTML = '';
+  (effects||[]).forEach(t=>{
+    const s = document.createElement('span');
+    s.className = 'tag' + tagClass(t);
+    s.textContent = t; ef.appendChild(s);
+  });
+
+  const pocket = $('pocket'); pocket.innerHTML = '';
+  const inv = scene.inventory || [];
+  if (!inv.length){ pocket.innerHTML = '<span class="emptyline">还是空的。看见能拿的东西，点它。</span>'; }
+  inv.forEach(it=>{
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.innerHTML = it.name + ' <span class="u">用</span>';
+    b.title = (it.props||[]).join(' · ') || it.text || '';
+    b.addEventListener('click', ()=>doAct({choice:'use:'+it.id}));
+    pocket.appendChild(b);
+  });
+
+  const ch = $('choices'); ch.innerHTML = '';
+  (scene.exits||[]).forEach(e=>{
+    const b = document.createElement('button');
+    b.textContent = (e.locked ? '🔒 ' : '') + e.label;
+    if (e.locked) b.style.cssText = 'border-style:dashed;color:rgba(234,230,223,.5)';
+    b.addEventListener('click', ()=>doAct({choice:e.id}));
+    ch.appendChild(b);
+  });
+  (scene.choices||[]).forEach(c=>{
+    if (c.id.startsWith('goto:')) return;
+    const b = document.createElement('button'); b.textContent = c.label;
+    b.addEventListener('click', ()=>doAct({choice:c.id}));
+    ch.appendChild(b);
+  });
+  (scene.threads||[]).forEach(t=>{
+    const b = document.createElement('button');
+    b.textContent = '你提过：' + (t.text.length>14 ? t.text.slice(0,14)+'…' : t.text);
+    b.style.cssText = 'border-style:dotted;color:rgba(234,230,223,.55)';
+    b.addEventListener('click', ()=>doAct({choice:'thread:'+t.id}));
+    ch.appendChild(b);
+  });
+
+  const char = scene.character;
+  $('who-av').textContent = char ? char.name.slice(-2) : '屋';
+  $('who-nm').textContent = char ? char.name + (char.changed ? ' · 抱着书' : (char.warm ? ' · 认得你了' : '')) : '这里很安静';
+  if (say){
+    // 事件当场的人物回应：人物没有走过来，只有声音从别处传下来
+    $('who-av').textContent = say.name.slice(-2);
+    $('who-nm').textContent = say.name + (say.from ? ' · 在' + say.from : '');
+    renderBubble(say.text, null, null);
+  }
+  else if (ai) renderBubble(ai.text, ai.mode, ai.error);
+  else if (char) renderBubble(char.line, null, null);
+  else renderBubble('屋子里只有纸和光在动。你想看哪儿，走过去就行。', null, null);
+
+  const found = $('found');
+  const cl = (scene.clues||[]).slice(-3);
+  found.innerHTML = '<div class="fk">她已经知道</div>' + (cl.length
+      ? cl.map(c=>'<div class="it">'+c.text+'</div>').join('')
+      : '<div class="none">还没有。看看屋子里的东西，或者随便问一句。</div>');
+
+  $('say').disabled = false; $('btn-say').disabled = false;
+}
+
+function renderBubble(text, mode, error){
+  const b = $('bubble'); b.innerHTML = '';
+  if (mode === 'sim'){
+    const t = document.createElement('span'); t.className = 'badge'; t.textContent = '模拟'; b.appendChild(t);
+  } else if (mode === 'real'){
+    const t = document.createElement('span'); t.className = 'badge real'; t.textContent = '真实模型'; b.appendChild(t);
+  }
+  b.appendChild(document.createTextNode(text || '……'));
+  if (mode === 'sim' && error && error !== 'DISABLED'){
+    const n = document.createElement('div');
+    n.style.cssText = 'font-size:11px;color:rgba(242,200,148,.55);margin-top:7px';
+    n.textContent = '（模型没接上：' + error + '，这句是本地模拟，不代表模型回复）';
+    b.appendChild(n);
+  }
+}
+
+async function doAct(payload){
+  if (S.busy) return;
+  S.busy = true; $('btn-say').disabled = true;
+  try{
+    const r = await api('act', payload);
+    if (!r.ok){ renderBubble('这一步没走通：' + (r.error||''), null, null); return; }
+    S.scene = r.scene;
+    renderWorld(r.scene, r.narration, r.effects, r.ai, r.blocked, r.say);
+    if (payload.text) $('say').value = '';
+  } finally {
+    S.busy = false; $('btn-say').disabled = false;
+  }
+}
+
+$('btn-say').addEventListener('click', ()=>{
+  const t = $('say').value.trim(); if (!t) return; doAct({text:t});
+});
+$('say').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); $('btn-say').click(); } });
+$('btn-leave').addEventListener('click', async ()=>{
+  const r = await api('leave', {});
+  if (!r.ok) return;
+  renderCard(r); show('record');
+});
+
+/* ================= 记录 ================= */
+function renderCard(payload){
+  const rec = payload.record, card = payload.card || {};
+  const moments = (card.moments||[]).filter(Boolean);
+  $('card').innerHTML = `
+    <div class="dt">${rec.date}</div>
+    <h2 class="serif">${rec.world_name} · ${rec.place_name}</h2>
+    <div class="sub">${(rec.places||[]).length>1 ? rec.places.join(' → ') : '一次探索'}${rec.turns?` ｜ 聊了 ${rec.turns} 次`:''}</div>
+    <div class="sec"><div class="k">这次留下的</div>
+      <ul>${moments.length ? moments.map(m=>`<li>${m}</li>`).join('') : '<li>这一次只是看了一会儿，什么也没带走。</li>'}</ul></div>
+    ${(rec.open_events&&rec.open_events.length)?`<div class="sec"><div class="k">还没弄明白的</div>
+      <ul>${rec.open_events.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+    <div class="sec"><div class="k">下次</div><div class="hook">${card.next_hook||'图书馆会重新排列一间屋子。'}</div></div>
+    <div class="acts"><button class="solid" id="again">再进去一次</button><button class="ghost" id="back">回主空间</button></div>`;
+  $('again').addEventListener('click', ()=>enterWorld(payload.world || (S.worlds[0] && S.worlds[0].id) || 'ember'));
+  $('back').addEventListener('click', ()=>{ show('space'); hydrate(); });
+}
+$('btn-home').addEventListener('click', ()=>{ show('space'); hydrate(); });
+$('btn-records').addEventListener('click', async ()=>{
+  const st = await api('state'); const cards = st.cards || [];
+  if (!cards.length) return;
+  const c = cards[cards.length-1];
+  renderCard({record:{date:c.date, world_name:c.world, place_name:c.place, places:[c.place],
+    turns:c.turns||0, open_events:[]}, card:c});
+  show('record');
+});
+
+/* ================= 资料抽屉 ================= */
+function fillSheet(){
+  const st = S.state || {}; const p = st.profile || {};
+  $('p-alias').textContent = p.alias || '—';
+  $('p-age').textContent = (p.age ? p.age + ' 岁' : '未填') + ' / ' + (p.grade || '年级未填');
+  const ints = p.interests || [];
+  $('p-int').textContent = ints.length ? ints.join('、') : '待家长填写';
+  $('p-int').className = 'fv' + (ints.length ? '' : ' empty');
+  const pos = p.position || {};
+  $('p-pos').innerHTML = Object.keys(pos).length
+    ? Object.entries(pos).map(([k,v])=>`<span>${k} ${v}</span>`).join('')
+    : '<span>未提供</span>';
+  const tb = p.textbook || {};
+  $('p-book').textContent = Object.keys(tb).length
+    ? Object.entries(tb).map(([k,v])=>k+' '+v).join('；') : '未提供';
+  const src = p.source || {};
+  $('p-src').textContent = (src.source_files && src.source_files.length)
+    ? '家长提供的两份资料（' + src.source_files.length + ' 个文件，更新于 ' + (src.source_updated_at||'—') + '）'
+    : '未提供';
+  $('p-src').style.fontSize = '11.5px'; $('p-src').style.color = '#8b8d93';
+  $('p-rules').innerHTML = ((S.worlds[0] && S.worlds[0].rules) || []).map(r=>`<div class="rule">${r}</div>`).join('');
+}
+$('btn-sheet').addEventListener('click', ()=>{ fillSheet(); $('sheet').classList.add('on'); });
+$('sheet-close').addEventListener('click', ()=>$('sheet').classList.remove('on'));
+$('sheet-mask').addEventListener('click', ()=>$('sheet').classList.remove('on'));
+
+/* ================= 启动 ================= */
+async function hydrate(){
+  const st = await api('state');
+  S.state = st; S.worlds = st.worlds || []; S.aiEnabled = !!(st.ai && st.ai.enabled);
+  renderSpace();
+}
+
+(async function boot(){
+  try{
+    await hydrate();
+    const q = new URLSearchParams(location.search);
+    if (q.get('goto') === 'world'){ await enterWorld(q.get('world') || 'ember'); }
+    else if (q.get('goto') === 'scene'){
+      const r = await api('scene');
+      if (r.ok){
+        S.scene = r.scene; renderWorld(r.scene, '', [], null, false); show('world');
+        if (q.get('do')) await doAct({choice: q.get('do')});
+        if (q.get('say')) await doAct({text: q.get('say')});
+      }
+    }
+    else if (q.get('goto') === 'record'){
+      const st = await api('state'); const cards = st.cards || [];
+      if (cards.length){
+        const c = cards[cards.length-1];
+        renderCard({record:{date:c.date, world_name:c.world, place_name:c.place, places:[c.place],
+          turns:c.turns||0, open_events:[]}, card:c});
+        show('record');
+      }
+    } else if (q.get('goto') === 'sheet'){ fillSheet(); $('sheet').classList.add('on'); }
+  }catch(e){
+    document.body.innerHTML = '<pre style="padding:40px;font-size:13px">启动失败：'+e+'</pre>';
+  }
+})();
+</script>
+</body>
+</html>
