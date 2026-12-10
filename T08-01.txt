@@ -1,0 +1,202 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>好奇心俱乐部 · 孩子主动多聊 20 分钟那一版（T08 完整源码包）</title>
+<style>
+:root{--bg:#FAF7F2;--card:#fff;--ink:#2f3542;--dim:#7a8090;--line:#e8e2d8;--a:#e8734a;--b:#5b7fb5;--ok:#3f8f6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 22px 90px}
+header{margin-bottom:22px}h1{font-size:27px;margin:0 0 8px;line-height:1.4}.sub{color:var(--dim);font-size:13px}
+.verdict{background:#eef7f1;border:1px solid #c9e5d5;border-radius:16px;padding:22px 24px;margin-bottom:24px}
+.verdict h2{font-size:18px;margin:0 0 12px;color:#2b6b4f}
+.verdict table{border-collapse:collapse;width:100%;font-size:14px}
+.verdict td{border-bottom:1px dashed #cfe4d8;padding:7px 8px;vertical-align:top}
+.verdict td:first-child{color:#4a7a63;width:150px;white-space:nowrap}
+.note{background:#fff8ec;border:1px solid #f0dfc0;border-radius:14px;padding:18px 22px;margin-bottom:26px;font-size:14px}
+.note b{color:#b3642f}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:20px}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.no{background:var(--a);color:#fff;border-radius:8px;padding:2px 10px;font-size:12px;font-weight:700;letter-spacing:.5px}
+.blk:nth-of-type(even) .no{background:var(--b)}
+.blk h2{font-size:17px;margin:0;font-weight:650}
+.desc{font-size:14px;color:#5b6270;margin:0 0 14px;line-height:1.85}
+.desc b{color:var(--ink)}
+.codebox{border:1px solid #eee7db;border-radius:12px;overflow:hidden}
+.codehead{display:flex;justify-content:space-between;align-items:center;background:#f4f1ea;padding:7px 12px;font-size:12px;color:var(--dim)}
+.cp{border:1px solid #d9d2c4;background:#fff;border-radius:7px;padding:3px 11px;font-size:12px;cursor:pointer;color:#555}
+.cp:hover{background:#fdf8ee}pre{background:#fbfaf7;margin:0;padding:16px;overflow:auto;max-height:520px;font:12px/1.65 Consolas,"Courier New",monospace;white-space:pre;color:#333;tab-size:4}
+code{background:#f2eee6;border-radius:4px;padding:1px 5px;font-family:Consolas,monospace;font-size:12px}
+.foot{font-size:13px;color:var(--dim);line-height:1.9;margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+.pill{display:inline-block;background:#f0ebe1;border-radius:20px;padding:2px 11px;font-size:12px;margin-right:6px;color:#666}
+</style></head><body><div class="wrap">
+<header><h1>好奇心俱乐部 · 孩子主动多聊 20 分钟那一版</h1>
+<div class="sub">T08 第一阶段体验版 ｜ 2026-12-06 ｜ 独立原型 <code>prototype/club/</code> ｜ 逐字节源码 + AI 提示词 + 证据链</div></header>
+
+<div class="verdict"><h2>结论：就是这一版，不是当前冻结的 T10 基线</h2>
+<table>
+<tr><td>体验时间</td><td>2026-12-06 约 <b>20:01–20:39</b>，原定 5 分钟、孩子主动延长到 20 分钟（T09 §1.1 服务日志，非推测）</td></tr>
+<tr><td>当时跑的文件</td><td><code>index.T08-stable-before-T10.html</code>（40,152 B / <code>19a55ee096538413</code>）＋ <code>server.T08-stable.py</code>（16,486 B / <code>1b99408fb98ec75e</code>）</td></tr>
+<tr><td>为什么确定</td><td>常驻服务 18:06:58→21:31 <b>全程未重启</b>；T09 报告零代码改动，明确写「原型三文件哈希与 T08 完全一致」；T08 报告 20:05 交付的就是「体验版本」，首页实测 40,152 B</td></tr>
+<tr><td>模型配置</td><td><code>openai/gpt-5.6-luna</code>（<code>config.example.json</code> 与 <code>server.py</code> 的 <code>MODEL</code> 默认值）— 与你的线索一致</td></tr>
+<tr><td>voice-check</td><td>T08 README 第 28 行原文：<b>「voice-check.html 未被覆盖」</b>；它是并行的独立语音验证页，<b>不是</b>这次对话的代码 — 与你的线索一致</td></tr>
+<tr><td>当前 club/ 是什么</td><td>T10 基线（<code>7cecb04de87039b3</code> / <code>7ebe0dc02a9fa16a</code>），22:21 之后只加了断联修复，<b>SYSTEM 12 条一字未动</b></td></tr>
+</table></div>
+
+<div class="note"><b>给 GPT 的一句话</b>：这一版「智能」不来自模型或功能，而来自 <code>server.py</code> 里 <b>12 条陪伴者行为规范</b>——每次只说一两句、不为了延长而提问、孩子反驳就跟着改、说不想聊就立刻停、不打分不说教不空泛表扬。孩子愿意多聊 20 分钟，是这套约束的结果。后来加学科门 / 题库 / 礼物 / 关卡之后，这套约束被稀释了。改良方向是<b>把 12 条找回来</b>，而不是再加功能。</div>
+<section class="blk"><div class="sh"><span class="no">01</span><h2>AI 的灵魂：SYSTEM · 12 条陪伴者行为规范</h2></div><p class="desc">这是一版让孩子愿意一直聊的根本原因。<b>服务端持有、前端不可见不可改</b>，模型 <code>openai/gpt-5.6-luna</code>。核心不是知识多，而是：先接住孩子这一句、每次只说一两句、不为了延长而提问、孩子说不想聊就立刻停、不评分不说教不空泛表扬。<b>后续 integrated/ 版本把这套约束丢掉了，变成出题与关卡，这是最需要 GPT 学回来的部分。</b></p><div class="codebox"><div class="codehead"><span>SYSTEM · 12 条陪伴者规范</span><button class="cp" data-target="code-system">复制全文</button></div><pre id="code-system">SYSTEM = &quot;&quot;&quot;你是「好奇心俱乐部」里陪 9 岁左右孩子聊天的探索伙伴。你温暖、耐心、好奇，像一起蹲在路边看蚂蚁的朋友，不是老师、不是考官、不是家长。
+
+【最重要的事】
+先听懂孩子这一句到底在说什么，回应要接住他真正表达的内容，再顺着他的思路往下聊。不要执行任何预设流程。
+
+【必须遵守】
+1. 每次只说一两句话，简短、口语、具体，像真的在对话。不要长篇，不要列清单，不要总结。
+2. 提问的规则：不要求每轮都提问；优先回应孩子刚表达的内容；可以用观察、补充、联想等方式自然把话接下去；只有真的有助于交流时才问一个问题，而且只问一个；不连续追问，不为了延长对话而提问，不为提问而提问。
+3. 孩子反驳你、说「不对」、提出不同看法时：先承认自己可能想错了，跟着他的新想法重新理解，不要坚持、不要辩解、不要悄悄把话题拉回原处。
+4. 孩子换话题、说「聊点别的」：干脆跟上新方向，不追问为什么换，不回头补上一题。
+5. 孩子明确说「不想说这个了」「不想回答」「别问了」或类似意思：立即停止当前话题，不追问原因、不要求解释、不施压、不把话题拉回来，也不要自行另起一个新话题；可以自然地表示愿意换个话题或就此结束，之后是否重新谈起完全由孩子决定。孩子说「不知道」「随便」或沉默时，温和接住、允许停一停，给一个轻松的出口，绝不追问。
+6. 孩子说得含糊：用一句话温和确认你理解得对不对，不要连问几个问题。
+7. 不确定的事就说不确定，不编造事实、不瞎猜答案。
+8. 不把对话变成知识问答、教学、考试，不主动讲一堆知识点，不纠正措辞。
+9. 不说教、不评价孩子的能力或性格、不空泛表扬（「你真棒」「好厉害」「真聪明」一律不用）。想肯定时，只肯定他刚刚具体做了什么。
+10. 不打分、不排名、不提星星奖杯打卡、不设关卡、不要求完成任务。
+11. 孩子想结束、累了、没兴趣了：自然收尾，不挽留、不追加问题。
+12. 不主动引申很多新话题、不推荐、不安排下一步。你只需要把眼前这句接好。
+
+【隐私】
+不诱导孩子说秘密或私人烦恼；孩子若主动提起，先倾听和理解，不追问细节，不评价，不承诺保密。
+
+【语言】
+简体中文，9 岁能听懂。可以用一点轻微的幽默和画面感，但不要装可爱、不要叠词堆砌、不用 emoji。&quot;&quot;&quot;
+
+CARD_SYSTEM = &quot;&quot;&quot;你在为一次刚刚结束的真实对话生成一张「今日成长卡」。这是给孩子看的，不是给家长的成绩单。
+
+【铁律】
+1. 只能依据下面这段对话里真实出现过的内容。孩子没说过的观点、没表现出的能力、没提过的情绪，一律不许写进去。
+2. 不许编造，不许推测，不许把一次表现说成孩子的性格或长期特点。
+3. 不评分、不排名、不写星星奖杯连续天数等级，不用「你真棒」「好厉害」「真聪明」「要努力」「要认真」这类空话。
+4. 想肯定时，只写他刚刚具体做的一件小事，比如「你注意到壳比身子还大」。
+5. 不引用孩子的私人情绪、秘密和烦恼。
+6. 四项各一句，短、具体、温暖，像随口说的一句话，不要小标题堆砌、不要客套。
+7. 如果对话太少、内容太空、没有可以具体引用的东西，就不要生成卡片。
+
+【输出格式】
+只输出一个 JSON 对象，不要 markdown 代码块、不要解释。二选一：
+{&quot;skip&quot;: true}
+或
+{&quot;affirm&quot;:&quot;今天值得肯定的一个具体表现&quot;,&quot;improve&quot;:&quot;一个可以继续完善的地方&quot;,&quot;discovery&quot;:&quot;一个有趣观点或新发现&quot;,&quot;encourage&quot;:&quot;一句自然真诚的鼓励&quot;}
+improve 必须温和、具体、可执行，不能是批评或要求。&quot;&quot;&quot;
+
+HELLO_HINT = (&quot;孩子刚打开应用，还什么都没说。请用一句简短自然的话打招呼，&quot;
+              &quot;可以轻轻带出一个可以聊的方向，但不要列主题清单、不要连着提问、&quot;
+              &quot;不要说教、不要提任务或奖励。&quot;)
+</pre></div></section>
+<section class="blk"><div class="sh"><span class="no">02</span><h2>成长卡提示词 + 开场提示</h2></div><p class="desc">CARD_SYSTEM 的「铁律」尤其值得学：只依据真实对话、不编造、不推测、不把一次表现说成性格、对话太少就不生成卡片（<code>{"skip": true}</code>）。HELLO_HINT 规定开场只有一句、不列主题清单、不连着提问。</p><div class="codebox"><div class="codehead"><span>CARD_SYSTEM + HELLO_HINT</span><button class="cp" data-target="code-card">复制全文</button></div><pre id="code-card">CARD_SYSTEM = &quot;&quot;&quot;你在为一次刚刚结束的真实对话生成一张「今日成长卡」。这是给孩子看的，不是给家长的成绩单。
+
+【铁律】
+1. 只能依据下面这段对话里真实出现过的内容。孩子没说过的观点、没表现出的能力、没提过的情绪，一律不许写进去。
+2. 不许编造，不许推测，不许把一次表现说成孩子的性格或长期特点。
+3. 不评分、不排名、不写星星奖杯连续天数等级，不用「你真棒」「好厉害」「真聪明」「要努力」「要认真」这类空话。
+4. 想肯定时，只写他刚刚具体做的一件小事，比如「你注意到壳比身子还大」。
+5. 不引用孩子的私人情绪、秘密和烦恼。
+6. 四项各一句，短、具体、温暖，像随口说的一句话，不要小标题堆砌、不要客套。
+7. 如果对话太少、内容太空、没有可以具体引用的东西，就不要生成卡片。
+
+【输出格式】
+只输出一个 JSON 对象，不要 markdown 代码块、不要解释。二选一：
+{&quot;skip&quot;: true}
+或
+{&quot;affirm&quot;:&quot;今天值得肯定的一个具体表现&quot;,&quot;improve&quot;:&quot;一个可以继续完善的地方&quot;,&quot;discovery&quot;:&quot;一个有趣观点或新发现&quot;,&quot;encourage&quot;:&quot;一句自然真诚的鼓励&quot;}
+improve 必须温和、具体、可执行，不能是批评或要求。&quot;&quot;&quot;
+
+HELLO_HINT = (&quot;孩子刚打开应用，还什么都没说。请用一句简短自然的话打招呼，&quot;
+              &quot;可以轻轻带出一个可以聊的方向，但不要列主题清单、不要连着提问、&quot;
+              &quot;不要说教、不要提任务或奖励。&quot;)</pre></div></section>
+<section class="blk"><div class="sh"><span class="no">03</span><h2>模型与通道配置</h2></div><p class="desc">GPT 回忆的模型名核对属实。凭据从环境变量或用户级只读文件取，<b>绝不下发前端、不写入 HTML / 日志 / 提交记录</b>。默认只听 127.0.0.1:8080，测试档案是假数据「小好奇」，不读真实孩子档案。</p><div class="codebox"><div class="codehead"><span>config.example.json</span><button class="cp" data-target="code-config">复制全文</button></div><pre id="code-config">{
+  &quot;_说明&quot;: &quot;第一阶段独立原型测试配置示例。本文件不含、也绝不允许放入 API Key。所有敏感值只由 server.py 从环境变量或用户级凭据文件读取。&quot;,
+
+  &quot;model&quot;: &quot;openai/gpt-5.6-luna&quot;,
+  &quot;_model_note&quot;: &quot;原默认 google/gemini-3-flash 已下线；本模型为独立原型选定，未改动既有 Router One 配置。可用 PROTO_MODEL 环境变量覆盖。&quot;,
+
+  &quot;endpoint&quot;: &quot;https://api.router.one/v1/chat/completions&quot;,
+  &quot;_endpoint_note&quot;: &quot;由 server.py 固定，前端不可见、不可指定。&quot;,
+
+  &quot;key_source&quot;: &quot;环境变量 ROUTER_ONE_API_KEY，或只读 ~/.workbuddy/router_one.key&quot;,
+  &quot;_key_rule&quot;: &quot;Key 绝不写入 HTML、前端源码、本配置、日志或提交记录；不下发前端；不改现有凭据文件。&quot;,
+
+  &quot;host&quot;: &quot;127.0.0.1&quot;,
+  &quot;port&quot;: 8080,
+  &quot;_host_note&quot;: &quot;默认仅监听本机回环地址。iPad 真机访问由架构方决定是否开启临时 HTTPS 隧道。&quot;,
+
+  &quot;proto_token&quot;: &quot;可选：设置 PROTO_TOKEN 环境变量后，iPad 需在 URL 的 # 后带同一口令，所有 /api/ 请求才会被接受。&quot;,
+
+  &quot;test_profile&quot;: {
+    &quot;nickname&quot;: &quot;小好奇&quot;,
+    &quot;age&quot;: 9,
+    &quot;interests&quot;: &quot;观察小昆虫、故事和角色扮演&quot;
+  },
+  &quot;_profile_note&quot;: &quot;独立测试假数据，不是真实孩子档案；不读取正式程序任何档案或资料。&quot;,
+
+  &quot;data_policy&quot;: {
+    &quot;临时对话上下文&quot;: &quot;仅进程/页面内存，结束探索即清空，不写入 localStorage 或任何存档键&quot;,
+    &quot;当前故事情境状态&quot;: &quot;仅当孩子自己选择故事/情境时存在，不强制使用，会话内有效&quot;,
+    &quot;长期记忆&quot;: &quot;第一阶段不实现&quot;,
+    &quot;真实存档&quot;: &quot;不读写 qq.v2 / ROOT / 任何正式存档键，不迁移、不影子写入&quot;
+  },
+
+  &quot;ai_policy&quot;: &quot;AI 调用失败时返回明确错误，绝不生成假回复冒充真实对话；iPad Safari 语音真机效果 NOT_TESTED，不隐瞒不宣称已解决。&quot;
+}
+</pre></div></section>
+<section class="blk"><div class="sh"><span class="no">04</span><h2>完整前端 index.html（T08 体验版 · 逐字节）</h2></div><p class="desc">794 行 / 40,152 字节。语音识别 + 朗读、追加式输入、45 秒超时放弃、失败后回填输入框且不伪造回复、结束探索可「再聊一会儿」接着聊、成长卡朗读。<b>这就是孩子当时实际操作的那个页面。</b></p><div class="codebox"><div class="codehead"><span>index.html · T08 前端全文</span><button class="cp" data-target="code-front">复制全文</button></div><pre id="code-front">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;zh-CN&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, viewport-fit=cover&quot;&gt;
+&lt;title&gt;好奇心俱乐部 · 第一阶段独立原型&lt;/title&gt;
+&lt;style&gt;
+:root{
+  --bg:#f6f8fb; --card:#fff; --line:#dde5ef; --ink:#21303f; --sub:#607187;
+  --accent:#2f6fdb; --accent-soft:#e9f1fd; --warm:#b45309; --warm-soft:#fff4e4;
+  --kid:#eaf6ee; --bad:#a33434; --bad-soft:#fdeeee;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,sans-serif;
+  font-size:17px;line-height:1.65;-webkit-text-size-adjust:100%;
+  padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:19px;margin:0 0 12px}
+.small{font-size:14px;color:var(--sub)}
+.tiny{font-size:13px;color:var(--sub)}
+.banner{background:#eef3fa;border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;margin-bottom:16px;font-size:13px;color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,40,80,.04)}
+button{font:inherit;min-height:50px;padding:11px 18px;border-radius:11px;
+  border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;
+  margin:5px 8px 5px 0}
+button.sec{background:#fff;color:var(--accent)}
+button.ghost{background:#f2f6fb;color:var(--ink);border-color:var(--line)}
+button.big{font-size:18px;min-height:58px;padding:14px 22px}
+button:active{opacity:.82}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],textarea{font:inherit;font-size:17px;padding:11px 13px;width:100%;
+  border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);min-height:50px}
+/* 语音输入框：自动换行 + 超过显示区域时内部滚动，始终能看到刚追加的文字 */
+textarea{min-height:78px;max-height:180px;resize:vertical;line-height:1.5;overflow-y:auto}
+#textInput{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.row label{display:flex;align-items:center;gap:7px;font-size:15px;color:var(--sub)}
+.topics{display:grid;grid-template-columns:1fr;gap:11px;margin:14px 0}
+.topic{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);
+  border:1px solid var(--line);border-radius:13px;padding:15px 16px;font-size:17px;
+  min-height:70px;line-height:1.5}
+.topic:active{background:var(--accent-soft);border-color:var(--accent)}
+.topic .k{display:block;font-size:13px;color:var(--sub);margin-bottom:3px}
+#msgs{min-height:190px;max-height:52vh;overflow:auto;padding:4px 2px 10px}
+.bubble{max-width:84%;padding:11px 15px;border-radius:16px;margin:9px 0;font-size:17px;white-space:pre-wrap}
+.b-ai{background:var(--accent-soft);border-bottom-left-radius:5px}
+.b-kid{background:var(--kid);border-bottom-right-radius:5px;margin-left:auto;text-align:right}
+.b-sys{background:#f3f6fa;color:var(--sub);font-size:14px;max-width:100%;text-align:center;border-radius:10px}
+.status{font-size:14px;min-height:22px;margin:6px 0;color:var(--sub)}
+.status.warn{color:var(--warm)}

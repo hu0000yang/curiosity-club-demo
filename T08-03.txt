@@ -1,0 +1,365 @@
+    h += &#x27;&lt;button class=&quot;topic&quot; onclick=&quot;pickTopic(&#x27;+i+&#x27;)&quot;&gt;&#x27;
+       + &#x27;&lt;span class=&quot;k&quot;&gt;想法 &#x27;+(i+1)+(o.scene?&#x27; · 可以当故事聊&#x27;:&#x27;&#x27;)+&#x27;&lt;/span&gt;&#x27;
+       + esc(o.t) + &#x27;&lt;/button&gt;&#x27;;
+  });
+  $(&#x27;topicList&#x27;).innerHTML = h;
+}
+function nextTopics(){ topicBatch = (topicBatch+1) % TOPIC_BATCHES.length; renderTopics(); }
+function toggleSelfTopic(){ $(&#x27;selfTopicBox&#x27;).classList.toggle(&#x27;hidden&#x27;); }
+function pickTopic(i){
+  var o = TOPIC_BATCHES[topicBatch][i];
+  enterChat(o.t, o.scene);
+}
+function startSelfTopic(){
+  var t = $(&#x27;selfTopicInput&#x27;).value.trim();
+  if(!t){ setStatus(&#x27;先写一句想聊什么，或者直接选「不用主题，直接聊」。&#x27;,&#x27;warn&#x27;); return; }
+  enterChat(t, null);
+}
+function applySettings(){
+  profile = {
+    nickname: $(&#x27;cfgNick&#x27;).value.trim().slice(0,20) || &#x27;小好奇&#x27;,
+    age: $(&#x27;cfgAge&#x27;).value.trim().slice(0,10) || &#x27;9&#x27;,
+    interests: $(&#x27;cfgInterests&#x27;).value.trim().slice(0,120)
+  };
+  protoToken = $(&#x27;cfgToken&#x27;).value.trim() || protoToken;
+  setStatus(&#x27;设置已应用（仅本次页面内存，不写入任何存档）。&#x27;);
+}
+/* 真正结束本次探索：清除本次全部临时数据（仅内存，不落盘、不写存档）。
+   只在「回到首页」或「从首页开启新主题」时调用；「暂时结束」绝不调用。 */
+function resetSession(){
+  if(synth){ try{ synth.cancel(); }catch(e){} }
+  ttsToken++; ttsHold = false;
+  closeRecSession();
+  listenIntent = false;      // 离开对话页：关闭聆听意图，但不撤销麦克风授权
+  // micAuth 保留：同一页面里「一次授权后随用随点」，回到首页 / 换主题都不重新申请授权
+  resetVoiceText();
+  restarts = 0;
+  var bb=$(&#x27;bargeBtn&#x27;); if(bb) bb.disabled=true;
+  messages = [];          // 换新数组引用：让上一会话迟到的回调自然失效
+  scene = null;
+  busy = false;
+  lastCardText = &#x27;&#x27;;
+  sessionEpoch++;         // 真正结束：作废上一会话所有未返回的异步结果
+  $(&#x27;msgs&#x27;).innerHTML = &#x27;&#x27;;
+  $(&#x27;textInput&#x27;).value = &#x27;&#x27;;
+  $(&#x27;cardBody&#x27;).innerHTML = &#x27;&#x27;;
+  setStatus(&#x27;&#x27;);
+  updateVoiceUI();
+}
+function goHome(){ resetSession(); show(&#x27;viewHome&#x27;); renderTopics(); }
+/* 暂时结束后「再聊一会儿」：只切回对话页，完整保留本次 messages / 故事情境 /
+   已显示的气泡 / 输入框，不重新打招呼、不新建对话。孩子下一句带着完整上下文
+   发给 /api/chat，AI 因此能接上刚才的故事。 */
+function resumeChat(){
+  show(&#x27;viewChat&#x27;);
+  $(&#x27;msgs&#x27;).scrollTop = $(&#x27;msgs&#x27;).scrollHeight;
+  setStatus(&#x27;回到刚才的故事啦，接着聊吧。&#x27;);
+}
+
+/* ---------- 对话 ---------- */
+function bubble(cls, text){
+  var d=document.createElement(&#x27;div&#x27;);
+  d.className=&#x27;bubble &#x27;+cls;
+  d.textContent=text;
+  $(&#x27;msgs&#x27;).appendChild(d);
+  $(&#x27;msgs&#x27;).scrollTop = $(&#x27;msgs&#x27;).scrollHeight;
+}
+function enterChat(firstLine, optScene){
+  // 从首页开始新主题：先彻底清除上一次探索的临时数据，建立全新对话
+  resetSession();
+  scene = optScene || null;
+  var ep = sessionEpoch;
+  show(&#x27;viewChat&#x27;);
+  $(&#x27;sceneHint&#x27;).textContent = scene ? (&#x27;当前情境：&#x27;+scene+&#x27;（可随时换方向）&#x27;) : &#x27;&#x27;;
+  loadConfig();
+  if(firstLine){
+    sendUserText(firstLine, true);
+  } else {
+    setStatus(&#x27;正在打招呼…&#x27;);
+    api(&#x27;/api/hello&#x27;, {profile:profile, scene:scene}).then(function(j){
+      if(ep !== sessionEpoch) return;   // 会话已真正结束，丢弃迟到的打招呼
+      if(!j.reply){ setStatus(&#x27;AI 没有返回内容，请再试一次或用文字继续。（不生成假回复）&#x27;,&#x27;bad&#x27;); return; }
+      messages.push({role:&#x27;assistant&#x27;, content:j.reply});
+      bubble(&#x27;b-ai&#x27;, j.reply);
+      speak(j.reply);
+      setStatus(&#x27;&#x27;);
+    }).catch(function(e){
+      if(ep !== sessionEpoch) return;
+      bubble(&#x27;b-sys&#x27;,&#x27;暂时没能连上 AI，可以直接在下面打字继续聊。&#x27;);
+      setStatus(&#x27;AI 连接失败：&#x27;+friendlyErr(e)+&#x27;。文字输入仍可用，这里不会用假回复代替真实对话。&#x27;,&#x27;bad&#x27;);
+    });
+  }
+}
+function sendText(){
+  var t=$(&#x27;textInput&#x27;).value.trim();
+  if(!t) return;
+  if(busy){ setStatus(&#x27;上一句还在等 AI 回应，字先留在输入框里，稍等一下再点发送（不会重复发送）。&#x27;,&#x27;warn&#x27;); return; }
+  // 发送前先停掉当前识别会话，避免它把已发送的旧字又拼回输入框；文字不丢，只是交给 sendUserText
+  var wasListening = listenIntent &amp;&amp; micAuth === &#x27;granted&#x27; &amp;&amp; !ttsHold;
+  if(wasListening) closeRecSession();
+  $(&#x27;textInput&#x27;).value=&#x27;&#x27;;
+  resetVoiceText();
+  if(wasListening){ restarts = 0; scheduleRestart(150); }
+  sendUserText(t, false);
+}
+function sendUserText(text, isFirst){
+  if(busy){
+    setStatus(&#x27;上一句还在等 AI 回应，稍等一下再发（不会重复发送）。&#x27;,&#x27;warn&#x27;);
+    return;
+  }
+  busy = true;
+  var ep = sessionEpoch;
+  bubble(&#x27;b-kid&#x27;, text);
+  messages.push({role:&#x27;user&#x27;, content:text});
+  setStatus(&#x27;正在想…&#x27;);
+  api(&#x27;/api/chat&#x27;, {messages:messages, profile:profile, scene:scene}).then(function(j){
+    if(ep !== sessionEpoch) return;   // 会话已真正结束，丢弃迟到的回复，不污染新对话
+    busy = false;
+    if(!j.reply){ setStatus(&#x27;AI 这次没有返回内容，请再说一句试试。（不生成假回复）&#x27;,&#x27;bad&#x27;); return; }
+    messages.push({role:&#x27;assistant&#x27;, content:j.reply});
+    bubble(&#x27;b-ai&#x27;, j.reply);
+    speak(j.reply);
+    setStatus(&#x27;&#x27;);
+  }).catch(function(e){
+    if(ep !== sessionEpoch) return;
+    busy = false;
+    // 这一句没有送达，不放进 AI 上下文，避免下次带上一条没有回复的话
+    if(messages.length &amp;&amp; messages[messages.length-1].role===&#x27;user&#x27;
+       &amp;&amp; messages[messages.length-1].content===text) messages.pop();
+    // 输入内容保留：回填输入框，不自动重发（避免重复扣费 / 重复回复）
+    var box=$(&#x27;textInput&#x27;);
+    box.value = box.value.trim() ? (box.value.trim()+&#x27; &#x27;+text) : text;
+    scrollInputToEnd();
+    // 回填的字要成为新的已确认基线，否则下一次语音结果会把它们覆盖掉
+    voiceState.base = box.value; voiceState.final = &#x27;&#x27;; voiceState.interim = &#x27;&#x27;;
+    bubble(&#x27;b-sys&#x27;,&#x27;这一句没能送到 AI，字已经留回输入框，可以稍后再点发送。&#x27;);
+    setStatus(&#x27;AI 连接失败：&#x27;+friendlyErr(e)+&#x27;。不会用假回复代替；上面的对话和输入框里的字都留着。&#x27;,&#x27;bad&#x27;);
+  });
+}
+
+/* ---------- 语音：TTS（含中文音色异步重探） ---------- */
+function loadVoices(){
+  if(!synth) return;
+  voices = synth.getVoices() || [];
+  zhVoice = null;
+  var zh = 0;
+  voices.forEach(function(v){
+    if(/^zh/i.test(v.lang||&#x27;&#x27;)){ zh++; if(!zhVoice) zhVoice=v; }
+  });
+  if(voices.length !== lastVoiceCount){
+    $(&#x27;voiceInfo&#x27;).textContent = voices.length
+      ? (&#x27;中文音色 &#x27;+zh+&#x27; 个 / 共 &#x27;+voices.length+&#x27; 个&#x27;+(lastVoiceCount===0?&#x27;（异步加载完成，已重新探测）&#x27;:&#x27;&#x27;))
+      : &#x27;音色尚未加载，等待 voiceschanged 重新探测…&#x27;;
+    lastVoiceCount = voices.length;
+  }
+}
+function speak(text){
+  if(!synth || !$(&#x27;optRead&#x27;).checked) return;
+  try{
+    synth.cancel();                 // 会触发旧 utterance 的 onend，但 ttsToken 已失效，由代次拦截
+    var my = ++ttsToken;
+    // 正在聆听时先让识别歇一下，避免把 AI 自己的朗读又识别进去；念完自动恢复
+    ttsHold = listenIntent;
+    if(ttsHold) holdForTts();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang=&#x27;zh-CN&#x27;; u.rate=1;
+    if(zhVoice) u.voice=zhVoice;
+    u.onstart=function(){ $(&#x27;bargeBtn&#x27;).disabled=false; };
+    u.onend=function(){ if(my!==ttsToken) return; $(&#x27;bargeBtn&#x27;).disabled=true; releaseTtsHold(); };
+    u.onerror=function(){ if(my!==ttsToken) return; $(&#x27;bargeBtn&#x27;).disabled=true; releaseTtsHold(); };
+    synth.speak(u);
+    if(ttsHold) updateVoiceUI();
+  }catch(e){ ttsHold=false; updateVoiceUI(); }
+}
+function holdForTts(){
+  // 保留 listenIntent，只停当前识别会话；已确认文字固化，不清除
+  closeRecSession();
+}
+function releaseTtsHold(){
+  if(!ttsHold) return;
+  ttsHold = false;
+  if(listenIntent &amp;&amp; micAuth === &#x27;granted&#x27;){ restarts = 0; startRecSession(); }
+  updateVoiceUI();
+}
+function bargeIn(){
+  if(synth){ try{ synth.cancel(); }catch(e){} }
+  ttsToken++;                    // 让旧 utterance 回调失效
+  $(&#x27;bargeBtn&#x27;).disabled=true;
+  releaseTtsHold();              // 孩子插话：立刻恢复聆听
+  setStatus(&#x27;已停止朗读。你可以继续说话或打字。&#x27;);
+}
+function errText(code){
+  var m={&#x27;not-allowed&#x27;:&#x27;麦克风权限被拒绝&#x27;,&#x27;service-not-allowed&#x27;:&#x27;识别服务被拒绝&#x27;,
+    &#x27;network&#x27;:&#x27;识别服务需要联网&#x27;,&#x27;no-speech&#x27;:&#x27;只是没听到声音&#x27;,&#x27;audio-capture&#x27;:&#x27;没找到麦克风&#x27;,
+    &#x27;aborted&#x27;:&#x27;识别被中止&#x27;,&#x27;language-not-supported&#x27;:&#x27;不支持 zh-CN&#x27;};
+  return m[code] || (&#x27;错误码 &#x27;+code);
+}
+/* 一个主按钮 + 一处状态字样：无进度、无时间压力文案 */
+function updateVoiceUI(){
+  var btn=$(&#x27;voiceBtn&#x27;), label=$(&#x27;voiceBtnLabel&#x27;);
+  var hint=$(&#x27;voiceHint&#x27;), ht=$(&#x27;voiceHintText&#x27;);
+  if(!btn || !label || !hint || !ht) return;
+  btn.className=&#x27;sec&#x27;;
+  hint.className=&#x27;&#x27;;
+  if(!SR){ label.textContent=&#x27;语音不可用&#x27;; btn.disabled=true;
+    ht.textContent=&#x27;这台浏览器不支持语音，打字一样可以聊&#x27;; return; }
+  btn.disabled=false;
+  if(micAuth===&#x27;unknown&#x27;){
+    label.textContent=&#x27;启用语音&#x27;;
+    ht.textContent=&#x27;第一次用，先允许一次麦克风&#x27;;
+  } else if(micAuth===&#x27;denied&#x27; || micAuth===&#x27;lost&#x27;){
+    label.textContent=&#x27;重新允许麦克风&#x27;;
+    btn.className=&#x27;sec needauth&#x27;;
+    ht.textContent = (micAuth===&#x27;lost&#x27;) ? &#x27;权限被收回了，再允许一次就好&#x27; : &#x27;麦克风没被允许，可以再试一次&#x27;;
+  } else if(listenIntent &amp;&amp; !ttsHold){
+    label.textContent=&#x27;暂停聆听&#x27;;
+    btn.className=&#x27;sec listening&#x27;;
+    hint.className=&#x27;live&#x27;;
+    ht.textContent=&#x27;我在听 · 慢慢想、慢慢说&#x27;;
+  } else if(ttsHold){
+    label.textContent=&#x27;暂停聆听&#x27;;
+    ht.textContent=&#x27;我先念给你听，念完接着听你说&#x27;;
+  } else {
+    label.textContent=&#x27;继续聆听&#x27;;
+    ht.textContent=&#x27;你想说的时候再点我&#x27;;
+  }
+}
+/* 权限探测：只在支持 permissions.query 的浏览器生效。
+   Safari 常不支持或返回 &#x27;prompt&#x27;——不能据此否定已授权，也不主动重新申请。 */
+function probeMicPermission(){
+  try{
+    if(!navigator.permissions || !navigator.permissions.query) return;
+    navigator.permissions.query({name:&#x27;microphone&#x27;}).then(function(p){
+      if(p.state===&#x27;denied&#x27;){
+        if(micAuth!==&#x27;denied&#x27;){
+          micAuth=&#x27;lost&#x27;; listenIntent=false; closeRecSession(); updateVoiceUI();
+          setStatus(&#x27;麦克风权限被收回了。点「重新允许麦克风」再试一次；已经说过的字都留着。&#x27;,&#x27;warn&#x27;);
+        }
+      } else if(p.state===&#x27;granted&#x27; &amp;&amp; micAuth===&#x27;unknown&#x27;){
+        micAuth=&#x27;granted&#x27;; updateVoiceUI();   // 浏览器已记住授权：不再弹一次
+      }
+      if(p.onchange !== undefined) p.onchange=function(){
+        if(p.state===&#x27;denied&#x27;){
+          micAuth=&#x27;lost&#x27;; listenIntent=false; closeRecSession(); updateVoiceUI();
+          setStatus(&#x27;麦克风权限被收回了。点「重新允许麦克风」再试一次。&#x27;,&#x27;warn&#x27;);
+        }
+      };
+    }).catch(function(){});
+  }catch(e){}
+}
+/* 唯一申请授权的地方：首次启用，或权限失效后手动恢复。成功后立刻关闭流，不持续录音。 */
+function requestMic(){
+  var btn=$(&#x27;voiceBtn&#x27;);
+  if(btn) btn.disabled=true;
+  setStatus(&#x27;正在请求麦克风权限…（只会请求这一次）&#x27;);
+  var md = navigator.mediaDevices;
+  if(!md || !md.getUserMedia){
+    // 没有 getUserMedia 预检能力：交给 SpeechRecognition 自己的授权流程，不伪造「已授权」结论
+    micAuth=&#x27;granted&#x27;; listenIntent=true; restarts=0;
+    if(btn) btn.disabled=false;
+    setStatus(&#x27;这台浏览器由自己管理麦克风权限，弹出「允许」时点允许就好。&#x27;);
+    startRecSession();
+    return;
+  }
+  md.getUserMedia({audio:true}).then(function(stream){
+    // 拿到授权后立刻关闭流：暂停 / 待机时绝不保持麦克风录音
+    try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    micAuth=&#x27;granted&#x27;;
+    if(btn) btn.disabled=false;
+    listenIntent=true;            // 第一次授权后直接开始聆听
+    restarts=0;
+    setStatus(&#x27;&#x27;);
+    probeMicPermission();
+    startRecSession();
+  }).catch(function(e){
+    if(btn) btn.disabled=false;
+    micAuth=&#x27;denied&#x27;; listenIntent=false;
+    var n=(e &amp;&amp; e.name) || &#x27;权限被拒绝&#x27;;
+    setStatus(&#x27;麦克风没有被允许（&#x27;+n+&#x27;）。点「重新允许麦克风」可以再试，也可以一直用文字输入。&#x27;,&#x27;warn&#x27;);
+    updateVoiceUI();
+  });
+}
+/* 主按钮：授权与聆听不混淆。已授权后开始 / 暂停 / 继续都绝不重新申请授权。 */
+function voiceMainClick(){
+  if(!SR){ setStatus(&#x27;这台浏览器没有语音识别，请用文字输入继续（文字通道始终可用）。&#x27;,&#x27;warn&#x27;); return; }
+  if(micAuth===&#x27;unknown&#x27; || micAuth===&#x27;denied&#x27; || micAuth===&#x27;lost&#x27;){ requestMic(); return; }
+  if(listenIntent){
+    // 孩子主动暂停：只有这里才关闭聆听意图；已识别文字一概不清除
+    listenIntent=false;
+    closeRecSession();
+    setStatus(&#x27;&#x27;);                // 不催促、不加时间压力
+    updateVoiceUI();              // 「你想说的时候再点我」
+  } else {
+    listenIntent=true;
+    restarts=0;
+    if(synth){ try{ synth.cancel(); }catch(e){} }  // 停朗读，避免音频会话冲突
+    startRecSession();
+  }
+}
+/* 启动一次识别会话。重开会话前先把上一段已确认文字并入 base（见 closeRecSession），
+   这样跨会话累积不丢；e.results 是「本次会话」累积结果，全量重建避免 interim→final 重复拼接。 */
+function startRecSession(){
+  if(!SR || micAuth!==&#x27;granted&#x27; || !listenIntent || ttsHold) return;
+  if(recStarting || rec) return;               // 防重复启动
+  if(!window.isSecureContext){
+    setStatus(&#x27;当前不是安全上下文，麦克风可能被拒绝。请用 https:// 或本机 localhost 打开；文字输入仍可用。&#x27;,&#x27;warn&#x27;);
+  }
+  recStarting=true;
+  voiceState.final=&#x27;&#x27;; voiceState.interim=&#x27;&#x27;; voiceState.lastError=&#x27;&#x27;;
+  try{
+    var r=new SR();
+    r.lang=&#x27;zh-CN&#x27;;
+    try{ r.continuous=true; }catch(e){ try{ r.continuous=false; }catch(e2){} }
+    r.interimResults=true; r.maxAlternatives=1;
+    r.onresult=function(e){
+      restarts=0;                              // 有真实结果，退避计数归零
+      var f=&#x27;&#x27;, itm=&#x27;&#x27;;
+      for(var i=0;i&lt;e.results.length;i++){
+        var x=e.results[i];
+        if(x.isFinal) f += x[0].transcript; else itm += x[0].transcript;
+      }
+      voiceState.final=f; voiceState.interim=itm;
+      renderVoiceInput();                      // base 不动：已确认文字不被覆盖
+    };
+    r.onerror=function(e){
+      var code=(e &amp;&amp; e.error) || &#x27;&#x27;;
+      voiceState.lastError=errText(code);
+      if(/not-allowed|service-not-allowed/i.test(code)){
+        micAuth = (micAuth===&#x27;granted&#x27;) ? &#x27;lost&#x27; : &#x27;denied&#x27;;
+        listenIntent=false;                    // 权限问题：停止自动重启，等孩子手动恢复
+        setStatus(&#x27;麦克风权限需要重新允许。点「重新允许麦克风」再试一次；已经说过的字都留着。&#x27;,&#x27;warn&#x27;);
+      } else if(code===&#x27;network&#x27;){
+        setStatus(&#x27;语音服务这次没连上，会试着自己接上；也可以点「暂停」再点「继续」。&#x27;,&#x27;warn&#x27;);
+      } else if(code===&#x27;no-speech&#x27; || code===&#x27;aborted&#x27;){
+        // 正常停顿 / 主动停止：交给 onend 处理，不打扰孩子
+      } else {
+        setStatus(&#x27;语音识别出了点小状况：&#x27;+voiceState.lastError+&#x27;。已经说过的字都留着。&#x27;,&#x27;warn&#x27;);
+      }
+    };
+    r.onend=function(){
+      recStarting=false;
+      try{ r.onresult=r.onerror=r.onend=null; }catch(e){}
+      if(rec===r) rec=null;
+      // 会话结束：把本段结果并入已确认基线，绝不丢弃
+      if(voiceState.final || voiceState.interim){
+        voiceState.base=voiceJoin(voiceState.base, voiceState.final+voiceState.interim);
+        voiceState.final=&#x27;&#x27;; voiceState.interim=&#x27;&#x27;;
+      }
+      renderVoiceInput();
+      if(listenIntent &amp;&amp; micAuth===&#x27;granted&#x27; &amp;&amp; !ttsHold) scheduleRestart();
+      else updateVoiceUI();
+    };
+    rec=r;
+    r.start();
+    recStarting=false;   // 启动调用已返回；此后由 rec 非空防止重复启动
+    updateVoiceUI();
+  }catch(e){
+    rec=null; recStarting=false;
+    setStatus(&#x27;语音识别启动失败：&#x27;+e.message+&#x27;。可以点「继续聆听」再试，或先用文字输入。&#x27;,&#x27;warn&#x27;);
+    scheduleRestart();
+  }
+}
+/* 浏览器自行结束会话后的限速自动重启：退避 300→1500ms，连续 6 次仍接不上就停下等孩子手动点 */
+function scheduleRestart(delay){
+  if(!listenIntent || micAuth!==&#x27;granted&#x27; || ttsHold) return;
+  if(restarts&gt;=RESTART_MAX){

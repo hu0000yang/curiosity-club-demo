@@ -1,0 +1,292 @@
+.status.bad{color:var(--bad)}
+.cardbox{background:#fffdf7;border:1px dashed #e0c690;border-radius:12px;padding:16px;margin-top:12px}
+.cardline{margin:9px 0;font-size:17px}
+.cardline b{display:block;font-size:14px;color:var(--sub);font-weight:600;margin-bottom:2px}
+.hidden{display:none}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;background:#eef1f5;
+  color:var(--sub);font-size:13px;margin-right:6px}
+.hr{height:1px;background:var(--line);margin:14px 0}
+details{background:#f9fbfd;border:1px solid var(--line);border-radius:11px;padding:12px;margin-top:12px}
+summary{cursor:pointer;font-size:15px;color:var(--sub)}
+.field{margin:10px 0}
+.field label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
+/* 语音主按钮与状态：一个按钮管开始/暂停/继续，视觉状态明显、不催促 */
+#voiceBtn{display:inline-flex;align-items:center;gap:8px;min-width:148px;justify-content:center}
+#voiceBtn.listening{box-shadow:0 0 0 4px rgba(47,111,219,.16)}
+#voiceBtn.needauth{background:var(--warm-soft);color:var(--warm);border-color:#e0c690}
+.micico{width:17px;height:17px;flex:none;opacity:.45}
+#voiceBtn.listening .micico{opacity:1}
+#voiceHint{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--sub);
+  min-height:32px;padding:4px 12px;border-radius:20px;background:#f2f6fb}
+#voiceHint.live{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#voiceHint .dot{width:9px;height:9px;border-radius:50%;background:#c3d0e0;display:inline-block;flex:none}
+#voiceHint.live .dot{background:var(--accent);animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.72)}}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;wrap&quot;&gt;
+
+&lt;div class=&quot;banner&quot;&gt;
+&lt;b&gt;第一阶段独立原型&lt;/b&gt; · 独立测试数据 · 不读取真实孩子档案与真实存档 · 不修改正式程序 ·
+长期记忆第一阶段不实现。语音是主要输入方式、打字是辅助；iPad Safari 语音真机效果为 &lt;b&gt;NOT_TESTED&lt;/b&gt;，文字通道始终可用。
+&lt;/div&gt;
+
+&lt;!-- ============ 首页 ============ --&gt;
+&lt;section id=&quot;viewHome&quot;&gt;
+  &lt;div class=&quot;card&quot;&gt;
+    &lt;h1&gt;好奇心俱乐部&lt;/h1&gt;
+    &lt;div class=&quot;small&quot;&gt;今天想聊点什么？选一个，或者自己说一个，也可以什么都不选。&lt;/div&gt;
+
+    &lt;div class=&quot;topics&quot; id=&quot;topicList&quot;&gt;&lt;/div&gt;
+
+    &lt;div class=&quot;row&quot;&gt;
+      &lt;button class=&quot;sec&quot; onclick=&quot;nextTopics()&quot;&gt;换一批&lt;/button&gt;
+      &lt;button class=&quot;sec&quot; onclick=&quot;toggleSelfTopic()&quot;&gt;我自己说一个&lt;/button&gt;
+      &lt;button class=&quot;ghost&quot; onclick=&quot;enterChat(null)&quot;&gt;不用主题，直接聊&lt;/button&gt;
+    &lt;/div&gt;
+
+    &lt;div id=&quot;selfTopicBox&quot; class=&quot;hidden&quot;&gt;
+      &lt;div class=&quot;hr&quot;&gt;&lt;/div&gt;
+      &lt;input type=&quot;text&quot; id=&quot;selfTopicInput&quot; placeholder=&quot;你想聊什么？比如：我家楼下的蚂蚁搬家了&quot;&gt;
+      &lt;div class=&quot;row&quot;&gt;&lt;button onclick=&quot;startSelfTopic()&quot;&gt;就聊这个&lt;/button&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;card&quot;&gt;
+    &lt;h2&gt;开始一次探索&lt;/h2&gt;
+    &lt;div class=&quot;small&quot;&gt;点下面的按钮，AI 会先打个招呼。之后你可以随便说、改方向、或者随时结束。&lt;/div&gt;
+    &lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;big&quot; onclick=&quot;enterChat(null)&quot;&gt;开始今天的探索&lt;/button&gt;&lt;/div&gt;
+    &lt;div class=&quot;tiny&quot;&gt;不需要完成任务，也不要求每天来。想停下随时可以停。&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;details id=&quot;settings&quot;&gt;
+    &lt;summary&gt;测试设置（独立测试数据，不是真实孩子资料）&lt;/summary&gt;
+    &lt;div class=&quot;field&quot;&gt;&lt;label&gt;昵称（假数据）&lt;/label&gt;&lt;input type=&quot;text&quot; id=&quot;cfgNick&quot; value=&quot;小好奇&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;field&quot;&gt;&lt;label&gt;年龄（假数据）&lt;/label&gt;&lt;input type=&quot;text&quot; id=&quot;cfgAge&quot; value=&quot;9&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;field&quot;&gt;&lt;label&gt;兴趣（假数据，仅让称呼自然，不贴标签）&lt;/label&gt;
+      &lt;input type=&quot;text&quot; id=&quot;cfgInterests&quot; value=&quot;观察小昆虫、故事和角色扮演&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;field&quot;&gt;&lt;label&gt;访问口令（仅当服务端启用 PROTO_TOKEN 时需要；也可写在网址 # 后面）&lt;/label&gt;
+      &lt;input type=&quot;text&quot; id=&quot;cfgToken&quot; placeholder=&quot;留空即可（本地测试）&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;ghost&quot; onclick=&quot;applySettings()&quot;&gt;应用设置&lt;/button&gt;&lt;/div&gt;
+    &lt;div class=&quot;hr&quot;&gt;&lt;/div&gt;
+    &lt;div id=&quot;cfgInfo&quot; class=&quot;tiny&quot;&gt;正在读取服务端配置…&lt;/div&gt;
+    &lt;div class=&quot;tiny&quot; style=&quot;margin-top:8px&quot;&gt;
+      三类数据：①临时对话上下文＝仅页面内存，暂时结束仍保留、回到首页才清空；②故事情境状态＝仅孩子选故事时存在，不强制；
+      ③长期记忆＝&lt;b&gt;第一阶段不实现&lt;/b&gt;。不写入任何存档键，不读写正式存档命名空间或 ROOT 字段。
+    &lt;/div&gt;
+  &lt;/details&gt;
+&lt;/section&gt;
+
+&lt;!-- ============ 对话页 ============ --&gt;
+&lt;section id=&quot;viewChat&quot; class=&quot;hidden&quot;&gt;
+  &lt;div class=&quot;card&quot;&gt;
+    &lt;div class=&quot;row&quot; style=&quot;justify-content:space-between&quot;&gt;
+      &lt;div&gt;
+        &lt;h2 style=&quot;margin:0&quot;&gt;一起聊聊&lt;/h2&gt;
+        &lt;div id=&quot;sceneHint&quot; class=&quot;tiny&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div&gt;
+        &lt;button class=&quot;ghost&quot; onclick=&quot;endChat()&quot;&gt;结束探索&lt;/button&gt;
+        &lt;button class=&quot;ghost&quot; onclick=&quot;goHome()&quot;&gt;回首页&lt;/button&gt;
+        &lt;div class=&quot;tiny&quot; style=&quot;text-align:right;margin-top:2px&quot;&gt;结束探索＝今天先到这里，故事还留着；回首页＝真正结束、清除本次对话&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div id=&quot;msgs&quot;&gt;&lt;/div&gt;
+    &lt;div id=&quot;status&quot; class=&quot;status&quot;&gt;&lt;/div&gt;
+
+    &lt;div class=&quot;hr&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;row&quot;&gt;
+      &lt;textarea id=&quot;textInput&quot; rows=&quot;2&quot; placeholder=&quot;说点什么，或者直接打字&quot; style=&quot;flex:1;min-width:200px&quot;
+             oninput=&quot;onTextInput()&quot; onkeydown=&quot;if(event.key===&#x27;Enter&#x27; &amp;&amp; !event.shiftKey){event.preventDefault();sendText();}&quot;&gt;&lt;/textarea&gt;
+      &lt;button onclick=&quot;sendText()&quot;&gt;发送&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;tiny&quot;&gt;说长一点也没关系，字会自动换行；说多了会往下滚，最新一句始终看得见。&lt;/div&gt;
+    &lt;div class=&quot;row&quot;&gt;
+      &lt;button class=&quot;sec&quot; id=&quot;voiceBtn&quot; onclick=&quot;voiceMainClick()&quot;&gt;
+        &lt;svg class=&quot;micico&quot; viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;
+          &lt;rect x=&quot;9&quot; y=&quot;2.5&quot; width=&quot;6&quot; height=&quot;11&quot; rx=&quot;3&quot; fill=&quot;currentColor&quot;/&gt;
+          &lt;path d=&quot;M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v3.5M8.5 21h7&quot;
+                fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot;/&gt;
+        &lt;/svg&gt;
+        &lt;span id=&quot;voiceBtnLabel&quot;&gt;启用语音&lt;/span&gt;
+      &lt;/button&gt;
+      &lt;span id=&quot;voiceHint&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span id=&quot;voiceHintText&quot;&gt;想说话的时候，点一下就好&lt;/span&gt;&lt;/span&gt;
+      &lt;button class=&quot;ghost&quot; id=&quot;bargeBtn&quot; onclick=&quot;bargeIn()&quot; disabled&gt;我要插话 / 停止朗读&lt;/button&gt;
+      &lt;label&gt;&lt;input type=&quot;checkbox&quot; id=&quot;optRead&quot; checked&gt; AI 朗读&lt;/label&gt;
+      &lt;span id=&quot;voiceInfo&quot; class=&quot;tiny&quot;&gt;&lt;/span&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;tiny&quot;&gt;
+      语音是主要输入方式，打字是辅助：点一下开始听，再点一下暂停，想说的时候再点一下继续。
+      第一次使用需要允许一次麦克风，之后开始 / 暂停都不会再申请授权；如果浏览器要求重新允许，会明确提示。
+      说过的话会一直留在输入框里，由你自己点「发送」送出，不会自动发送、不会因停顿清空。
+      可以慢慢想、慢慢说，不用赶时间；机器负责等，不用你来配合它。文字输入始终可用，AI 朗读可随时打断。
+      iPad Safari 真机效果尚未实测（NOT_TESTED）。
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- ============ 成长卡页 ============ --&gt;
+&lt;section id=&quot;viewCard&quot; class=&quot;hidden&quot;&gt;
+  &lt;div class=&quot;card&quot;&gt;
+    &lt;h2&gt;今天的成长卡&lt;/h2&gt;
+    &lt;div class=&quot;small&quot; style=&quot;margin-bottom:10px&quot;&gt;今天先聊到这里吧！刚才的故事还留着，想接着聊就点「再聊一会儿」。&lt;/div&gt;
+    &lt;div id=&quot;cardBody&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;row&quot; style=&quot;margin-top:14px&quot;&gt;
+      &lt;button class=&quot;sec&quot; onclick=&quot;readCard()&quot;&gt;读给我听&lt;/button&gt;
+      &lt;button class=&quot;ghost&quot; onclick=&quot;resumeChat()&quot;&gt;再聊一会儿&lt;/button&gt;
+      &lt;button class=&quot;ghost&quot; onclick=&quot;goHome()&quot;&gt;回到首页&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;tiny&quot; style=&quot;margin-top:10px&quot;&gt;
+      「再聊一会儿」回到刚才的故事，AI 记得之前聊过什么；「回到首页」才真正结束，清除本次对话与故事情境，下次从新主题重新开始。
+      成长卡只依据刚才这次真实对话生成，不评分、不排名、不写连续天数；内容不足时不强行生成。
+      只在原型内显示，不写入任何真实成长档案。
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;/div&gt;
+
+&lt;script&gt;
+&#x27;use strict&#x27;;
+/* 第一阶段独立原型：只与同源本地代理 /api/* 通信。
+   不含 API Key；不读写任何存档键；对话仅内存。 */
+
+var TOPIC_BATCHES = [
+  [
+    {t:&#x27;如果你发现一只蚂蚁一直在搬同一种东西，它可能在做什么？&#x27;, scene:null},
+    {t:&#x27;如果我们要设计一艘能在海底旅行的小船，最先要考虑什么？&#x27;, scene:null},
+    {t:&#x27;如果你在森林里看到一串奇怪的脚印，会怎么判断是谁留下的？&#x27;, scene:&#x27;森林里的奇怪脚印&#x27;}
+  ],
+  [
+    {t:&#x27;雨停之后，阳台上那盆植物好像一夜之间长高了一截，你会先去看哪里？&#x27;, scene:null},
+    {t:&#x27;如果让你给图书馆里一本总被放错的书设计一个家，你会怎么安排？&#x27;, scene:null},
+    {t:&#x27;要是月亮上能住一晚，你觉得最先要解决的是哪件事？&#x27;, scene:&#x27;月球住一晚&#x27;}
+  ],
+  [
+    {t:&#x27;如果你的玩具有一天会说话，它最可能抱怨什么？&#x27;, scene:null},
+    {t:&#x27;假如公交车突然改了路线，你会怎么弄清楚该在哪站下？&#x27;, scene:null},
+    {t:&#x27;如果一只小鸟一直绕着同一个地方飞，它在找什么？&#x27;, scene:null}
+  ]
+];
+
+var topicBatch = 0;
+var protoToken = decodeURIComponent(location.hash.replace(/^#/, &#x27;&#x27;));
+var profile = {nickname:&#x27;小好奇&#x27;, age:9, interests:&#x27;观察小昆虫、故事和角色扮演&#x27;};
+var messages = [];          // ① 临时对话上下文：仅内存；暂时结束保留，回到首页才清空
+var scene = null;           // ② 故事情境状态：仅选故事时存在
+var busy = false;
+var lastCardText = &#x27;&#x27;;
+var sessionEpoch = 0;       // 会话代次：真正结束时 +1，用于丢弃上一会话迟到的异步结果
+
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+var synth = window.speechSynthesis || null;
+var voices = [], lastVoiceCount = -1, zhVoice = null, rec = null;
+/* 语音：授权态与聆听态严格分开（本轮核心）
+   micAuth      : &#x27;unknown&#x27; 尚未授权 | &#x27;granted&#x27; 已授权 | &#x27;denied&#x27; 被拒绝 | &#x27;lost&#x27; 权限失效需重新允许
+   listenIntent : 孩子的「聆听意图」。只有孩子主动点「暂停」才置 false；浏览器自行结束一次
+                  SpeechRecognition 会话不改变它，因此在意图开启时会限速自动重启。
+   getUserMedia 只在首次启用 / 权限被收回时调用一次，成功后立刻 track.stop()，
+   暂停或待机时绝不保持麦克风流（不增加持续后台录音）。 */
+var micAuth = &#x27;unknown&#x27;;
+var listenIntent = false;
+var recStarting = false;
+var restartTimer = null;
+var restarts = 0;
+var RESTART_MAX = 6;               // 连续快速重启上限：超过就停下等孩子手动点，避免无限高速重试
+var ttsHold = false, ttsToken = 0; // AI 朗读期间临时让识别歇一下，念完自动恢复
+var voiceState = {base:&#x27;&#x27;, final:&#x27;&#x27;, interim:&#x27;&#x27;, lastError:&#x27;&#x27;};
+var programmaticRender = false;
+function voiceJoin(base, extra){
+  if(!base) return extra;
+  if(!extra) return base;
+  return base + (/[\s，。！？、；：,.!?;:]$/.test(base) ? &#x27;&#x27; : &#x27; &#x27;) + extra;
+}
+/* 追加式输入下，刚识别/回填的文字总在末尾；程序化赋值后把输入框滚到底，
+   让当前正在说的那一句始终可见（手动打字时浏览器原生保证光标可见）。 */
+function scrollInputToEnd(){
+  var el=$(&#x27;textInput&#x27;);
+  if(!el) return;
+  try{ el.scrollTop = el.scrollHeight; }catch(e){}
+}
+function renderVoiceInput(){
+  programmaticRender = true;
+  $(&#x27;textInput&#x27;).value = voiceJoin(voiceState.base, voiceState.final + voiceState.interim);
+  programmaticRender = false;
+  scrollInputToEnd();
+}
+/* 孩子手动打字 / 改动输入框：把当前框内容作为新的已确认基线。
+   若正在聆听，重开一段识别会话，避免旧会话累积结果把刚打的字拼回来（语音与打字共用同一份文字）。 */
+function onTextInput(){
+  if(programmaticRender) return;
+  voiceState.base = $(&#x27;textInput&#x27;).value;
+  voiceState.final = &#x27;&#x27;; voiceState.interim = &#x27;&#x27;;
+  if(listenIntent &amp;&amp; micAuth === &#x27;granted&#x27; &amp;&amp; !ttsHold){
+    closeRecSession();
+    restarts = 0;
+    scheduleRestart(120);
+  }
+}
+function resetVoiceText(){ voiceState.base=&#x27;&#x27;; voiceState.final=&#x27;&#x27;; voiceState.interim=&#x27;&#x27;; voiceState.lastError=&#x27;&#x27;; }
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&amp;&lt;&gt;&quot;&#x27;]/g,function(c){
+  return {&#x27;&amp;&#x27;:&#x27;&amp;amp;&#x27;,&#x27;&lt;&#x27;:&#x27;&amp;lt;&#x27;,&#x27;&gt;&#x27;:&#x27;&amp;gt;&#x27;,&#x27;&quot;&#x27;:&#x27;&amp;quot;&#x27;,&quot;&#x27;&quot;:&#x27;&amp;#39;&#x27;}[c];}); }
+function show(id){ [&#x27;viewHome&#x27;,&#x27;viewChat&#x27;,&#x27;viewCard&#x27;].forEach(function(v){
+  $(v).classList.toggle(&#x27;hidden&#x27;, v !== id); }); }
+function setStatus(text, kind){
+  var el=$(&#x27;status&#x27;); el.textContent = text || &#x27;&#x27;;
+  el.className = &#x27;status&#x27; + (kind ? &#x27; &#x27; + kind : &#x27;&#x27;);
+}
+
+/* ---------- 本地代理通信（Key 永不下发前端） ---------- */
+var API_TIMEOUT_MS = 45000;
+function friendlyErr(e){
+  var m = String((e &amp;&amp; e.message) || e || &#x27;&#x27;);
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))
+    return &#x27;没连上本地服务（Failed to fetch）：请确认服务还在运行、页面用 http://127.0.0.1:8080/ 打开，而不是双击 HTML 的 file:// 地址&#x27;;
+  if(/请求超时|abort/i.test(m)) return &#x27;等了 45 秒 AI 还没回应，已停止等待（没有重复发送）&#x27;;
+  if(/^HTTP 401/.test(m)) return &#x27;访问口令不对（HTTP 401）：请在「测试设置」或网址 # 后填对口令&#x27;;
+  if(/^HTTP 5\d\d/.test(m)) return &#x27;本地服务出错（&#x27;+m+&#x27;）&#x27;;
+  if(/UPSTREAM|NO_KEY/i.test(m)) return &#x27;AI 服务这次没回应（&#x27;+m+&#x27;）&#x27;;
+  return String(m).replace(/[。.]\s*$/,&#x27;&#x27;);
+}
+function api(path, body){
+  var headers = {&#x27;Content-Type&#x27;:&#x27;application/json&#x27;};
+  if(protoToken) headers[&#x27;X-Proto-Token&#x27;] = protoToken;
+  var ctrl = (typeof AbortController !== &#x27;undefined&#x27;) ? new AbortController() : null;
+  var timer = null;
+  var req = fetch(path, {method:&#x27;POST&#x27;, headers:headers, body:JSON.stringify(body),
+                         signal: ctrl ? ctrl.signal : undefined})
+    .then(function(r){ if(!r.ok) throw new Error(&#x27;HTTP &#x27;+r.status); return r.json(); })
+    .then(function(j){
+      if(j.error) throw new Error(j.error + (j.detail ? &#x27;：&#x27; + j.detail : &#x27;&#x27;));
+      return j;
+    });
+  if(ctrl){
+    timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, API_TIMEOUT_MS);
+  }
+  return req.then(function(j){ if(timer) clearTimeout(timer); return j; },
+    function(e){
+      if(timer) clearTimeout(timer);
+      if(e &amp;&amp; (e.name === &#x27;AbortError&#x27; || /abort/i.test(String(e.message||&#x27;&#x27;))))
+        throw new Error(&#x27;请求超时&#x27;);
+      throw e;
+    });
+}
+function loadConfig(){
+  fetch(&#x27;/api/config&#x27;).then(function(r){ return r.json(); }).then(function(c){
+    $(&#x27;cfgInfo&#x27;).textContent = &#x27;服务端模型：&#x27; + c.model + &#x27; ｜ 访问口令：&#x27;
+      + (c.needToken ? &#x27;已启用（需在网址 # 后或设置里填）&#x27; : &#x27;未启用&#x27;)
+      + &#x27; ｜ 凭据：&#x27; + c.keyLocation;
+    if(c.needToken &amp;&amp; !protoToken) setStatus(&#x27;服务端已启用访问口令，请在「测试设置」填写，或在网址 # 后带上。&#x27;,&#x27;warn&#x27;);
+  }).catch(function(e){
+    $(&#x27;cfgInfo&#x27;).textContent = &#x27;无法读取服务端配置：&#x27; + e.message + &#x27;。请确认通过本地服务或 HTTPS 打开，不要用 file:// 直接打开。&#x27;;
+  });
+}
+
+/* ---------- 首页与主题 ---------- */
+function renderTopics(){
+  var h=&#x27;&#x27;;
+  TOPIC_BATCHES[topicBatch].forEach(function(o,i){

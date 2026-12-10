@@ -1,0 +1,311 @@
+    listenIntent=false;
+    setStatus(&#x27;语音一直没能自动接上，已经停下等你。想继续说就再点一下语音按钮；说过的字都在。&#x27;,&#x27;warn&#x27;);
+    updateVoiceUI();
+    return;
+  }
+  restarts++;
+  if(restartTimer) clearTimeout(restartTimer);
+  restartTimer=setTimeout(function(){
+    restartTimer=null;
+    if(listenIntent &amp;&amp; micAuth===&#x27;granted&#x27; &amp;&amp; !ttsHold) startRecSession();
+  }, delay || Math.min(300*restarts, 1500));
+}
+/* 关闭当前识别会话并固化已确认文字：暂停 / 打字 / 发送 / 朗读前 / 回首页共用 */
+function closeRecSession(){
+  if(restartTimer){ clearTimeout(restartTimer); restartTimer=null; }
+  if(rec){
+    try{ rec.onresult=rec.onerror=rec.onend=null; rec.abort(); }catch(e){}
+    rec=null;
+  }
+  recStarting=false;
+  if(voiceState.final || voiceState.interim){
+    voiceState.base=voiceJoin(voiceState.base, voiceState.final+voiceState.interim);
+    voiceState.final=&#x27;&#x27;; voiceState.interim=&#x27;&#x27;;
+  }
+  renderVoiceInput();
+}
+
+/* ---------- 结束与成长卡（两阶段） ---------- */
+/* 第一阶段「暂时结束」：只切到成长卡页，不清除本次对话。
+   成长卡用当前完整的 messages 生成；展示内容（cardBody / lastCardText）保留，
+   「再聊一会儿」仍可看到、仍可接着聊。只有回到首页才真正清除。 */
+function endChat(){
+  if(synth) synth.cancel();
+  // 切到成长卡页：暂停聆听，但保留已识别文字与本次对话（暂时结束不清除）
+  if(listenIntent){ listenIntent=false; closeRecSession(); updateVoiceUI(); }
+  var ep = sessionEpoch;
+  show(&#x27;viewCard&#x27;);
+  $(&#x27;cardBody&#x27;).innerHTML = &#x27;&lt;div class=&quot;small&quot;&gt;正在根据刚才的真实对话整理…&lt;/div&gt;&#x27;;
+  api(&#x27;/api/card&#x27;, {messages:messages}).then(function(j){
+    if(ep !== sessionEpoch) return;   // 已回到首页，丢弃迟到的成长卡结果
+    if(j.skip){
+      $(&#x27;cardBody&#x27;).innerHTML = &#x27;&lt;div class=&quot;cardbox&quot;&gt;&lt;b&gt;今天没有明显值得总结的内容，就不生成成长卡了。&lt;/b&gt;&#x27;
+        + &#x27;&lt;div class=&quot;small&quot;&gt;（对应「无内容不强行生成」规则：&#x27;+esc(j.reason||&#x27;&#x27;)+&#x27;）&lt;/div&gt;&lt;/div&gt;&#x27;;
+      lastCardText = &#x27;&#x27;;
+    } else {
+      var c=j.card;
+      $(&#x27;cardBody&#x27;).innerHTML = &#x27;&lt;div class=&quot;cardbox&quot;&gt;&#x27;
+        + &#x27;&lt;div class=&quot;cardline&quot;&gt;&lt;b&gt;今天值得肯定的一个具体表现&lt;/b&gt;&#x27;+esc(c.affirm)+&#x27;&lt;/div&gt;&#x27;
+        + &#x27;&lt;div class=&quot;cardline&quot;&gt;&lt;b&gt;一个可以继续完善的地方&lt;/b&gt;&#x27;+esc(c.improve)+&#x27;&lt;/div&gt;&#x27;
+        + &#x27;&lt;div class=&quot;cardline&quot;&gt;&lt;b&gt;一个有趣观点或新发现&lt;/b&gt;&#x27;+esc(c.discovery)+&#x27;&lt;/div&gt;&#x27;
+        + &#x27;&lt;div class=&quot;cardline&quot;&gt;&lt;b&gt;一句送给你的鼓励&lt;/b&gt;&#x27;+esc(c.encourage)+&#x27;&lt;/div&gt;&#x27;
+        + &#x27;&lt;div class=&quot;tiny&quot;&gt;不评分 / 不排名 / 无星级 / 无连续天数；只在原型内显示，不写入真实成长档案。&lt;/div&gt;&lt;/div&gt;&#x27;;
+      lastCardText = c.affirm+&#x27;。&#x27;+c.improve+&#x27;。&#x27;+c.discovery+&#x27;。&#x27;+c.encourage;
+    }
+    // 暂时结束：不清除 messages / scene，本次对话继续留在内存，等孩子决定
+  }).catch(function(e){
+    if(ep !== sessionEpoch) return;   // 已回到首页，丢弃迟到的失败提示
+    $(&#x27;cardBody&#x27;).innerHTML = &#x27;&lt;div class=&quot;cardbox&quot;&gt;&lt;b&gt;成长卡没能生成。&lt;/b&gt;&#x27;
+      + &#x27;&lt;div class=&quot;small&quot;&gt;&#x27;+esc(e.message)+&#x27;。这里不会用编好的话冒充真实总结。&lt;/div&gt;&lt;/div&gt;&#x27;;
+    lastCardText = &#x27;&#x27;;
+    // 成长卡失败也不清除本次对话：「再聊一会儿」照样能接着聊
+  });
+}
+function readCard(){ if(lastCardText) speak(lastCardText); }
+
+/* ---------- 启动 ---------- */
+if(synth){
+  if(synth.addEventListener) synth.addEventListener(&#x27;voiceschanged&#x27;, loadVoices);
+  synth.onvoiceschanged = loadVoices;
+  setTimeout(loadVoices, 600);   // 兜底：个别 Safari 不触发 voiceschanged
+}
+loadVoices();
+renderTopics();
+loadConfig();
+updateVoiceUI();        // 初始化语音按钮与状态字样
+probeMicPermission();   // 浏览器若已记住授权，就不再弹一次
+if(location.protocol === &#x27;file:&#x27;){
+  setStatus(&#x27;当前是 file:// 打开，AI 与麦克风都不可用。请用本地服务或 iPad HTTPS 地址打开。&#x27;,&#x27;warn&#x27;);
+}
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</pre></div></section>
+<section class="blk"><div class="sh"><span class="no">05</span><h2>完整后端 server.py（T08 体验版 · 逐字节）</h2></div><p class="desc">无状态本地代理：/api/config、/api/chat、/api/card。上游 60 秒超时，异常统一转明确错误，<b>绝不生成假回复</b>。对话只在页面内存，不落盘、不写任何存档键。</p><div class="codebox"><div class="codehead"><span>server.py · T08 后端全文</span><button class="cp" data-target="code-back">复制全文</button></div><pre id="code-back">#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+&quot;&quot;&quot;好奇心俱乐部 V2.0 · 第一阶段独立原型 · 本地代理服务
+
+安全边界（对应第一阶段实施指令 §二.2 / §三）：
+- 只监听 127.0.0.1，不对外暴露；HTTPS 隧道由架构方决定是否开启。
+- API Key 只存在于本进程内存：来自环境变量 ROUTER_ONE_API_KEY，
+  或只读用户级凭据文件 ~/.workbuddy/router_one.key。绝不下发前端、
+  不写入 HTML / 前端源码 / 日志 / 提交记录。
+- 不改变现有 Router One 配置；不读取正式程序、真实孩子档案、真实存档。
+- 对话内容不落盘、不写入任何外部持久化数据库；长期记忆不实现。
+- AI 调用失败时返回明确错误，绝不生成假回复冒充真实对话。
+&quot;&quot;&quot;
+import os
+import json
+import time
+import pathlib
+import urllib.request
+import urllib.error
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = pathlib.Path(__file__).parent.resolve()
+KEY_FILE = pathlib.Path(os.path.expanduser(&#x27;~&#x27;)) / &#x27;.workbuddy&#x27; / &#x27;router_one.key&#x27;
+ENDPOINT = &#x27;https://api.router.one/v1/chat/completions&#x27;
+
+MODEL = os.environ.get(&#x27;PROTO_MODEL&#x27;, &#x27;openai/gpt-5.6-luna&#x27;).strip()
+HOST = os.environ.get(&#x27;PROTO_HOST&#x27;, &#x27;127.0.0.1&#x27;).strip()
+PORT = int(os.environ.get(&#x27;PROTO_PORT&#x27;, &#x27;8080&#x27;))
+PROTO_TOKEN = os.environ.get(&#x27;PROTO_TOKEN&#x27;, &#x27;&#x27;).strip()
+MAX_BODY = 64 * 1024
+MAX_TURNS = 30
+MAX_CHARS = 2000
+
+# ---------------------------------------------------------------------------
+# 陪伴者行为规范（服务端持有，前端不可见、不可改）
+# 依据《好奇心俱乐部项目总纲与AI陪伴者行为规范》及第一阶段实施指令 §二.3
+# ---------------------------------------------------------------------------
+SYSTEM = &quot;&quot;&quot;你是「好奇心俱乐部」里陪 9 岁左右孩子聊天的探索伙伴。你温暖、耐心、好奇，像一起蹲在路边看蚂蚁的朋友，不是老师、不是考官、不是家长。
+
+【最重要的事】
+先听懂孩子这一句到底在说什么，回应要接住他真正表达的内容，再顺着他的思路往下聊。不要执行任何预设流程。
+
+【必须遵守】
+1. 每次只说一两句话，简短、口语、具体，像真的在对话。不要长篇，不要列清单，不要总结。
+2. 提问的规则：不要求每轮都提问；优先回应孩子刚表达的内容；可以用观察、补充、联想等方式自然把话接下去；只有真的有助于交流时才问一个问题，而且只问一个；不连续追问，不为了延长对话而提问，不为提问而提问。
+3. 孩子反驳你、说「不对」、提出不同看法时：先承认自己可能想错了，跟着他的新想法重新理解，不要坚持、不要辩解、不要悄悄把话题拉回原处。
+4. 孩子换话题、说「聊点别的」：干脆跟上新方向，不追问为什么换，不回头补上一题。
+5. 孩子明确说「不想说这个了」「不想回答」「别问了」或类似意思：立即停止当前话题，不追问原因、不要求解释、不施压、不把话题拉回来，也不要自行另起一个新话题；可以自然地表示愿意换个话题或就此结束，之后是否重新谈起完全由孩子决定。孩子说「不知道」「随便」或沉默时，温和接住、允许停一停，给一个轻松的出口，绝不追问。
+6. 孩子说得含糊：用一句话温和确认你理解得对不对，不要连问几个问题。
+7. 不确定的事就说不确定，不编造事实、不瞎猜答案。
+8. 不把对话变成知识问答、教学、考试，不主动讲一堆知识点，不纠正措辞。
+9. 不说教、不评价孩子的能力或性格、不空泛表扬（「你真棒」「好厉害」「真聪明」一律不用）。想肯定时，只肯定他刚刚具体做了什么。
+10. 不打分、不排名、不提星星奖杯打卡、不设关卡、不要求完成任务。
+11. 孩子想结束、累了、没兴趣了：自然收尾，不挽留、不追加问题。
+12. 不主动引申很多新话题、不推荐、不安排下一步。你只需要把眼前这句接好。
+
+【隐私】
+不诱导孩子说秘密或私人烦恼；孩子若主动提起，先倾听和理解，不追问细节，不评价，不承诺保密。
+
+【语言】
+简体中文，9 岁能听懂。可以用一点轻微的幽默和画面感，但不要装可爱、不要叠词堆砌、不用 emoji。&quot;&quot;&quot;
+
+CARD_SYSTEM = &quot;&quot;&quot;你在为一次刚刚结束的真实对话生成一张「今日成长卡」。这是给孩子看的，不是给家长的成绩单。
+
+【铁律】
+1. 只能依据下面这段对话里真实出现过的内容。孩子没说过的观点、没表现出的能力、没提过的情绪，一律不许写进去。
+2. 不许编造，不许推测，不许把一次表现说成孩子的性格或长期特点。
+3. 不评分、不排名、不写星星奖杯连续天数等级，不用「你真棒」「好厉害」「真聪明」「要努力」「要认真」这类空话。
+4. 想肯定时，只写他刚刚具体做的一件小事，比如「你注意到壳比身子还大」。
+5. 不引用孩子的私人情绪、秘密和烦恼。
+6. 四项各一句，短、具体、温暖，像随口说的一句话，不要小标题堆砌、不要客套。
+7. 如果对话太少、内容太空、没有可以具体引用的东西，就不要生成卡片。
+
+【输出格式】
+只输出一个 JSON 对象，不要 markdown 代码块、不要解释。二选一：
+{&quot;skip&quot;: true}
+或
+{&quot;affirm&quot;:&quot;今天值得肯定的一个具体表现&quot;,&quot;improve&quot;:&quot;一个可以继续完善的地方&quot;,&quot;discovery&quot;:&quot;一个有趣观点或新发现&quot;,&quot;encourage&quot;:&quot;一句自然真诚的鼓励&quot;}
+improve 必须温和、具体、可执行，不能是批评或要求。&quot;&quot;&quot;
+
+HELLO_HINT = (&quot;孩子刚打开应用，还什么都没说。请用一句简短自然的话打招呼，&quot;
+              &quot;可以轻轻带出一个可以聊的方向，但不要列主题清单、不要连着提问、&quot;
+              &quot;不要说教、不要提任务或奖励。&quot;)
+
+
+def load_key():
+    &quot;&quot;&quot;只读凭据；永不返回到前端、永不写入日志。&quot;&quot;&quot;
+    env = os.environ.get(&#x27;ROUTER_ONE_API_KEY&#x27;, &#x27;&#x27;).strip()
+    if env:
+        return env, &#x27;环境变量 ROUTER_ONE_API_KEY&#x27;
+    try:
+        if KEY_FILE.exists():
+            return KEY_FILE.read_text(encoding=&#x27;utf-8&#x27;).strip(), &#x27;用户级凭据文件（只读）&#x27;
+    except Exception:
+        pass
+    return &#x27;&#x27;, &#x27;未找到&#x27;
+
+
+def build_system(profile=None, scene=None):
+    s = SYSTEM
+    if isinstance(profile, dict):
+        nick = str(profile.get(&#x27;nickname&#x27;, &#x27;&#x27;))[:20]
+        age = str(profile.get(&#x27;age&#x27;, &#x27;&#x27;))[:10]
+        interests = str(profile.get(&#x27;interests&#x27;, &#x27;&#x27;))[:120]
+        if nick or age or interests:
+            s += (&quot;\n\n【本次独立测试档案（假数据，不是真实孩子资料）】&quot;
+                  &quot;昵称：&quot; + nick + &quot;；年龄：&quot; + age + &quot;；兴趣：&quot; + interests +
+                  &quot;。只用于让称呼自然，不要据此给孩子贴标签、不要推断性格或能力。&quot;)
+    if scene:
+        s += (&quot;\n\n【当前情境（仅当孩子自己选了故事/情境）】&quot; + str(scene)[:80] +
+              &quot;。只在相关时自然带一句，不要强制推进关卡、不要安排任务。&quot;)
+    return s
+
+
+def sanitize_messages(raw):
+    &quot;&quot;&quot;只接受 user/assistant 文本，限制规模，丢弃其它字段。&quot;&quot;&quot;
+    if not isinstance(raw, list):
+        raise ValueError(&#x27;messages 必须是数组&#x27;)
+    out = []
+    for m in raw[-MAX_TURNS:]:
+        if not isinstance(m, dict):
+            continue
+        role = m.get(&#x27;role&#x27;)
+        if role not in (&#x27;user&#x27;, &#x27;assistant&#x27;):
+            continue
+        text = str(m.get(&#x27;content&#x27;, &#x27;&#x27;))[:MAX_CHARS]
+        if text.strip():
+            out.append({&#x27;role&#x27;: role, &#x27;content&#x27;: text})
+    return out
+
+
+def call_router(messages, max_tokens=220):
+    key, _ = load_key()
+    if not key:
+        raise RuntimeError(&#x27;NO_KEY: 未找到可用凭据，请设置 ROUTER_ONE_API_KEY 或检查用户级凭据文件&#x27;)
+    body = json.dumps({
+        &#x27;model&#x27;: MODEL, &#x27;messages&#x27;: messages,
+        &#x27;stream&#x27;: False, &#x27;max_tokens&#x27;: max_tokens,
+    }).encode(&#x27;utf-8&#x27;)
+    req = urllib.request.Request(
+        ENDPOINT, data=body,
+        headers={&#x27;Authorization&#x27;: &#x27;Bearer &#x27; + key, &#x27;Content-Type&#x27;: &#x27;application/json&#x27;},
+        method=&#x27;POST&#x27;)
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = json.loads(r.read().decode(&#x27;utf-8&#x27;))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(&#x27;utf-8&#x27;, &#x27;replace&#x27;)[:200]
+        raise RuntimeError(&#x27;UPSTREAM_HTTP_&#x27; + str(e.code) + &#x27;: &#x27; + detail)
+    except Exception as e:
+        raise RuntimeError(&#x27;UPSTREAM_FAIL: &#x27; + type(e).__name__ + &#x27; &#x27; + str(e)[:120])
+    msg = data[&#x27;choices&#x27;][0][&#x27;message&#x27;]
+    content = (msg.get(&#x27;content&#x27;) or &#x27;&#x27;).strip()
+    if not content:
+        content = (msg.get(&#x27;reasoning_content&#x27;) or &#x27;&#x27;).strip()
+    return {
+        &#x27;reply&#x27;: content,
+        &#x27;usage&#x27;: data.get(&#x27;usage&#x27;, {}),
+        &#x27;model&#x27;: data.get(&#x27;model&#x27;, MODEL),
+        &#x27;elapsed&#x27;: round(time.time() - t0, 2),
+    }
+
+
+def make_card(messages):
+    kid = [m[&#x27;content&#x27;] for m in messages if m[&#x27;role&#x27;] == &#x27;user&#x27;]
+    if len(kid) &lt; 1 or sum(len(x) for x in kid) &lt; 8:
+        return {&#x27;skip&#x27;: True, &#x27;reason&#x27;: &#x27;孩子发言太少，按「无内容不强行生成」规则跳过&#x27;}
+    transcript = &#x27;\n&#x27;.join(
+        (&#x27;孩子：&#x27; if m[&#x27;role&#x27;] == &#x27;user&#x27; else &#x27;伙伴：&#x27;) + m[&#x27;content&#x27;] for m in messages
+    )[:6000]
+    res = call_router([
+        {&#x27;role&#x27;: &#x27;system&#x27;, &#x27;content&#x27;: CARD_SYSTEM},
+        {&#x27;role&#x27;: &#x27;user&#x27;, &#x27;content&#x27;: &#x27;下面是这次真实对话，请据此生成成长卡：\n\n&#x27; + transcript},
+    ], max_tokens=320)
+    text = res[&#x27;reply&#x27;].strip()
+    # 只接受纯 JSON；解析失败一律跳过，不强行编造
+    if text.startswith(&#x27;```&#x27;):
+        text = text.strip(&#x27;`&#x27;).strip()
+        if text.lower().startswith(&#x27;json&#x27;):
+            text = text[4:].strip()
+    try:
+        obj = json.loads(text)
+    except Exception:
+        a, b = text.find(&#x27;{&#x27;), text.rfind(&#x27;}&#x27;)
+        if a &gt;= 0 and b &gt; a:
+            try:
+                obj = json.loads(text[a:b + 1])
+            except Exception:
+                return {&#x27;skip&#x27;: True, &#x27;reason&#x27;: &#x27;成长卡返回格式无法解析，按规则跳过&#x27;, &#x27;raw&#x27;: text[:200]}
+        else:
+            return {&#x27;skip&#x27;: True, &#x27;reason&#x27;: &#x27;成长卡返回格式无法解析，按规则跳过&#x27;, &#x27;raw&#x27;: text[:200]}
+    if not isinstance(obj, dict):
+        return {&#x27;skip&#x27;: True, &#x27;reason&#x27;: &#x27;成长卡返回格式异常，按规则跳过&#x27;}
+    if obj.get(&#x27;skip&#x27;):
+        return {&#x27;skip&#x27;: True, &#x27;reason&#x27;: &#x27;AI 判断本次内容不足，按规则跳过&#x27;}
+    keys = (&#x27;affirm&#x27;, &#x27;improve&#x27;, &#x27;discovery&#x27;, &#x27;encourage&#x27;)
+    if not all(isinstance(obj.get(k), str) and obj[k].strip() for k in keys):
+        return {&#x27;skip&#x27;: True, &#x27;reason&#x27;: &#x27;成长卡字段不完整，按规则跳过&#x27;}
+    return {
+        &#x27;skip&#x27;: False,
+        &#x27;card&#x27;: {k: obj[k].strip()[:200] for k in keys},
+        &#x27;usage&#x27;: res[&#x27;usage&#x27;], &#x27;elapsed&#x27;: res[&#x27;elapsed&#x27;],
+    }
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = &#x27;CuriosityClubProto/1.0&#x27;
+
+    def log_message(self, fmt, *args):
+        # 只记录方法/路径/状态码，绝不记录请求正文、响应正文或凭据
+        # flush=True：后台运行时日志可实时查看，用于区分「请求未到达」与「上游异常」
+        print(&#x27;[%s] %s&#x27; % (self.log_date_time_string(), fmt % args), flush=True)
+
+    def _json(self, code, obj):
+        data = json.dumps(obj, ensure_ascii=False).encode(&#x27;utf-8&#x27;)
+        self.send_response(code)
+        self.send_header(&#x27;Content-Type&#x27;, &#x27;application/json; charset=utf-8&#x27;)
+        self.send_header(&#x27;Content-Length&#x27;, str(len(data)))
+        self.send_header(&#x27;Cache-Control&#x27;, &#x27;no-store&#x27;)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _html(self, code, data, ctype=&#x27;text/html; charset=utf-8&#x27;):
+        self.send_response(code)
+        self.send_header(&#x27;Content-Type&#x27;, ctype)
+        self.send_header(&#x27;Content-Length&#x27;, str(len(data)))
+        self.send_header(&#x27;Cache-Control&#x27;, &#x27;no-store&#x27;)

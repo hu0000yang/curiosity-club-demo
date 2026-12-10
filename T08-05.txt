@@ -1,0 +1,296 @@
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _token_ok(self):
+        if not PROTO_TOKEN:
+            return True
+        return (self.headers.get(&#x27;X-Proto-Token&#x27;, &#x27;&#x27;) == PROTO_TOKEN)
+
+    def do_GET(self):
+        path = self.path.split(&#x27;?&#x27;, 1)[0]
+        if path in (&#x27;/&#x27;, &#x27;/index.html&#x27;):
+            try:
+                self._html(200, (ROOT / &#x27;index.html&#x27;).read_bytes())
+            except Exception:
+                self._json(500, {&#x27;error&#x27;: &#x27;index.html 不可读&#x27;})
+            return
+        if path == &#x27;/api/config&#x27;:
+            self._json(200, {
+                &#x27;model&#x27;: MODEL,
+                &#x27;needToken&#x27;: bool(PROTO_TOKEN),
+                &#x27;dataPolicy&#x27;: &#x27;临时上下文仅内存、暂时结束仍保留、回到首页才清空；故事状态仅可选；长期记忆第一阶段不实现；不读写任何真实存档&#x27;,
+                &#x27;keyLocation&#x27;: &#x27;仅服务端（环境变量或用户级凭据文件），前端永不接触&#x27;,
+            })
+            return
+        # 白名单之外一律 404，防目录遍历、不暴露其它文件
+        self._json(404, {&#x27;error&#x27;: &#x27;not found&#x27;})
+
+    def do_POST(self):
+        path = self.path.split(&#x27;?&#x27;, 1)[0]
+        if path not in (&#x27;/api/hello&#x27;, &#x27;/api/chat&#x27;, &#x27;/api/card&#x27;):
+            self._json(404, {&#x27;error&#x27;: &#x27;not found&#x27;})
+            return
+        if not self._token_ok():
+            self._json(401, {&#x27;error&#x27;: &#x27;访问口令不匹配（PROTO_TOKEN）&#x27;})
+            return
+        try:
+            n = int(self.headers.get(&#x27;Content-Length&#x27;, &#x27;0&#x27;))
+        except Exception:
+            n = 0
+        if n &lt;= 0 or n &gt; MAX_BODY:
+            self._json(400, {&#x27;error&#x27;: &#x27;请求体为空或过大&#x27;})
+            return
+        try:
+            payload = json.loads(self.rfile.read(n).decode(&#x27;utf-8&#x27;))
+        except Exception:
+            self._json(400, {&#x27;error&#x27;: &#x27;JSON 解析失败&#x27;})
+            return
+        if not isinstance(payload, dict):
+            self._json(400, {&#x27;error&#x27;: &#x27;请求格式错误&#x27;})
+            return
+        t0 = time.time()
+        try:
+            profile = payload.get(&#x27;profile&#x27;)
+            scene = payload.get(&#x27;scene&#x27;)
+            sysmsg = build_system(profile, scene)
+            if path == &#x27;/api/hello&#x27;:
+                res = call_router([
+                    {&#x27;role&#x27;: &#x27;system&#x27;, &#x27;content&#x27;: sysmsg},
+                    {&#x27;role&#x27;: &#x27;user&#x27;, &#x27;content&#x27;: HELLO_HINT},
+                ], max_tokens=140)
+            elif path == &#x27;/api/chat&#x27;:
+                msgs = sanitize_messages(payload.get(&#x27;messages&#x27;))
+                if not msgs or msgs[-1][&#x27;role&#x27;] != &#x27;user&#x27;:
+                    self._json(400, {&#x27;error&#x27;: &#x27;messages 为空或最后一条不是孩子的话&#x27;})
+                    return
+                res = call_router([{&#x27;role&#x27;: &#x27;system&#x27;, &#x27;content&#x27;: sysmsg}] + msgs, max_tokens=220)
+            else:
+                msgs = sanitize_messages(payload.get(&#x27;messages&#x27;))
+                res = make_card(msgs)
+            res[&#x27;elapsedTotal&#x27;] = round(time.time() - t0, 2)
+            self._json(200, res)
+        except Exception as e:
+            # 明确报错，绝不返回伪造回复；日志只记错误类型，不记正文与凭据
+            print(&#x27;[api-error] %s %s&#x27; % (path, type(e).__name__), flush=True)
+            self._json(200, {&#x27;error&#x27;: type(e).__name__, &#x27;detail&#x27;: str(e)[:220],
+                             &#x27;elapsedTotal&#x27;: round(time.time() - t0, 2)})
+
+
+def main():
+    key, src = load_key()
+    print(&#x27;=&#x27; * 62)
+    print(&#x27;好奇心俱乐部 V2.0 · 第一阶段独立原型 · 本地代理服务&#x27;)
+    print(&#x27;监听      : http://%s:%d  (仅本机，不对外暴露)&#x27; % (HOST, PORT))
+    print(&#x27;模型      : %s&#x27; % MODEL)
+    print(&#x27;凭据      : %s（内容不显示、不下发前端、不写日志）&#x27; % src)
+    print(&#x27;访问口令  : %s&#x27; % (&#x27;已启用 PROTO_TOKEN&#x27; if PROTO_TOKEN else &#x27;未启用（本地测试可直接打开）&#x27;))
+    print(&#x27;数据边界  : 对话仅内存、不落盘、不写外部数据库；不碰真实存档&#x27;)
+    print(&#x27;=&#x27; * 62)
+    if not key:
+        print(&#x27;[警告] 未找到凭据，AI 调用将返回 NO_KEY 明确错误（不会用假回复代替）。&#x27;)
+    srv = ThreadingHTTPServer((HOST, PORT), Handler)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</pre></div></section>
+<section class="blk"><div class="sh"><span class="no">06</span><h2>T08 → T10 差异（体验之后只做了断联修复）</h2></div><p class="desc">孩子体验结束后约 1 小时 40 分才做的 T10 最小修复，<b>SYSTEM 12 条一字未动</b>：前端把断联那句标「没送出去」并复用气泡、提示改成人话；后端日志多记一个固定错误类别和耗时。所以当前冻结基线 <code>prototype/club/index.html</code> 与当时那版的差别只有这些，AI 对话行为完全一致。</p><div class="codebox"><div class="codehead"><span>T08 → T10 unified diff</span><button class="cp" data-target="code-diff">复制全文</button></div><pre id="code-diff">--- T08 index.html
++++ T10 index.html
+@@ -51,4 +51,7 @@
+ .b-ai{background:var(--accent-soft);border-bottom-left-radius:5px}
+ .b-kid{background:var(--kid);border-bottom-right-radius:5px;margin-left:auto;text-align:right}
++/* 断联时：这一句没送出去，标成浅色虚线；重发复用同一条气泡恢复正常外观 */
++.b-kid.b-unsent{background:#f4f6f9;color:#8a97a8;border:1px dashed #cbd6e3}
++.b-kid.b-unsent::after{content:&#x27; · 没送出去&#x27;;font-size:12px;color:#9aa7b6;font-weight:400}
+ .b-sys{background:#f3f6fa;color:var(--sub);font-size:14px;max-width:100%;text-align:center;border-radius:10px}
+ .status{font-size:14px;min-height:22px;margin:6px 0;color:var(--sub)}
+@@ -235,4 +238,5 @@
+ var lastCardText = &#x27;&#x27;;
+ var sessionEpoch = 0;       // 会话代次：真正结束时 +1，用于丢弃上一会话迟到的异步结果
++var pendingBubble = null;   // 断联时「没送出去」的孩子气泡；手动重发复用它，不重复插入
+ 
+ var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+@@ -387,4 +391,5 @@
+   busy = false;
+   lastCardText = &#x27;&#x27;;
++  pendingBubble = null;   // 真正结束：丢弃「没送出去」气泡的引用，回首页/新主题从新气泡开始
+   sessionEpoch++;         // 真正结束：作废上一会话所有未返回的异步结果
+   $(&#x27;msgs&#x27;).innerHTML = &#x27;&#x27;;
+@@ -411,4 +416,5 @@
+   $(&#x27;msgs&#x27;).appendChild(d);
+   $(&#x27;msgs&#x27;).scrollTop = $(&#x27;msgs&#x27;).scrollHeight;
++  return d;   // 返回气泡节点：断联时标「没送出去」，手动重发时复用它
+ }
+ function enterChat(firstLine, optScene){
+@@ -457,5 +463,16 @@
+   busy = true;
+   var ep = sessionEpoch;
+-  bubble(&#x27;b-kid&#x27;, text);
++  // 手动重发：上一句「没送出去」时直接复用原气泡，不重复插入；
++  // 孩子可能在输入框里改过字，把气泡文本同步成这次真正发送的内容。
++  var kidBubble;
++  if(pendingBubble){
++    kidBubble = pendingBubble;
++    kidBubble.classList.remove(&#x27;b-unsent&#x27;);
++    kidBubble.textContent = text;
++    pendingBubble = null;
++    $(&#x27;msgs&#x27;).scrollTop = $(&#x27;msgs&#x27;).scrollHeight;
++  } else {
++    kidBubble = bubble(&#x27;b-kid&#x27;, text);
++  }
+   messages.push({role:&#x27;user&#x27;, content:text});
+   setStatus(&#x27;正在想…&#x27;);
+@@ -469,6 +486,8 @@
+     setStatus(&#x27;&#x27;);
+   }).catch(function(e){
+-    if(ep !== sessionEpoch) return;
++    if(ep !== sessionEpoch) return;   // 已回首页 / 换新主题：气泡已清空，不登记待重发
+     busy = false;
++    // 技术细节交给服务端日志（只记类别与耗时），这里不显示给孩子
++    void e;
+     // 这一句没有送达，不放进 AI 上下文，避免下次带上一条没有回复的话
+     if(messages.length &amp;&amp; messages[messages.length-1].role===&#x27;user&#x27;
+@@ -480,6 +499,8 @@
+     // 回填的字要成为新的已确认基线，否则下一次语音结果会把它们覆盖掉
+     voiceState.base = box.value; voiceState.final = &#x27;&#x27;; voiceState.interim = &#x27;&#x27;;
+-    bubble(&#x27;b-sys&#x27;,&#x27;这一句没能送到 AI，字已经留回输入框，可以稍后再点发送。&#x27;);
+-    setStatus(&#x27;AI 连接失败：&#x27;+friendlyErr(e)+&#x27;。不会用假回复代替；上面的对话和输入框里的字都留着。&#x27;,&#x27;bad&#x27;);
++    // 这句标成「没送出去」，等孩子手动再点发送时复用；之前的聊天一条都没动
++    kidBubble.classList.add(&#x27;b-unsent&#x27;);
++    pendingBubble = kidBubble;
++    setStatus(&#x27;刚才聊的都还在，字也帮你留着啦，再点一次「发送」就能接着聊（先别回首页哦）。&#x27;,&#x27;warn&#x27;);
+   });
+ }
+
+======================================================================
+
+--- T08 server.py
++++ T10 server.py
+@@ -95,4 +95,42 @@
+         pass
+     return &#x27;&#x27;, &#x27;未找到&#x27;
++
++
++def error_category(e):
++    &quot;&quot;&quot;把异常归入固定枚举，仅用于日志诊断。
++
++    只依据异常类型与服务端自己构造的受控前缀判断；返回值永远是下面这组
++    固定字符串之一，绝不包含异常明细、上游返回体、聊天正文、API Key、
++    凭据或任何来自请求 / 响应的内容。用于「下次断联直接判因」，不改变
++    对外响应（响应体仍按既有行为返回明确错误，不伪造回复）。
++    &quot;&quot;&quot;
++    s = str(e)
++    if s.startswith(&#x27;NO_KEY&#x27;):
++        return &#x27;no_key&#x27;
++    if s.startswith(&#x27;UPSTREAM_HTTP_&#x27;):
++        code = &#x27;&#x27;
++        for ch in s[len(&#x27;UPSTREAM_HTTP_&#x27;):]:
++            if ch.isdigit():
++                code += ch
++            else:
++                break
++        if code == &#x27;429&#x27;:
++            return &#x27;upstream_http_429&#x27;
++        if code.startswith(&#x27;4&#x27;):
++            return &#x27;upstream_http_4xx&#x27;
++        if code.startswith(&#x27;5&#x27;):
++            return &#x27;upstream_http_5xx&#x27;
++        return &#x27;upstream_http_other&#x27;
++    if s.startswith(&#x27;UPSTREAM_FAIL&#x27;):
++        low = s.lower()
++        if &#x27;timeout&#x27; in low or &#x27;timed out&#x27; in low:
++            return &#x27;upstream_timeout&#x27;
++        if any(k in low for k in (&#x27;connection&#x27;, &#x27;refused&#x27;, &#x27;reset&#x27;, &#x27;unreachable&#x27;,
++                                  &#x27;urlerror&#x27;, &#x27;gaierror&#x27;, &#x27;ssl&#x27;, &#x27;broken pipe&#x27;)):
++            return &#x27;upstream_conn&#x27;
++        return &#x27;upstream_other&#x27;
++    if isinstance(e, (ValueError, KeyError, TypeError, IndexError)):
++        return &#x27;bad_request&#x27;
++    return &#x27;internal&#x27;
+ 
+ 
+@@ -299,8 +337,12 @@
+             self._json(200, res)
+         except Exception as e:
+-            # 明确报错，绝不返回伪造回复；日志只记错误类型，不记正文与凭据
+-            print(&#x27;[api-error] %s %s&#x27; % (path, type(e).__name__), flush=True)
++            # 明确报错，绝不返回伪造回复。
++            # 日志只记三样安全信息：固定路径（已在白名单内）、固定错误类别、请求耗时。
++            # 绝不写异常明细 / 上游返回体 / 聊天正文 / API Key / 凭据。
++            elapsed = round(time.time() - t0, 2)
++            print(&#x27;[api-error] %s cat=%s elapsed=%.2fs&#x27;
++                  % (path, error_category(e), elapsed), flush=True)
+             self._json(200, {&#x27;error&#x27;: type(e).__name__, &#x27;detail&#x27;: str(e)[:220],
+-                             &#x27;elapsedTotal&#x27;: round(time.time() - t0, 2)})
++                             &#x27;elapsedTotal&#x27;: elapsed})
+ 
+ </pre></div></section>
+<section class="blk"><div class="sh"><span class="no">07</span><h2>证据原文：20 分钟体验 + voice-check 未被覆盖</h2></div><p class="desc">T09 §1.1 服务日志（20:01–20:39 儿童体验时段，进程 18:06:58→21:31 全程未重启）与 T08 README 目录说明。GPT 回忆里「记录明确注明没有覆盖 voice-check.html」的原文，就在 README 第 28 行。</p><div class="codebox"><div class="codehead"><span>T09 / T08 README 证据原文</span><button class="cp" data-target="code-evidence">复制全文</button></div><pre id="code-evidence">【T09 · 断联现场证据（节选）】
+L9    ## 一、断联问题检查结果及证据
+L10   
+L11   ### 1.1 现场证据（服务日志，非推测）
+L12   
+L13   常驻服务 `KbUn6J` 从 **18:06:58 连续运行到 21:31，全程没有重启**。儿童体验时段约 20:01–20:39，日志里：
+L14   
+L15   - 全程**只有 1 条** `[api-error] /api/chat RuntimeError`，夹在 `20:28:52` 与 `20:29:19` 两次正常响应（200）之间，约 **27 秒**。
+L16   - 恢复后 `20:29:19`、`20:33:26` 继续对话，`20:34:07` 和 `20:39:46` 各生成一张成长卡 → 孩子一直聊到结束。
+L17   - `20:08:24` 中途重新打开过一次页面（`GET /`），之后照常聊。
+L18   
+L19   ### 1.2 能确定 / 不能确定
+L20   
+L21   **能确定**：请求**到达了服务端**，是调用上游模型时返回了一次异常，服务端明确报错（不伪造回复），约 27 秒后自动恢复。**不是**服务崩溃（进程连续）、**不是** `Failed to fetch`（那种请求根本到不了服务端，日志不会有 `[api-error]`）、**不是**「第二次打开网页」的初始化问题。只断了 1 句。
+L22   
+L23   **不能确定 —— 标 `待确认`，不猜测**：具体是上游限流、超时、5xx、网络抖动，还是返回体异常。原因是机制性的：`server.py` 的 `[api-error]` 只打印异常类型 `RuntimeError`，具体明细只放在响应体回给前端、**不写日志**（既定安全边界：不记正文与凭据）。日志里没有足够证据再往下判，也不完全排除客户端那一刻短暂断网。
+L24   
+L25   ### 1.3 机制检查（代码级）
+L26   
+L27   | 检查项 | 现状 |
+L28   |---|---|
+L29   | 前端请求超时 | `api()` 用 `AbortController` **45 秒**放弃，提示「等了 45 秒…没有重复发送」 |
+L30   | 服务端 API 调用 | `call_router()` 上游 **60 秒**超时；异常统一转 `RuntimeError` 明确返回 |
+
+【T08 README · 目录说明（节选）】
+L10   ```
+L11   prototype/
+L12     voice-check.html        语音能力验证原型（上一轮已完成三项修正，本轮未改动）
+L13     club/                   本轮新建的对话原型目录
+L27   
+L28   以上均为独立原型文件；`cloudflared.exe` 与三个 `.bat` 为本轮新增，其余为上一轮新建；`voice-check.html` 未被覆盖。
+L29   
+
+【T09 §六 · 状态登记原文】
+- **四条状态**：电脑本地真实 AI 对话＝已有测试记录；iPad HTTPS 访问＝暂未实现；iPad Safari 语音＝`NOT_TESTED`；**儿童真实体验＝已完成首次、反馈积极**（原定 5 分钟、主动延长 20 分钟）。首次积极 **≠ 第一阶段正式全部验收通过**。</pre></div></section><section class="blk"><div class="sh"><span class="no">08</span><h2>可直接复制给 GPT 的提示词</h2></div><p class="desc">把下面这段连同本页的 01 / 02 段一起发给模型，比发 1 MB 的完整源码有效得多。</p><div class="codebox"><div class="codehead"><span>给 GPT 的提示词</span><button class="cp" data-target="code-prompt">复制全文</button></div><pre id="code-prompt">请通读这份源码包，目标是「把好奇心俱乐部改良回孩子愿意主动聊下去的样子」。
+
+背景：这是 2026-12-06 的 T08 独立原型。真实儿童体验原定 5 分钟，孩子主动要求延长到 20 分钟，反馈积极。当时的模型是 openai/gpt-5.6-luna，但关键不在模型，而在 server.py 里的 SYSTEM 12 条陪伴者行为规范。后来版本加了学科门、题库、礼物、关卡、兴趣世界，功能多了，孩子却更像在上课。
+
+请重点回答：
+1. 逐条解释 SYSTEM 12 条里，哪几条最直接影响「孩子愿不愿意继续说」，作用机制是什么。
+2. 对照现在的 integrated 版本（有学科门、进度、判分、礼物、世界状态、动作白名单），指出哪些机制会破坏这 12 条，按危害排序。
+3. 给出一份「保留自由度 + 保留必要状态」的改良方案：哪些必须删、哪些可以留但要从前台移到后台、提示词该怎么改写。不要写成又一套关卡设计。
+4. 语音与失败处理里有哪些值得保留的细节（识别状态机、朗读打断、断联不伪造、可编辑后发送）。
+5. 明确列出你认为「不要用」的部分（例如固定主题列表、每轮提问、成长卡套话）。
+
+约束：不编造孩子说过的话；不把脚本测试写成真实体验；不确定处标「需核实」；不要把功能数量当成体验变好的证据。</pre></div></section><div class="foot">
+<span class="pill">只读整理</span><span class="pill">未改冻结基线</span><span class="pill">无密钥明文</span><span class="pill">无真实档案</span><br>
+本包只做查找与复制：未修改 <code>prototype/club/</code> 任何文件、未动 <code>integrated/</code>、未重新部署、未调用任何外部模型。<br>
+源码里出现的 <code>~/.workbuddy/router_one.key</code> 是<b>凭据文件路径</b>（代码逻辑的一部分），不含任何密钥明文；配置示例文件也明确声明不放 Key。<br>
+外发前已核：无 <code>sk-</code> 密钥、无 GitHub / Gemini 令牌、无真实本机绝对路径、无真实孩子姓名成绩城市（仅假数据「小好奇」）。<br>
+<b>如实边界</b>：T08 当时 iPad Safari 真机语音仍是 <code>NOT_TESTED</code>；首次体验积极 ≠ 产品验收通过；本包不含 20 分钟那次的真实对话逐字稿（当时服务端不落盘，按设计只有页面内存）。
+</div>
+</div>
+<script>
+document.querySelectorAll('.cp').forEach(function(b){
+  b.onclick=function(){
+    var t=document.getElementById(b.dataset.target).textContent;
+    navigator.clipboard.writeText(t).then(function(){var o=b.textContent;b.textContent='已复制';setTimeout(function(){b.textContent=o},1400)});
+  };
+});
+</script>
+
+</body></html>
