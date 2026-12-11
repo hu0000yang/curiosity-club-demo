@@ -14570,11 +14570,20 @@ select.input {
     }
   }
   var last = null;
+  /* 本批：一次生成周期里「最早的真实失败原因」单独留存。
+     原实现只有 last，会被后面的解析错误（JSON 不完整）覆盖掉。 */
+  var firstFail = null;
+  function clearAIFail() { firstFail = null; }
+  function aiFail() { return firstFail; }
   function aiStatus() {
     return last;
   }
   function note(entry) {
     last = { ...entry, at: Date.now() };
+    if (entry.kind === "interest" && entry.ok === false && !firstFail) {
+      firstFail = { why: String(entry.why || ""), status: Number(entry.status) || 0,
+                    model: String(entry.model || "") };
+    }
     try {
       window.dispatchEvent(new CustomEvent("qq:ai", { detail: last }));
     } catch {
@@ -14789,6 +14798,34 @@ select.input {
     }
     note({ kind, ok: false, why: lastWhy, model: c.model });
     return null;
+  }
+  /* 本批：只依据「最早一次真实失败」+ 状态码，映射成 8 类明确文案。
+     后面的解析错误不会参与覆盖（firstFail 一旦记下就不再改）。 */
+  function classifyFail(fallback) {
+    const f = aiFail();
+    const w = String((f && f.why) || (last && last.why) || fallback || "");
+    const s = Number((f && f.status) || (last && last.status) || 0);
+    const modelHit = /model|模型/i.test(w);
+    const modelNamed = /模型名|模型名称|unknown model|model not|does not exist/i.test(w);
+    if (/没配通道|尚未配置/.test(w))
+      return "尚未配置兴趣世界AI通道，请先配置API地址、模型和密钥。";
+    if (s === 401 || s === 403 || /HTTP\s*401|HTTP\s*403/.test(w))
+      return "API认证失败：密钥没通过（401/403）。请检查密钥是否复制完整、是否仍然有效。";
+    if (modelNamed || (/HTTP\s*400/.test(w) && modelHit))
+      return "模型名称错误：平台不认识这个模型名。请改成平台文档里的模型名。";
+    if (s === 404 || /地址不对|路径不对|path|ENOTFOUND/i.test(w))
+      return "API地址错误：这个地址连不上或路径不对。请检查平台地址（例如 https://api.deepseek.com/v1）。";
+    if (/超时|没响应|AbortError|ETIMEDOUT|timed?\s*out|timeout/i.test(w) || s === 429)
+      return "API超时：这次等太久没回来" + (s === 429 ? "（也可能被限流）" : "") + "。可以稍后再试，或换更快的模型。";
+    if (/返回空内容|空内容|思考用完了额度/.test(w))
+      return "模型返回内容为空：这次没有生成故事文字。可以再试一次，或换个不带长思考的模型。";
+    if (/JSON|选项缺字|正确选项不是恰好一个|读不懂|格式/.test(w))
+      return "模型返回JSON格式错误：这次生成的内容不符合故事格式。可以再试一次；反复出现就换模型。";
+    if (/网络或跨域失败|Failed to fetch|TypeError|跨域|network|ECONN|HTTP\s*5\d\d/i.test(w))
+      return "网络连接失败：浏览器没能拿到回应（跨域、网络不通或服务暂时不可用）。请检查地址与网络。";
+    if (/HTTP\s*4\d\d/.test(w))
+      return "API地址错误：请求被平台拒绝（" + w.slice(0, 60) + "）。请检查地址、模型和密钥。";
+    return w || "通道没有返回可用的故事。检查家长后台「网络」里的兴趣世界通道，再试一次。";
   }
   function pickJson(text) {
     if (!text) return null;
@@ -24025,6 +24062,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       <p>${esc(why || "\u901A\u9053\u6CA1\u6709\u8FD4\u56DE\u53EF\u7528\u7684\u6545\u4E8B\u3002\u68C0\u67E5\u5BB6\u957F\u540E\u53F0\u300C\u7F51\u7EDC\u300D\u91CC\u7684\u5174\u8DA3\u4E16\u754C\u901A\u9053\uFF0C\u518D\u8BD5\u4E00\u6B21\u3002")}</p>
       ${cause ? `<p class="wfail-tip">${esc(cause)}</p>` : ""}
       <p class="wfail-tip">\u6545\u4E8B\u662F\u73B0\u573A\u7F16\u7684\uFF0C\u4E0D\u662F\u4ECE\u56FA\u5B9A\u7684\u4E94\u5173\u91CC\u7FFB\u7684\u2014\u2014\u6240\u4EE5\u8FD9\u6B21\u6CA1\u63A5\u4E0A\uFF0C\u5C31\u6CA1\u6709\u65B0\u7684\u4E00\u5173\u3002</p>
+      ${/尚未配置/.test(w) ? `<p class="wfail-tip">到家长后台「网络」→「兴趣世界」填好平台地址、模型和密钥，再回来点「再试一次」。</p>` : ""}
     </div></div>`;
     const { panel: panel2 } = openSheet({
       eyebrow: S.world.name,
@@ -24057,6 +24095,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     return t.map((x) => `\u300C${String(x.q).slice(0, 24)}\u300D`).join("\u3001");
   }
   async function fetchChapter(stage, prev, opts2 = {}) {
+    clearAIFail();   /* 本批：新一轮生成从干净的最初错误开始 */
     const beat = S.arc && S.arc[stage - 1] || null;
     const brief = nextBrief(stage - 1, beat && beat.s);
     return genStory(S.world.setting || S.world.sub, {
@@ -24087,7 +24126,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     storyBusy("\u5C3C\u514B\u6B63\u5728\u642D\u8FD9\u4E00\u8F6E\u7684\u6545\u4E8B\u2026", `${S.world.name} \xB7 \u5148\u5B9A\u4E94\u5173\u7684\u9AA8\u67B6\uFF0C\u518D\u5199\u7B2C\u4E00\u5173`, paintChapter);
     const story = await fetchChapter(1, [], { timeout: 5e4 });
     if (!story) {
-      storyFail(aiStatus() && aiStatus().why, {
+      storyFail(classifyFail(), {
         retry: startStory,
         local: paintChapter
       });
@@ -24127,7 +24166,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       if (!cur || !cur.writing) return;
       if (s) landLevel(n, s);
       else
-        storyFail(aiStatus() && aiStatus().why, {
+        storyFail(classifyFail(), {
           retry: () => {
             levelBack(n);
             nextLevel();
@@ -24195,7 +24234,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     if (!nx) {
       const cur = S.ai[n - 1];
       if (cur && cur.writing)
-        storyFail(aiStatus() && aiStatus().why, {
+        storyFail(classifyFail(), {
           retry: () => {
             levelBack(n);
             nextLevel();
@@ -24521,6 +24560,45 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       </p>
     </div>`;
   }
+  /* 本批：兴趣世界配置状态检查（只存页面内存，不落盘、不写存档、不显示密钥）。
+     models 来自已有「测试连接」(/models)，probe 来自 probeSpeed 的真实 1-token 往返。 */
+  var NET_CHECK = { interest: { models: null, probe: null } };
+  function netCheckList(v) {
+    const c = NET_CHECK.interest;
+    const cfg = chOn(v);
+    const baseFmt = /^https?:\/\/[^\s/]+/i.test(String(v.base || ""));
+    const line = (label, text) => `<li>${label}：${esc2(text)}</li>`;
+    const rows = [];
+    rows.push(line("通道是否已配置", cfg ? "已配置（地址 / 模型 / 密钥齐全，密钥内容不显示）" : "未配置（缺地址、模型或密钥）"));
+    if (c.models && c.models.ok)
+      rows.push(line("API地址是否有效", `有效（/models 返回 HTTP 200，这个地址下有 ${c.models.count} 个模型）`));
+    else if (c.models)
+      rows.push(line("API地址是否有效", "未能确认（/models 没通过），点「测试连接」再试"));
+    else
+      rows.push(line("API地址是否有效", baseFmt ? "格式正常，尚未验证（点「测试连接」验证）" : "格式不对，需要 https://…/v1"));
+    if (c.probe && c.probe.ok)
+      rows.push(line("模型名称是否存在", `可用（真实调用通过 · ${c.probe.model}）`));
+    else if (c.models && c.models.ok && c.models.hasModel != null)
+      rows.push(line("模型名称是否存在", c.models.hasModel ? "存在（在 /models 列表里找到了）" : "没在 /models 列表里找到，核对模型名"));
+    else
+      rows.push(line("模型名称是否存在", "未验证（点「真实连通性测试」）"));
+    if (!c.probe)
+      rows.push(line("真实API连通性测试", "尚未测试（点下面的按钮，会真的调用一次接口）"));
+    else if (c.probe.ok)
+      rows.push(line("真实API连通性测试", `成功 · ${c.probe.ms} ms · ${c.probe.model}`));
+    else
+      rows.push(line("真实API连通性测试", "未通过：" + classifyFail(c.probe.why)));
+    return rows.join("");
+  }
+  function netCheckHtml(v) {
+    return `
+    <div class="chan-check" data-check="interest">
+      <p class="field-note" style="margin:10px 0 6px"><b>兴趣世界配置状态</b>（不显示密钥内容）</p>
+      <ul class="chan-check-list" data-check-list>${netCheckList(v)}</ul>
+      <button class="mini-btn mini-btn-strong" data-realpro type="button">真实连通性测试</button>
+      <p class="chan-status" data-realpro-status hidden></p>
+    </div>`;
+  }
   function tabNet(p) {
     return `
     <p class="field-note" style="margin-top:0">
@@ -24566,6 +24644,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
             <button class="mini-btn mini-btn-strong" data-test type="button">\u6D4B\u8BD5\u8FDE\u63A5</button>
           </div>
           <p class="chan-status" data-status hidden></p>
+          ${c.key === "interest" ? netCheckHtml(v) : ""}
         </details>
       </div>`;
     }).join("")}
@@ -25018,6 +25097,10 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       pane.querySelectorAll(".chan").forEach((card) => {
         const key = card.dataset.chan;
         const v = p.channels[key];
+        const refreshNetCheck = () => {
+          const box = card.querySelector("[data-check-list]");
+          if (box) box.innerHTML = netCheckList(v);
+        };
         const statusEl = card.querySelector("[data-status]");
         const sumState = card.querySelector(".chan-state");
         const dot = card.querySelector(".chan-dot");
@@ -25031,6 +25114,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
             v[input.dataset.f] = input.value.trim();
             save();
             refreshHead();
+            if (key === "interest") refreshNetCheck();
           });
         });
         const keyInput = card.querySelector('[data-f="key"]');
@@ -25055,6 +25139,27 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
             statusEl.textContent = `\u5DF2\u586B\u5165 ${x.name} \u7684\u5730\u5740\u4E0E\u6A21\u578B\uFF0C\u5BC6\u94A5\u8FD8\u8981\u81EA\u5DF1\u586B\u3002`;
           });
         });
+        if (key === "interest") {
+          const realBtn = card.querySelector("[data-realpro]");
+          const realStatus = card.querySelector("[data-realpro-status]");
+          realBtn?.addEventListener("click", async () => {
+            realStatus.hidden = false;
+            realStatus.className = "chan-status";
+            realStatus.textContent = "正在做一次真实调用（1 个 token）…";
+            realBtn.disabled = true;
+            const r = await probeSpeed("interest");
+            NET_CHECK.interest.probe = {
+              ok: Boolean(r && r.ok), ms: (r && r.ms) || 0,
+              why: (r && r.why) || "", model: (r && r.model) || ""
+            };
+            realStatus.className = "chan-status " + (r && r.ok ? "ok" : "no");
+            realStatus.textContent = r && r.ok
+              ? `真实调用成功 · ${r.ms} ms · 模型 ${r.model} 有回应`
+              : "真实调用未通过：" + classifyFail(r && r.why);
+            realBtn.disabled = false;
+            refreshNetCheck();
+          });
+        }
         const testBtn = card.querySelector("[data-test]");
         testBtn?.addEventListener("click", async (e) => {
           const btn = e.currentTarget;
@@ -25080,9 +25185,16 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
               let n = "";
               try {
                 const j = await res.json();
-                if (j && Array.isArray(j.data)) n = `\uFF08\u8FD9\u4E2A\u5730\u5740\u4E0B\u6709 ${j.data.length} \u4E2A\u6A21\u578B\uFF09`;
+                if (j && Array.isArray(j.data)) {
+                  n = `（这个地址下有 ${j.data.length} 个模型）`;
+                  if (key === "interest") NET_CHECK.interest.models = {
+                    ok: true, count: j.data.length,
+                    hasModel: j.data.some((m) => String(m && (m.id || m.name) || "").toLowerCase() === String(v.model || "").toLowerCase())
+                  };
+                }
               } catch {
               }
+              if (key === "interest") refreshNetCheck();
               statusEl.className = "chan-status ok";
               statusEl.textContent = `\u901A\u5566 \xB7 HTTP ${res.status} \xB7 ${ms} ms${n}\u3002\u6A21\u578B\u540D\u8981\u548C\u5E73\u53F0\u6587\u6863\u4E00\u81F4\u3002`;
             } else if (res.status === 401 || res.status === 403) {
@@ -25096,6 +25208,8 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
               statusEl.textContent = `\u5730\u5740\u901A\u4E86\uFF0C\u4F46\u8FD4\u56DE HTTP ${res.status}\u3002\u591A\u534A\u662F\u5BC6\u94A5\u6216\u6A21\u578B\u4E0D\u5C5E\u4E8E\u8FD9\u4E2A\u5E73\u53F0\u3002`;
             }
           } catch (err) {
+            if (key === "interest") NET_CHECK.interest.models = { ok: false, count: 0, hasModel: null };
+            if (key === "interest") refreshNetCheck();
             statusEl.className = "chan-status no";
             statusEl.textContent = err.name === "AbortError" ? "12 \u79D2\u6CA1\u6709\u54CD\u5E94\uFF0C\u68C0\u67E5\u5730\u5740\u6216\u7F51\u7EDC\u3002" : "\u6D4F\u89C8\u5668\u6CA1\u8BA9\u8FD9\u6B21\u8BF7\u6C42\u51FA\u53BB\uFF08\u8DE8\u57DF\u9650\u5236\uFF09\uFF0C\u6216\u8005\u5730\u5740\u5199\u9519\u4E86\u3002\u53EF\u4EE5\u8DF3\u8FC7\u6D4B\u8BD5\u76F4\u63A5\u4FDD\u5B58\uFF0C\u7B54\u9898\u65F6\u624D\u77E5\u9053\u662F\u5426\u53EF\u7528\u3002";
           } finally {
