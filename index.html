@@ -8568,6 +8568,59 @@ select.input {
   }
 }
 
+
+  /* ===== 冒险世界创建流程（本批新增，仅兴趣世界入口使用） ===== */
+  .cw-wrap { padding: 4px 0 18px; }
+  .cw-steps { display: flex; gap: 5px; margin: 2px 0 16px; }
+  .cw-steps i { flex: 1; height: 7px; border-radius: var(--r-pill); background: var(--line); }
+  .cw-steps i.on { background: var(--pink); }
+  .cw-lead { font-size: 14px; line-height: 1.6; color: var(--ink-soft); margin: 0 0 14px; }
+  .cw-lead b { color: var(--ink); font-size: 16px; }
+  .cw-sec { margin: 15px 0 8px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .cw-sec span { font-weight: 400; color: var(--ink-faint); font-size: 12px; margin-left: 6px; }
+  .cw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; }
+  .cw-chip { position: relative; border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: var(--r-md); padding: 10px 9px; font: inherit; font-size: 14px; line-height: 1.35;
+    text-align: left; cursor: pointer; min-height: 42px; }
+  .cw-chip:hover { border-color: var(--pink); }
+  .cw-chip.on { border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); font-weight: 700; }
+  .cw-chip .cw-x, .cw-chip .cw-e { position: absolute; top: 3px; right: 4px; font-size: 12px;
+    color: var(--ink-faint); padding: 0 3px; border-radius: 6px; }
+  .cw-chip .cw-e { right: 20px; }
+  .cw-chip .cw-x:hover, .cw-chip .cw-e:hover { background: var(--cream-deep); color: var(--ink); }
+  .cw-free { display: flex; gap: 7px; margin: 9px 0 4px; }
+  .cw-free input, .cw-note input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: var(--r-md);
+    background: var(--card); color: var(--ink); font: inherit; font-size: 14px; padding: 10px 11px; }
+  .cw-free input:focus, .cw-note input:focus { outline: none; border-color: var(--pink); }
+  .cw-free button, .cw-note button { border: 1.5px solid var(--line); border-radius: var(--r-md);
+    background: var(--cream); color: var(--ink); font: inherit; font-size: 13.5px; padding: 0 14px; cursor: pointer; white-space: nowrap; }
+  .cw-free button:hover, .cw-note button:hover { border-color: var(--pink); }
+  .cw-note { margin-top: 14px; }
+  .cw-note label { display: block; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 6px; }
+  .cw-tip { font-size: 12px; color: var(--ink-faint); line-height: 1.6; margin: 10px 0 0; }
+  .cw-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .cw-ideas button { border: 1px dashed var(--line-strong); border-radius: var(--r-pill); background: transparent;
+    color: var(--ink-soft); font: inherit; font-size: 13px; padding: 6px 12px; cursor: pointer; }
+  .cw-ideas button:hover { border-color: var(--pink); color: var(--pink-deep); }
+  .cw-plan { border: 1.5px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+  .cw-plan > div { display: flex; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 13.5px; line-height: 1.5; }
+  .cw-plan > div:last-child { border-bottom: 0; }
+  .cw-plan b { flex: 0 0 92px; color: var(--ink-faint); font-weight: 500; }
+  .cw-plan span { color: var(--ink); flex: 1; word-break: break-word; }
+  .cw-back { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+  .cw-back button { border: 1.5px solid var(--line); border-radius: var(--r-pill); background: var(--card);
+    color: var(--ink-soft); font: inherit; font-size: 12.5px; padding: 7px 13px; cursor: pointer; }
+  .cw-back button:hover { border-color: var(--pink); color: var(--pink-deep); }
+  .cw-opening { margin-top: 14px; border-radius: var(--r-lg); background: var(--cream); padding: 14px 15px; }
+  .cw-opening b { display: block; font-size: 12.5px; color: var(--ink-faint); font-weight: 500; margin-bottom: 7px; }
+  .cw-opening p { margin: 0; font-size: 15px; line-height: 1.8; color: var(--ink); white-space: pre-wrap; }
+  .cw-msg { margin-top: 10px; font-size: 13px; line-height: 1.6; color: var(--pink-deep); }
+  .cw-own { border: 2px dashed rgba(255, 255, 255, 0.55); background: linear-gradient(135deg, #3b2f5e, #7a4a72); }
+  .cw-own .theme-at { color: #ffe6f2; }
+  @media (max-width: 420px) {
+    .cw-grid { grid-template-columns: repeat(2, 1fr); }
+    .cw-plan b { flex-basis: 76px; }
+  }
 </style>
 </head>
 <body>
@@ -22966,8 +23019,8 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
 
       <div class="pick-main">
         <div class="pick-lead">
-          <b>\u6311\u4E00\u4E2A\u5730\u65B9\uFF0C\u8D70\u4E00\u6BB5\u6545\u4E8B</b>
-          <span>\u6BCF\u4E2A\u4E3B\u9898\u7B54\u5BF9 5 \u9898\u7B97\u8D70\u5B8C\u4E00\u8F6E\uFF1B\u5173\u6389\u518D\u8FDB\u6765\uFF0C\u63A5\u7740\u4E0A\u6B21\u90A3\u4E00\u683C\u8D70\u3002</span>
+          <b>先一起搭一个想去的世界</b>
+          <span>点一个地方，挑挑元素、定几条规则，再让故事从这里开始。</span>
         </div>
         <div class="theme-grid">
           ${list.map((w) => {
@@ -22989,6 +23042,13 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
                 <span class="theme-pips">${Array.from({ length: 5 }).map((_, i) => `<i class="${i < right ? "on" : ""}"></i>`).join("")}</span>
               </button>`;
     }).join("")}
+          <button class="theme-card cw-own" id="cwOwnTheme" type="button">
+            <span class="theme-text">
+              <span class="theme-name">自己创造主题</span>
+              <span class="theme-sub">写一个只属于你的地方</span>
+              <span class="theme-at">从这里开始搭世界</span>
+            </span>
+          </button>
         </div>
         <div class="prize-shelf">
           <div class="shelf-head">
@@ -23284,6 +23344,462 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
             </div>` : ""}
     </div>`;
   }
+
+  /* ================= 冒险世界创建流程（本批新增） =================
+     只改兴趣世界的旧入口：四个预设主题不再直接进答题，先走 5 步创建。
+     原有五关故事代码、基础探索题库/提示词/判题逻辑、AI 通道一律不动。
+     孩子的每一步输入都进 CW，最终由 cwMakePlan / cwPlanText 传给兴趣世界通道。 */
+  var CW_PACK = {
+    space: {
+      label: "太空漫游",
+      groups: {
+        "目的地": ["木星", "土星", "火星", "黑洞附近"],
+        "交通工具": ["探索飞船", "隐形飞船", "自己设计飞船"],
+        "角色伙伴": ["机器人", "外星生物", "电子宠物"],
+        "特殊元素": ["神秘信号", "会说话的陨石", "失踪的宇航员"]
+      }
+    },
+    dino: {
+      label: "恐龙时代",
+      groups: {
+        "目的地": ["火山口", "蕨类森林", "河谷", "化石崖"],
+        "交通工具": ["时光越野车", "滑翔翼", "自己想的坐骑"],
+        "角色伙伴": ["小恐龙", "守林的老龟", "会认路的鸟"],
+        "特殊元素": ["一枚脚印", "会响的琥珀", "没写完的笔记"]
+      }
+    },
+    sea: {
+      label: "海底秘境",
+      groups: {
+        "目的地": ["沉船", "珊瑚城", "最深的海沟", "发光洞穴"],
+        "交通工具": ["小潜水器", "会呼吸的气泡", "自己造的船"],
+        "角色伙伴": ["会说话的章鱼", "小鲸鱼", "提灯的鱼"],
+        "特殊元素": ["一封湿信", "不灭的灯", "海图缺了一角"]
+      }
+    },
+    forest: {
+      label: "深林深处",
+      groups: {
+        "目的地": ["树洞", "雾里的湖", "最高的树", "苔藓石阶"],
+        "交通工具": ["叶子滑翔", "会走路的木屋", "自己想的坐骑"],
+        "角色伙伴": ["守夜的猫头鹰", "小狐狸", "会指路的萤火虫"],
+        "特殊元素": ["一把旧钥匙", "会唱歌的蘑菇", "地图上没画的路"]
+      }
+    },
+    city: {
+      label: "神秘古城",
+      groups: {
+        "目的地": ["钟楼顶", "地下书库", "旧城门", "没开过的院子"],
+        "交通工具": ["纸飞机", "会认路的自行车", "自己想的坐骑"],
+        "角色伙伴": ["守门的小猫", "画地图的老人", "会带路的鸽子"],
+        "特殊元素": ["半张地图", "一枚铜钥匙", "墙上会变的字"]
+      }
+    },
+    custom: {
+      label: "自己创造主题",
+      groups: {
+        "目的地": ["很远的地方", "藏在云里", "地图外面"],
+        "交通工具": ["会飞的东西", "自己造的车", "走着去"],
+        "角色伙伴": ["一只小动物", "新朋友", "会说话的小物件"],
+        "特殊元素": ["一个没解开的谜", "一封没署名的信", "一个意外"]
+      }
+    }
+  };
+  var CW_THEMES = [
+    { pack: "space", name: "太空漫游" },
+    { pack: "forest", name: "深林深处" },
+    { pack: "dino", name: "恐龙时代" },
+    { pack: "sea", name: "海底秘境" },
+    { pack: "city", name: "神秘古城" },
+    { pack: "custom", name: "自己创造主题" }
+  ];
+  var CW_GROUPS = ["目的地", "交通工具", "角色伙伴", "特殊元素"];
+  var CW_RULES = {
+    scale: { label: "冒险规模", opts: ["短途", "标准", "长期"] },
+    challenges: { label: "计划挑战数", opts: ["3 次", "5 次", "更多"] },
+    style: { label: "场景风格", opts: ["科幻写实", "奇幻童话", "神秘探险", "幽默卡通"] },
+    difficulty: { label: "难度倾向", opts: ["轻松探索", "动脑挑战", "综合冒险"] }
+  };
+  var CW_TOGGLES = [
+    { k: "hidden", t: "允许隐藏任务" },
+    { k: "partner", t: "伙伴可以中途加入" },
+    { k: "route", t: "可以中途改路线" }
+  ];
+  var CW = null;
+  function cwNew(base) {
+    CW = {
+      step: 1,
+      baseKey: base && base.key || "",
+      themePick: base && ((CW_PACK[base.key] && CW_PACK[base.key].label) || base.name) || "",
+      themeText: "",
+      elements: {},
+      rules: { scale: "", challenges: "", style: "", difficulty: "", goal: "", extra: "", toggles: {} },
+      note4: "", note5: "",
+      ideas: [], ideaMsg: "",
+      plan: null, opening: null, generated: false,
+      calls: 0, lastError: ""
+    };
+  }
+  function cwPack() {
+    const t = String((CW && CW.themeText) || (CW && CW.themePick) || "");
+    if (/太空|宇宙|星球|宇航|火箭|飞船|星/.test(t)) return CW_PACK.space;
+    if (/恐龙|侏罗纪|白垩纪|化石/.test(t)) return CW_PACK.dino;
+    if (/海|洋|珊瑚|潜|鱼/.test(t)) return CW_PACK.sea;
+    if (/古城|遗迹|城门|钟楼|遗址/.test(t)) return CW_PACK.city;
+    if (/森林|深林|林|树|蘑菇/.test(t)) return CW_PACK.forest;
+    return CW_PACK[(CW && CW.baseKey) && CW_PACK[CW.baseKey] ? CW.baseKey : "custom"];
+  }
+  function cwBaseKey() {
+    const t = String((CW && CW.themeText) || (CW && CW.themePick) || "");
+    if (/太空|宇宙|星球|宇航|火箭|飞船|星/.test(t)) return "space";
+    if (/恐龙|侏罗纪|白垩纪|化石/.test(t)) return "dino";
+    if (/海|洋|珊瑚|潜|鱼/.test(t)) return "sea";
+    if (/古城|遗迹|城门|钟楼|遗址/.test(t)) return "forest";
+    if (/森林|深林|林|树|蘑菇/.test(t)) return "forest";
+    return (CW && CW.baseKey && worldOf(CW.baseKey)) ? CW.baseKey : "forest";
+  }
+  /* 从当前面板把孩子写的东西全部收进 CW：输入不点「加上」也算数 */
+  function cwCollect() {
+    if (!CW) return;
+    const root = document.querySelector(".sheet-body");
+    if (!root) return;
+    const one = (sel) => { const x = root.querySelector(sel); return x ? String(x.value || "").trim().slice(0, 120) : ""; };
+    if (CW.step === 1) {
+      CW.themeText = one("[data-cw='themeText']");
+    } else if (CW.step === 2) {
+      root.querySelectorAll("[data-cw-free]").forEach((inp) => {
+        const g = inp.getAttribute("data-cw-free");
+        const v = String(inp.value || "").trim().slice(0, 40);
+        if (!v) return;
+        CW.elements[g] = CW.elements[g] || [];
+        if (!CW.elements[g].some((x) => x.t === v)) CW.elements[g].push({ t: v, own: true });
+      });
+    } else if (CW.step === 3) {
+      CW.rules.goal = one("[data-cw='goal']");
+      CW.rules.extra = one("[data-cw='extra']");
+      const cf = one("[data-cw='challengesFree']");
+      if (cf) CW.rules.challenges = cf;
+    } else if (CW.step === 4) {
+      CW.note4 = one("[data-cw='note4']");
+    } else if (CW.step === 5) {
+      CW.note5 = one("[data-cw='note5']");
+    }
+  }
+  function cwMakePlan() {
+    const e = (CW && CW.elements) || {}, r = (CW && CW.rules) || {};
+    const vals = (g) => ((e[g] || []).map((x) => String(x.t || "").trim()).filter(Boolean));
+    const theme = String((CW && CW.themeText) || (CW && CW.themePick) || "").trim() || "一个还没命名的冒险";
+    const roles = vals("角色伙伴"), dests = vals("目的地"), veh = vals("交通工具"), spec = vals("特殊元素");
+    const style = String(r.style || "").trim(), scale = String(r.scale || "").trim();
+    const difficulty = String(r.difficulty || "").trim(), challenges = String(r.challenges || "").trim();
+    const goal = String(r.goal || "").trim();
+    const toggles = Object.keys(r.toggles || {}).filter((k) => r.toggles[k]).map((k) => (CW_TOGGLES.find((x) => x.k === k) || {}).t).filter(Boolean);
+    const notes = [r.extra, CW && CW.note4, CW && CW.note5].filter((x) => String(x || "").trim());
+    const settingBits = [theme, style ? "画面是" + style : "", scale ? "规模是" + scale : "",
+      dests.length ? "要去" + dests.join("、") : "", spec.length ? "会遇到" + spec.join("、") : ""].filter(Boolean);
+    return {
+      theme, worldSetting: settingBits.join("；"), characters: roles, destinations: dests,
+      vehicles: veh, specials: spec, goal, challenges, style, scale, difficulty,
+      toggles, extraRules: String(r.extra || ""), notes, baseKey: cwBaseKey()
+    };
+  }
+  function cwPlanRows(p) {
+    const j = (a) => (a && a.length ? a.join("、") : "（这次先不写）");
+    return [
+      ["故事主题", p.theme],
+      ["世界设定", p.worldSetting],
+      ["主要角色", j(p.characters)],
+      ["目的地", j(p.destinations)],
+      ["交通工具和特殊元素", [j(p.vehicles), p.specials.length ? "特殊：" + p.specials.join("、") : ""].filter(Boolean).join("；")],
+      ["冒险目标", p.goal || "（还没写，随时可以回来加）"],
+      ["计划挑战数量", p.challenges || "（先不定）"],
+      ["画面风格", p.style || "（先不定）"]
+    ];
+  }
+  function cwPlanText(p) {
+    const j = (a) => (a && a.length ? a.join("、") : "孩子这次没写");
+    const lines = [
+      "孩子自己搭的冒险设定（请原样接住，不要替他改、不要删、不要变成出题）：",
+      "- 故事主题：" + p.theme,
+      "- 世界设定：" + p.worldSetting,
+      "- 主要角色：" + j(p.characters),
+      "- 目的地：" + j(p.destinations),
+      "- 交通工具：" + j(p.vehicles),
+      "- 特殊元素：" + j(p.specials),
+      "- 冒险目标：" + (p.goal || "孩子这次没写"),
+      "- 计划挑战数量：" + (p.challenges || "先不定"),
+      "- 画面风格：" + (p.style || "先不定"),
+      "- 冒险规模：" + (p.scale || "先不定"),
+      "- 难度倾向：" + (p.difficulty || "先不定"),
+      "- 中途规则：" + (p.toggles.length ? p.toggles.join("、") : "孩子这次没选"),
+      "- 孩子自己写的其他规则：" + (p.extraRules || "无"),
+      "- 孩子自己补的话：" + (p.notes.length ? p.notes.join(" / ") : "无")
+    ];
+    return lines.join("\n");
+  }
+  /* ---------- 各步界面 ---------- */
+  function cwHead(n) {
+    const names = ["挑个主题", "挑冒险元素", "定几条规则", "看看这份计划", "生成我的世界"];
+    return `<div class="cw-steps">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>
+      <p class="cw-lead"><b>第 ${n} 步 · ${names[n - 1]}</b><br>不想选的就跳过，想自己写的随时写下来，都能回去改。</p>`;
+  }
+  function cwFree(g) {
+    return `<div class="cw-free">
+      <input type="text" data-cw-free="${esc(g)}" placeholder="自己写一个${esc(g)}…" maxlength="40" aria-label="自己写${esc(g)}">
+      <button type="button" data-cw-add="${esc(g)}">加上</button>
+    </div>`;
+  }
+  function cwGroup(g, opts) {
+    const mine = ((CW && CW.elements[g]) || []);
+    const chips = opts.map((o) => {
+      const on = mine.some((x) => x.t === o);
+      return `<button type="button" class="cw-chip ${on ? "on" : ""}" data-cw-chip data-cw-g="${esc(g)}" data-cw-t="${esc(o)}">${esc(o)}</button>`;
+    }).join("");
+    const own = mine.filter((x) => x.own).map((x) =>
+      `<button type="button" class="cw-chip on" data-cw-chip data-cw-g="${esc(g)}" data-cw-t="${esc(x.t)}">${esc(x.t)}
+        <span class="cw-e" data-cw-edit data-cw-g="${esc(g)}" data-cw-t="${esc(x.t)}" title="改一改">改</span>
+        <span class="cw-x" data-cw-del data-cw-g="${esc(g)}" data-cw-t="${esc(x.t)}" title="删掉">×</span></button>`).join("");
+    return `<div class="cw-sec">${esc(g)}<span>点一下选上，也可以自己写</span></div>
+      <div class="cw-grid">${chips}${own}</div>${cwFree(g)}`;
+  }
+  function cwRuleChips(k) {
+    const d = CW_RULES[k];
+    return `<div class="cw-sec">${esc(d.label)}<span>可以不选</span></div><div class="cw-grid">${d.opts.map((o) =>
+      `<button type="button" class="cw-chip ${CW.rules[k] === o ? "on" : ""}" data-cw-rule="${k}" data-cw-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+  }
+  function cwIdeaBox() {
+    return `<p class="cw-tip">不确定写什么？可以让 AI 给点灵感，用不用全看你。</p>
+      <button class="btn btn-ghost" type="button" data-cw-inspire>给我一点灵感</button>
+      ${CW.ideaMsg ? `<p class="cw-msg">${esc(CW.ideaMsg)}</p>` : ""}
+      ${CW.ideas.length ? `<div class="cw-ideas">${CW.ideas.map((x) => `<button type="button" data-cw-idea="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}`;
+  }
+  function cwView(n) {
+    const footBack = `<button class="btn btn-ghost" type="button" data-cw-back>上一步</button>`;
+    const footClose = `<button class="btn btn-ghost" type="button" data-cw-close>先不搭了</button>`;
+    if (n === 1) {
+      const cards = CW_THEMES.map((x) => `<button type="button" class="cw-chip ${CW.themePick === x.name ? "on" : ""}" data-cw-theme="${x.pack}" data-cw-name="${esc(x.name)}">${esc(x.name)}</button>`).join("");
+      return {
+        title: "先想一个想去的地方", sub: "选一个，或者自己写一个都行",
+        body: `<div class="cw-wrap">${cwHead(1)}
+          <div class="cw-sec">这些地方可以点<span>也可以完全不点</span></div><div class="cw-grid">${cards}</div>
+          <div class="cw-note"><label for="cwTheme">我自己的主题（写了就以我写的为准）</label>
+            <div class="cw-free"><input id="cwTheme" type="text" data-cw="themeText" value="${esc(CW.themeText)}" placeholder="比如：会下糖果雨的小镇" maxlength="60">
+            <button type="button" data-cw-next>就写这个</button></div></div>
+          ${cwIdeaBox()}</div>`,
+        foot: footClose + `<button class="btn btn-accent" type="button" data-cw-next>下一步 ${"→"}</button>`
+      };
+    }
+    if (n === 2) {
+      const pack = cwPack();
+      return {
+        title: "给这个世界添点东西", sub: pack.label + " · 少选几个也完全可以",
+        body: `<div class="cw-wrap">${cwHead(2)}${CW_GROUPS.map((g) => cwGroup(g, pack.groups[g])).join("")}
+          ${cwIdeaBox()}<p class="cw-tip">自己写进去的，会一直留在这份设定里；点「改」可以改，点「×」可以删。</p></div>`,
+        foot: footBack + footClose + `<button class="btn btn-ghost" type="button" data-cw-skip>先跳过</button><button class="btn btn-accent" type="button" data-cw-next>下一步 ${"→"}</button>`
+      };
+    }
+    if (n === 3) {
+      return {
+        title: "定几条简单的规则", sub: "不用全填，随便挑几条就好",
+        body: `<div class="cw-wrap">${cwHead(3)}
+          ${Object.keys(CW_RULES).map(cwRuleChips).join("")}
+          <div class="cw-sec">还想加点什么<span>可不选</span></div>
+          <div class="cw-grid">${CW_TOGGLES.map((x) => `<button type="button" class="cw-chip ${CW.rules.toggles[x.k] ? "on" : ""}" data-cw-toggle="${x.k}">${esc(x.t)}</button>`).join("")}</div>
+          <div class="cw-note"><label>这次冒险想找到什么、想做成什么</label>
+            <div class="cw-free"><input type="text" data-cw="goal" value="${esc(CW.rules.goal)}" placeholder="比如：找到那封信是谁写的" maxlength="120"></div></div>
+          <div class="cw-note"><label>其他想定的规则 / 自己定挑战数</label>
+            <div class="cw-free"><input type="text" data-cw="extra" value="${esc(CW.rules.extra)}" placeholder="随便写，比如：每晚都能回营地" maxlength="120"></div>
+            <div class="cw-free"><input type="text" data-cw="challengesFree" value="${esc(CW.rules.challenges)}" placeholder="想挑战几次（可留空）" maxlength="20"></div></div></div>`,
+        foot: footBack + footClose + `<button class="btn btn-ghost" type="button" data-cw-skip>先跳过</button><button class="btn btn-accent" type="button" data-cw-next>看看计划 ${"→"}</button>`
+      };
+    }
+    if (n === 4) {
+      const p = cwMakePlan();
+      CW.plan = p;
+      const rows = cwPlanRows(p).map((x) => `<div><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join("");
+      return {
+        title: "看看这份冒险计划", sub: "有不对的地方，回去改就行",
+        body: `<div class="cw-wrap">${cwHead(4)}<div class="cw-plan">${rows}</div>
+          <div class="cw-back"><button type="button" data-cw-step="1">改主题</button><button type="button" data-cw-step="2">改元素</button><button type="button" data-cw-step="3">改规则</button></div>
+          <div class="cw-note"><label>计划里还想加一句</label>
+            <div class="cw-free"><input type="text" data-cw="note4" value="${esc(CW.note4)}" placeholder="写不写都行，会一起带进故事" maxlength="120"></div></div>
+          <p class="cw-tip">这份计划会原样交给兴趣世界 AI 通道，生成故事开端。</p></div>`,
+        foot: footBack + footClose + `<button class="btn btn-accent" type="button" data-cw-next>去生成 ${"→"}</button>`
+      };
+    }
+    const p = CW.plan || cwMakePlan();
+    const rows = cwPlanRows(p).map((x) => `<div><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join("");
+    const op = CW.opening;
+    return {
+      title: "生成我的世界", sub: "确认后就交给 AI 编开头",
+      body: `<div class="cw-wrap">${cwHead(5)}<div class="cw-plan">${rows}</div>
+        <div class="cw-note"><label>出发前想说的一句话（会一起带进去）</label>
+          <div class="cw-free"><input type="text" data-cw="note5" value="${esc(CW.note5)}" placeholder="比如：我希望一开始就有只猫" maxlength="120"></div></div>
+        ${CW.lastError ? `<p class="cw-msg">${esc(CW.lastError)}</p>` : ""}
+        ${op ? `<div class="cw-opening"><b>AI 现场生成的故事开端 · ${esc(op.scene || "")}</b><p>${esc(op.opening || "")}</p>
+          ${op.tone ? `<p class="cw-tip">气氛：${esc(op.tone)}　线索：${esc(op.first_clue || "")}</p>` : ""}</div>` : ""}
+        <p class="cw-tip">生成只用「兴趣世界」这一个通道；没配好会明确告诉你，不会假装已经生成。</p>
+        <div class="cw-back"><button type="button" data-cw-step="1">改主题</button><button type="button" data-cw-step="2">改元素</button><button type="button" data-cw-step="3">改规则</button><button type="button" data-cw-step="4">改计划</button></div></div>`,
+      foot: footBack + footClose + (op ? `<button class="btn btn-accent" type="button" data-cw-enter>进入故事 ${"→"}</button>`
+        : `<button class="btn btn-accent" type="button" data-cw-generate>${CW.lastError ? "再试一次" : "生成我的世界"}</button>`)
+    };
+  }
+  function cwRender() {
+    if (!CW) return;
+    const v = cwView(CW.step);
+    const s = document.querySelector(".sheet");
+    if (!s || s.hidden) {
+      openSheet({ eyebrow: "冒险世界", title: v.title, sub: v.sub, body: v.body, foot: v.foot, accent: "var(--pink)" });
+    } else {
+      patchSheet({ title: v.title, sub: v.sub, body: v.body, foot: v.foot });
+    }
+    const p = document.querySelector(".sheet-panel");
+    if (p) p.classList.add("world-panel", "cw-panel");
+  }
+  function cwGo(n) {
+    cwCollect();
+    CW.step = Math.min(5, Math.max(1, n));
+    CW.lastError = "";
+    cwRender();
+  }
+  function cwNext() { cwGo(Math.min(5, CW.step + 1)); }
+  function cwBack() { cwGo(Math.max(1, CW.step - 1)); }
+  function openWorldCreate(base) {
+    stopSpeak(); micAbort();
+    cwNew(base);
+    cwRender();
+  }
+  /* ---------- AI：只走兴趣世界通道 ---------- */
+  var CW_SYS = "你在陪一个 9 岁孩子搭他自己的冒险世界。下面这些全都是孩子自己选、自己写的设定，你只能接着写，不许替他改、不许删、不许加考试或题目。\n" +
+    "只写「故事开端」和「场景设定」：短、有画面、像在讲故事，别写成问卷或规则表。\n" +
+    "只输出 JSON，不要 markdown、不要解释：{\"scene\":\"具体地点，6字以内\",\"opening\":\"故事开端，2到3句，不超过80字\",\"tone\":\"气氛一句话，20字内\",\"first_clue\":\"开头出现的一件小事或线索，25字内\"}";
+  async function cwGenerate() {
+    cwCollect();
+    CW.plan = cwMakePlan();
+    CW.lastError = "";
+    if (!hasChannel("interest")) {
+      CW.lastError = classifyFail("没配通道");
+      cwRender();
+      return;
+    }
+    clearAIFail();
+    CW.calls++;
+    cwRender();
+    const user = cwPlanText(CW.plan) + "\n\n照上面的设定写故事开端。孩子写进去的东西都要在开头看得出痕迹。";
+    const o = await askJSON("interest", CW_SYS, user, { timeout: 5e4, maxTokens: 700, temperature: 0.85 });
+    if (!o || !String(o.opening || "").trim()) {
+      CW.lastError = classifyFail();
+      cwRender();
+      return;
+    }
+    CW.opening = {
+      scene: String(o.scene || "").trim().slice(0, 20),
+      opening: String(o.opening || "").trim().slice(0, 200),
+      tone: String(o.tone || "").trim().slice(0, 40),
+      first_clue: String(o.first_clue || "").trim().slice(0, 50)
+    };
+    CW.generated = true;
+    cwRender();
+  }
+  async function cwInspire() {
+    cwCollect();
+    CW.ideaMsg = "正在想…";
+    cwRender();
+    const pack = cwPack();
+    const text = await ask("interest", [
+      { role: "system", content: "你在给一个 9 岁孩子出冒险灵感。只给 3 个很短的词或短语，用顿号隔开，不要解释、不要替孩子做决定、不要编号。" },
+      { role: "user", content: "主题是「" + (CW.themeText || CW.themePick || pack.label) + "」，给 3 个可以当主题或冒险元素的灵感。" }
+    ], { timeout: 3e4, maxTokens: 120, temperature: 1 });
+    if (!text) {
+      CW.ideaMsg = "灵感没接上：" + classifyFail();
+      CW.ideas = [];
+    } else {
+      CW.ideas = String(text).replace(/[\r\n]/g, " ").split(/[、,，;；。\-\d\.]+/).map((x) => x.trim()).filter((x) => x && x.length <= 14).slice(0, 3);
+      CW.ideaMsg = CW.ideas.length ? "只是灵感，点一下可以填进去，也可以完全不理。" : "灵感没接上，这次先自己写吧。";
+    }
+    cwRender();
+  }
+  function cwEnterStory() {
+    cwCollect();
+    const p = CW.plan = cwMakePlan();
+    const w = worldOf(p.baseKey) || WORLDS[0];
+    /* 用孩子的设定覆盖显示名与世界设定；WORLDS 定义、题库、提示词、判题逻辑一律不动 */
+    reset({ ...w, name: p.theme || w.name, sub: p.style || w.sub, setting: cwPlanText(p), intro: (CW.opening && CW.opening.opening) || w.intro });
+    S.aiMode = false;
+    S.ai = [];
+    S.arc = null;
+    S.kidNote = [p.notes.join(" / "), CW.opening && CW.opening.first_clue].filter(Boolean).join(" ").slice(0, 180);
+    saveWorld();
+    startStory();
+  }
+  /* ---------- 事件委托（一次绑定，覆盖所有步骤重绘） ---------- */
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t || !t.closest || !CW) return;
+    const hit = (sel) => t.closest(sel);
+    const g = (el, k) => el && el.getAttribute(k) || "";
+    let el;
+    if ((el = hit("[data-cw-close]"))) { closeSheet(); return; }
+    if ((el = hit("[data-cw-back]"))) { cwBack(); return; }
+    if ((el = hit("[data-cw-next]")) || (el = hit("[data-cw-skip]"))) { cwNext(); return; }
+    if ((el = hit("[data-cw-step]"))) { cwGo(Number(el.getAttribute("data-cw-step")) || 1); return; }
+    if ((el = hit("[data-cw-theme]"))) {
+      cwCollect();
+      CW.themePick = g(el, "data-cw-name");
+      CW.baseKey = worldOf(g(el, "data-cw-theme")) ? g(el, "data-cw-theme") : "";
+      cwRender(); return;
+    }
+    if ((el = hit("[data-cw-idea]"))) {
+      cwCollect();
+      CW.themeText = g(el, "data-cw-idea");
+      cwRender(); return;
+    }
+    if ((el = hit("[data-cw-chip]")) || (el = hit("[data-cw-add]")) || (el = hit("[data-cw-del]")) || (el = hit("[data-cw-edit]"))) {
+      if (hit("[data-cw-del]") || hit("[data-cw-edit]")) e.stopPropagation();
+      cwCollect();
+      const grp = g(el, "data-cw-g"), val = g(el, "data-cw-t");
+      CW.elements[grp] = CW.elements[grp] || [];
+      const arr = CW.elements[grp];
+      const i = arr.findIndex((x) => x.t === val);
+      if (hit("[data-cw-del]")) { if (i >= 0) arr.splice(i, 1); }
+      else if (hit("[data-cw-edit]")) {
+        if (i >= 0) arr.splice(i, 1);
+        cwRender();
+        const inp = [...document.querySelectorAll("[data-cw-free]")].find((x) => x.getAttribute("data-cw-free") === grp);
+        if (inp) { inp.value = val; inp.focus(); }
+        return;
+      } else if (hit("[data-cw-add]")) {
+        const inp = [...document.querySelectorAll("[data-cw-free]")].find((x) => x.getAttribute("data-cw-free") === grp);
+        const v = inp ? String(inp.value || "").trim().slice(0, 40) : "";
+        if (v && !arr.some((x) => x.t === v)) arr.push({ t: v, own: true });
+      } else if (i >= 0) arr.splice(i, 1);
+      else arr.push({ t: val, own: false });
+      cwRender(); return;
+    }
+    if ((el = hit("[data-cw-rule]"))) {
+      cwCollect();
+      const k = g(el, "data-cw-rule"), v = g(el, "data-cw-v");
+      CW.rules[k] = CW.rules[k] === v ? "" : v;
+      cwRender(); return;
+    }
+    if ((el = hit("[data-cw-toggle]"))) {
+      cwCollect();
+      const k = g(el, "data-cw-toggle");
+      CW.rules.toggles[k] = !CW.rules.toggles[k];
+      cwRender(); return;
+    }
+    if (hit("[data-cw-inspire]")) { cwInspire(); return; }
+    if (hit("[data-cw-generate]")) { cwGenerate(); return; }
+    if (hit("[data-cw-enter]")) { cwEnterStory(); return; }
+  });
+  /* 测试钩子：只读，不改变产品行为 */
+  window.__clubCreate = {
+    get: () => CW,
+    plan: () => CW ? cwMakePlan() : null,
+    text: () => CW && CW.plan ? cwPlanText(CW.plan) : "",
+    open: () => openWorldCreate(null)
+  };
+
   function paintPicker() {
     stopSpeak();
     micAbort();
@@ -23305,14 +23821,12 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     panel2.classList.add("world-panel", "pick-panel");
     panel2.querySelectorAll("[data-theme]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const w = worldOf(btn.dataset.theme);
-        reset(w);
-        /* 本批恢复：兴趣世界走真实 AI 故事主线；有 AI 存档直接接着显示，
-           否则让模型现场编第一关。失败由 storyFail 明确提示并可重试。 */
-        if (S.aiMode && S.ai && S.ai.length) paintAIBody();
-        else startStory();
+        /* 本批：旧入口不再直接进答题，先走冒险世界创建流程 */
+        openWorldCreate(worldOf(btn.dataset.theme) || null);
       });
     });
+    const own = document.getElementById("cwOwnTheme");
+    if (own) own.addEventListener("click", () => openWorldCreate(null));
     mountAward();
   }
   function stepForward({ advance = false } = {}) {
