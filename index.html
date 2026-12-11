@@ -8621,6 +8621,75 @@ select.input {
     .cw-grid { grid-template-columns: repeat(2, 1fr); }
     .cw-plan b { flex-basis: 76px; }
   }
+
+  /* ===== 体验修正（本批补充提交）：创建流程滚动 / 留白 / 语音输入 / 过往世界 ===== */
+  /* world-panel 原本把 sheet-body 设成 overflow:hidden + padding:0，
+     创建流程内容一多就被裁掉、文字贴边。这里只在 cw-panel 上覆盖回来。 */
+  .cw-panel .sheet-body {
+    display: block;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 6px clamp(20px, 3vw, 34px) clamp(24px, 4vh, 40px);
+  }
+  .cw-panel .sheet-body::-webkit-scrollbar { width: 9px; }
+  .cw-panel .sheet-body::-webkit-scrollbar-track { background: transparent; }
+  .cw-panel .sheet-body::-webkit-scrollbar-thumb {
+    background: var(--line-strong); border-radius: 9px; border: 2px solid var(--card);
+  }
+  .cw-panel .sheet-body::-webkit-scrollbar-thumb:hover { background: var(--pink); }
+  .cw-panel .cw-wrap { padding: 4px clamp(2px, 1vw, 12px) 28px; }
+
+  /* 孩子自主输入：可以一直打字、自动换行，也可以点话筒说 */
+  textarea.cw-ta {
+    display: block; flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box;
+    min-height: 44px; max-height: 170px; padding: 10px 11px;
+    border: 1.5px solid var(--line); border-radius: var(--r-md);
+    background: var(--card); color: var(--ink); font: inherit; font-size: 14px;
+    line-height: 1.55; resize: vertical; white-space: pre-wrap; overflow-wrap: break-word;
+    word-break: break-word; -webkit-user-select: text; user-select: text;
+  }
+  textarea.cw-ta:focus { outline: none; border-color: var(--pink); }
+  textarea.cw-ta.is-voice { border-color: var(--pink); background: var(--pink-soft); }
+  .cw-free { align-items: flex-start; }
+  .cw-mic {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+    border: 1.5px solid var(--line); border-radius: var(--r-md);
+    background: var(--cream); color: var(--ink-soft); font: inherit; font-size: 12.5px;
+    padding: 0 10px; min-height: 44px; cursor: pointer; white-space: nowrap;
+  }
+  .cw-mic:hover { border-color: var(--pink); color: var(--pink-deep); }
+  .cw-mic.on { border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); }
+  .cw-mic-ico { font-size: 14px; }
+  .cw-shuffle { border-style: dashed; color: var(--ink-soft); }
+
+  /* 世界选择页：圈出区域改放「过往生成的世界」，没有就留一块温和的空态 */
+  .theme-grid.cw-past-grid {
+    grid-auto-rows: minmax(92px, auto); align-content: start;
+    overflow-y: auto; overflow-x: hidden; flex: 0 1 auto;
+  }
+  .cw-past-empty {
+    grid-column: 1 / -1; box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; text-align: center; min-height: 118px; padding: 16px;
+    border: 1.5px dashed var(--line-strong); border-radius: 18px;
+    color: var(--ink-soft); font-size: 14px; line-height: 1.6;
+  }
+  .cw-past-empty span { color: var(--ink-faint); font-size: 12px; }
+  .theme-card.cw-past-card {
+    box-sizing: border-box; min-height: 96px; padding: 14px 16px;
+    display: flex; flex-direction: column; justify-content: center; gap: 5px;
+    background: var(--cream); border: 1.5px solid var(--line); text-align: left;
+  }
+  .theme-card.cw-past-card:hover { border-color: var(--pink); }
+  .cw-past-name { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .cw-past-at { font-size: 12px; color: var(--ink-faint); }
+  .cw-past-go { font-size: 12px; color: var(--pink-deep); margin-top: 2px; }
+  @media (max-width: 420px) {
+    .cw-mic-txt { display: none; }
+    .cw-mic { padding: 0 9px; }
+  }
 </style>
 </head>
 <body>
@@ -23019,33 +23088,15 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
 
       <div class="pick-main">
         <div class="pick-lead">
-          <b>先一起搭一个想去的世界</b>
-          <span>点一个地方，挑挑元素、定几条规则，再让故事从这里开始。</span>
+          <b>你搭过的世界</b>
+          <span>没有也没关系，每次的冒险都是你参与一点点新搭出来的。</span>
         </div>
-        <div class="theme-grid">
-          ${list.map((w) => {
-      const saved = worlds[w.key];
-      const right = Math.min(5, Math.max(0, Number(saved && saved.right) || 0));
-      const at = !saved ? "\u8FD8\u6CA1\u8FDB\u53BB" : right >= 5 ? `\u8D70\u5B8C ${saved.round || 1} \u8F6E \xB7 \u7B54\u5BF9 ${right} / 5` : `\u7B54\u5BF9 ${right} / 5 \u9898 \xB7 \u96BE\u5EA6 ${Math.min(
-        STEP_MAX,
-        Math.max(1, Number(saved.level) || 1)
-      )}`;
-      const band = saved && Number.isFinite(Number(saved.scene)) ? Number(saved.scene) : 0;
-      return `<button class="theme-card" data-theme="${w.key}">
-                <span class="theme-art">${sceneSVG(w.key, band)}</span>
-                <span class="theme-veil"></span>
-                <span class="theme-text">
-                  <span class="theme-name">${w.name}</span>
-                  <span class="theme-sub">${w.sub}</span>
-                  <span class="theme-at">${at}</span>
-                </span>
-                <span class="theme-pips">${Array.from({ length: 5 }).map((_, i) => `<i class="${i < right ? "on" : ""}"></i>`).join("")}</span>
-              </button>`;
-    }).join("")}
+        <div class="theme-grid cw-past-grid">
+          ${cwPastWorlds()}
           <button class="theme-card cw-own" id="cwOwnTheme" type="button">
             <span class="theme-text">
-              <span class="theme-name">自己创造主题</span>
-              <span class="theme-sub">写一个只属于你的地方</span>
+              <span class="theme-name">搭一个新世界</span>
+              <span class="theme-sub">每次都由你参与新生成</span>
               <span class="theme-at">从这里开始搭世界</span>
             </span>
           </button>
@@ -23410,16 +23461,75 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
         "伙伴": ["新朋友"],
         "特殊元素": ["一个没解开的谜", "一封没署名的信", "一个意外"]
       }
+    },
+    cloud: {
+      label: "云上小镇",
+      groups: {
+        "目的地": ["云朵车站", "会飘的广场", "风的尽头"],
+        "交通工具": ["纸飞机", "云朵电梯", "自己想的坐骑"],
+        "角色": ["看云的老人", "守钟楼的小猫"],
+        "伙伴": ["会带路的风筝"],
+        "特殊元素": ["一封被风吹来的信", "会变颜色的云", "没画完的地图"]
+      }
+    },
+    candy: {
+      label: "糖果星球",
+      groups: {
+        "目的地": ["糖霜山", "汽水湖", "饼干城"],
+        "交通工具": ["棉花糖飞船", "跳跳糖车", "自己想的坐骑"],
+        "角色": ["饼干师傅", "会唱歌的糖"],
+        "伙伴": ["一颗小星星糖"],
+        "特殊元素": ["化了一半的糖", "甜味不见了", "一张糖纸地图"]
+      }
+    },
+    market: {
+      label: "时间集市",
+      groups: {
+        "目的地": ["旧钟摊", "明天入口", "昨天的巷子"],
+        "交通工具": ["时钟马车", "沙漏电梯", "自己想的坐骑"],
+        "角色": ["收时间的摊主", "守门的沙漏"],
+        "伙伴": ["会报时的小鸟"],
+        "特殊元素": ["停住的一分钟", "掉了一页的日历", "没寄出的明信片"]
+      }
+    },
+    snow: {
+      label: "雪山营地",
+      groups: {
+        "目的地": ["冰洞", "最高的雪坡", "温泉眼"],
+        "交通工具": ["雪橇", "会走路的帐篷", "自己想的坐骑"],
+        "角色": ["守灯人", "雪山邮差"],
+        "伙伴": ["不怕冷的小狐狸"],
+        "特殊元素": ["雪地里的脚印", "一盏没灭的灯", "半张旧地图"]
+      }
+    },
+    robot: {
+      label: "机器人工厂",
+      groups: {
+        "目的地": ["零件库", "传送带尽头", "顶楼控制室"],
+        "交通工具": ["小推车", "会飞的扳手", "自己想的坐骑"],
+        "角色": ["老维修机器人", "爱提问的螺丝"],
+        "伙伴": ["一只电子小狗"],
+        "特殊元素": ["少了一颗螺丝", "没写完的指令", "一闪一闪的灯"]
+      }
     }
   };
-  var CW_THEMES = [
-    { pack: "space", name: "太空漫游" },
-    { pack: "forest", name: "深林深处" },
-    { pack: "dino", name: "恐龙时代" },
-    { pack: "sea", name: "海底秘境" },
-    { pack: "city", name: "神秘古城" },
-    { pack: "custom", name: "自己创造主题" }
+  var CW_THEME_SETS = [
+    [
+      { pack: "space", name: "太空漫游" },
+      { pack: "forest", name: "深林深处" },
+      { pack: "dino", name: "恐龙时代" },
+      { pack: "sea", name: "海底秘境" },
+      { pack: "city", name: "神秘古城" }
+    ],
+    [
+      { pack: "cloud", name: "云上小镇" },
+      { pack: "candy", name: "糖果星球" },
+      { pack: "market", name: "时间集市" },
+      { pack: "snow", name: "雪山营地" },
+      { pack: "robot", name: "机器人工厂" }
+    ]
   ];
+  var CW_THEMES = CW_THEME_SETS[0];
   var CW_GROUPS = ["目的地", "交通工具", "角色", "伙伴", "特殊元素"];
   var CW_RULES = {
     scale: { label: "冒险规模", opts: ["短途", "标准", "长期"] },
@@ -23448,6 +23558,57 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     s.apiLog = log.slice(-50);
     cwWriteStore(s);
   }
+  /* ---- 本批：过往生成的世界（本机轻量存档，不含跨设备/云端） ---- */
+  function cwDraftSnap() {
+    return {
+      step: CW.step, baseKey: CW.baseKey, themePick: CW.themePick, themeText: CW.themeText,
+      elements: CW.elements, rules: CW.rules, note4: CW.note4, note5: CW.note5,
+      ideas: CW.ideas, ideaMsg: CW.ideaMsg, plan: CW.plan, opening: CW.opening,
+      generated: CW.generated, calls: CW.calls, lastError: CW.lastError,
+      worldKey: CW.worldKey || cwWorldKey(), setIdx: CW.setIdx || 0, busy: false
+    };
+  }
+  function cwArchive() {
+    if (!CW || !CW.generated) return;  /* 只收录真正生成过故事的世界 */
+    const p = CW.plan || cwMakePlan();
+    if (!String(p.theme || "").trim() || p.theme === "一个还没命名的冒险") return;
+    const s = cwStore();
+    const arr = Array.isArray(s.worlds) ? s.worlds.slice() : [];
+    const key = CW.worldKey || cwWorldKey();
+    const item = { key: key, name: String(p.theme).slice(0, 30), at: new Date().toISOString(),
+      draft: cwDraftSnap() };
+    const i = arr.findIndex((x) => x && x.key === key);
+    if (i >= 0) arr[i] = item; else arr.unshift(item);
+    s.worlds = arr.slice(0, 12);
+    cwWriteStore(s);
+  }
+  function cwPastWorlds() {
+    const s = cwStore();
+    const arr = Array.isArray(s.worlds) ? s.worlds : [];
+    if (!arr.length) {
+      return `<div class="cw-past-empty">还没有搭过的世界<span>从下面「搭一个新世界」开始第一个吧</span></div>`;
+    }
+    return arr.map((x) => {
+      const d = new Date(x.at);
+      const day = isNaN(d.getTime()) ? "" : `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+      return `<button type="button" class="theme-card cw-past-card" data-cw-past="${esc(x.key)}">
+        <span class="cw-past-name">${esc(x.name || "没命名的世界")}</span>
+        <span class="cw-past-at">${day ? day + " · " : ""}你搭过的世界</span>
+        <span class="cw-past-go">点一下，回去接着改 →</span></button>`;
+    }).join("");
+  }
+  function cwOpenPast(key) {
+    const s = cwStore();
+    const item = (Array.isArray(s.worlds) ? s.worlds : []).find((x) => x && x.key === key);
+    if (!item) return;
+    if (CW && CW.generated) cwArchive();
+    const s2 = cwStore();
+    s2.draft = item.draft;
+    s2.plan = item.draft && item.draft.plan || null;
+    s2.worldKey = key;
+    cwWriteStore(s2);
+    openWorldCreate(null);
+  }
   function cwIsCustom() {
     if (!CW) return false;
     return Boolean(String(CW.themeText || "").trim() || CW.themePick === "自己创造主题" || !CW.baseKey);
@@ -23468,7 +23629,8 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       step: CW.step, baseKey: CW.baseKey, themePick: CW.themePick, themeText: CW.themeText,
       elements: CW.elements, rules: CW.rules, note4: CW.note4, note5: CW.note5,
       ideas: CW.ideas, ideaMsg: CW.ideaMsg, plan: CW.plan, opening: CW.opening,
-      generated: CW.generated, calls: CW.calls, lastError: CW.lastError, worldKey: CW.worldKey
+      generated: CW.generated, calls: CW.calls, lastError: CW.lastError, worldKey: CW.worldKey,
+      setIdx: CW.setIdx || 0, busy: false
     };
     s.plan = CW.plan || s.plan || null;
     s.worldKey = CW.worldKey || s.worldKey || "";
@@ -23487,7 +23649,8 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       ideas: Array.isArray(d.ideas) ? d.ideas : [], ideaMsg: d.ideaMsg || "",
       plan: d.plan || s.plan || null, opening: d.opening || null,
       generated: Boolean(d.generated), calls: Number(d.calls) || 0,
-      lastError: d.lastError || "", worldKey: d.worldKey || s.worldKey || ""
+      lastError: d.lastError || "", worldKey: d.worldKey || s.worldKey || "",
+      setIdx: Number(d.setIdx) || 0, busy: false
     });
     /* 旧草稿兼容：上一版把角色与伙伴合成一类，迁到「角色」，不丢孩子写的东西 */
     if (CW.elements["角色伙伴"] && !CW.elements["角色"]) {
@@ -23498,11 +23661,12 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     return true;
   }
   function cwFresh() {
+    if (CW && CW.generated) cwArchive();
     const s = cwStore();
     const log = Array.isArray(s.apiLog) ? s.apiLog.slice(-50) : [];
     cwNew(null);
     cwRender();
-    cwWriteStore({ v: 1, worldKey: "", draft: null, plan: null, apiLog: log });
+    cwWriteStore({ v: 1, worldKey: "", draft: null, plan: null, apiLog: log, worlds: s.worlds || [] });
   }
   var CW = null;
   function cwNew(base) {
@@ -23516,7 +23680,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       note4: "", note5: "",
       ideas: [], ideaMsg: "",
       plan: null, opening: null, generated: false,
-      calls: 0, lastError: "", worldKey: "", restored: false
+      calls: 0, lastError: "", worldKey: "", restored: false, setIdx: 0, busy: false
     };
   }
   function cwPack() {
@@ -23626,9 +23790,69 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     return `<div class="cw-steps">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>
       <p class="cw-lead"><b>第 ${n} 步 · ${names[n - 1]}</b><br>不想选的就跳过，想自己写的随时写下来，都能回去改。</p>`;
   }
+  /* 所有孩子自主输入：打字框自动换行，同时永远留着「说话」按钮 */
+  function cwTa(attr, val, ph, max) {
+    return `<textarea class="cw-ta" ${attr} rows="1" wrap="soft" maxlength="${max}" placeholder="${esc(ph)}">${esc(val || "")}</textarea>`;
+  }
+  function cwMicBtn() {
+    return `<button type="button" class="cw-mic" data-cw-mic aria-label="点一下说话，把话转成文字"><span class="cw-mic-ico">🎤</span><span class="cw-mic-txt">说话</span></button>`;
+  }
+  function cwFit(box) {
+    if (!box || box.tagName !== "TEXTAREA") return;
+    box.style.height = "auto";
+    box.style.height = Math.min(170, Math.max(44, box.scrollHeight)) + "px";
+  }
+  /* 语音：只把识别到的字留在输入框里，绝不自动发送、绝不冒充听懂 */
+  var CwRec = null, CwRecBtn = null;
+  function cwMicToggle(btn) {
+    if (!btn) return;
+    const wrap = btn.closest(".cw-free");
+    const box = wrap && wrap.querySelector("textarea.cw-ta");
+    if (!box) return;
+    if (CwRec) { try { CwRec.stop(); } catch (e) { /* 已停 */ } return; }
+    const SRc = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SRc) {
+      toast("这台设备暂时用不了语音，直接打字也一样。");
+      box.focus();
+      return;
+    }
+    let base = String(box.value || "").replace(/\s+$/, "");
+    let fin = "", mid = "";
+    const rec = new SRc();
+    rec.lang = "zh-CN";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      let f = "", m = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        const s = r && r[0] && r[0].transcript || "";
+        if (r.isFinal) f += s; else m += s;
+      }
+      if (f) fin += f;
+      mid = String(m || "").replace(/\s+/g, " ").trim();
+      box.value = (base ? base + " " : "") + fin + (mid ? " " + mid : "");
+      cwFit(box);
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    rec.onerror = () => { box.placeholder = "没听清，再点一次话筒，或者直接打字"; };
+    rec.onend = () => {
+      CwRec = null; CwRecBtn = null;
+      btn.classList.remove("on");
+      const tx = btn.querySelector(".cw-mic-txt");
+      if (tx) tx.textContent = "说话";
+    };
+    try { rec.start(); } catch (e) { toast("话筒没打开，直接打字也一样。"); return; }
+    CwRec = rec; CwRecBtn = btn;
+    btn.classList.add("on");
+    const tx = btn.querySelector(".cw-mic-txt");
+    if (tx) tx.textContent = "说完了";
+    box.classList.add("is-voice");
+  }
   function cwFree(g) {
     return `<div class="cw-free">
-      <input type="text" data-cw-free="${esc(g)}" placeholder="自己写一个${esc(g)}…" maxlength="40" aria-label="自己写${esc(g)}">
+      ${cwTa(`data-cw-free="${esc(g)}"`, "", `自己写一个${g}…`, 40)}${cwMicBtn()}
       <button type="button" data-cw-add="${esc(g)}">加上</button>
     </div>`;
   }
@@ -23660,13 +23884,15 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     const footBack = `<button class="btn btn-ghost" type="button" data-cw-back>上一步</button>`;
     const footClose = `<button class="btn btn-ghost" type="button" data-cw-close>先不搭了</button>`;
     if (n === 1) {
-      const cards = CW_THEMES.map((x) => `<button type="button" class="cw-chip ${CW.themePick === x.name ? "on" : ""}" data-cw-theme="${x.pack}" data-cw-name="${esc(x.name)}">${esc(x.name)}</button>`).join("");
+      const set = CW_THEME_SETS[Number(CW.setIdx) || 0] || CW_THEME_SETS[0];
+      const cards = set.map((x) => `<button type="button" class="cw-chip ${CW.themePick === x.name ? "on" : ""}" data-cw-theme="${x.pack}" data-cw-name="${esc(x.name)}">${esc(x.name)}</button>`).join("")
+        + `<button type="button" class="cw-chip cw-shuffle" data-cw-shuffle>再换一批 ↻</button>`;
       return {
         title: "先想一个想去的地方", sub: "选一个，或者自己写一个都行",
         body: `<div class="cw-wrap">${cwHead(1)}
           <div class="cw-sec">这些地方可以点<span>也可以完全不点</span></div><div class="cw-grid">${cards}</div>
-          <div class="cw-note"><label for="cwTheme">我自己的主题（写了就以我写的为准）</label>
-            <div class="cw-free"><input id="cwTheme" type="text" data-cw="themeText" value="${esc(CW.themeText)}" placeholder="比如：会下糖果雨的小镇" maxlength="60">
+          <div class="cw-note"><label for="cwTheme">我自己的主题（写了就以我写的为准，也可以点话筒说）</label>
+            <div class="cw-free">${cwTa('id="cwTheme" data-cw="themeText"', CW.themeText, "比如：会下糖果雨的小镇", 60)}${cwMicBtn()}
             <button type="button" data-cw-next>就写这个</button></div></div>
           ${CW.restored ? `<p class="cw-msg">接着上次没搭完的世界（第 ${CW.step} 步）。想从头来就点「重新搭一个」。</p>` : ""}
           ${cwIdeaBox()}
@@ -23691,10 +23917,10 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
           <div class="cw-sec">还想加点什么<span>可不选</span></div>
           <div class="cw-grid">${CW_TOGGLES.map((x) => `<button type="button" class="cw-chip ${CW.rules.toggles[x.k] ? "on" : ""}" data-cw-toggle="${x.k}">${esc(x.t)}</button>`).join("")}</div>
           <div class="cw-note"><label>这次冒险想找到什么、想做成什么</label>
-            <div class="cw-free"><input type="text" data-cw="goal" value="${esc(CW.rules.goal)}" placeholder="比如：找到那封信是谁写的" maxlength="120"></div></div>
+            <div class="cw-free">${cwTa('data-cw="goal"', CW.rules.goal, "比如：找到那封信是谁写的", 120)}${cwMicBtn()}</div></div>
           <div class="cw-note"><label>其他想定的规则 / 自己定挑战数</label>
-            <div class="cw-free"><input type="text" data-cw="extra" value="${esc(CW.rules.extra)}" placeholder="随便写，比如：每晚都能回营地" maxlength="120"></div>
-            <div class="cw-free"><input type="text" data-cw="challengesFree" value="${esc(CW.rules.challenges)}" placeholder="想挑战几次（可留空）" maxlength="20"></div></div></div>`,
+            <div class="cw-free">${cwTa('data-cw="extra"', CW.rules.extra, "随便写，比如：每晚都能回营地", 120)}${cwMicBtn()}</div>
+            <div class="cw-free">${cwTa('data-cw="challengesFree"', CW.rules.challenges, "想挑战几次（可留空）", 20)}${cwMicBtn()}</div></div></div>`,
         foot: footBack + footClose + `<button class="btn btn-ghost" type="button" data-cw-skip>先跳过</button><button class="btn btn-accent" type="button" data-cw-next>看看计划 ${"→"}</button>`
       };
     }
@@ -23707,9 +23933,9 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
         body: `<div class="cw-wrap">${cwHead(4)}<div class="cw-plan">${rows}</div>
           <div class="cw-back"><button type="button" data-cw-step="1">改主题</button><button type="button" data-cw-step="2">改元素</button><button type="button" data-cw-step="3">改规则</button></div>
           <div class="cw-note"><label>计划里还想加一句</label>
-            <div class="cw-free"><input type="text" data-cw="note4" value="${esc(CW.note4)}" placeholder="写不写都行，会一起带进故事" maxlength="120"></div></div>
-          <p class="cw-tip">这份计划会原样交给兴趣世界 AI 通道，生成故事开端。</p></div>`,
-        foot: footBack + footClose + `<button class="btn btn-accent" type="button" data-cw-next>去生成 ${"→"}</button>`
+            <div class="cw-free">${cwTa('data-cw="note4"', CW.note4, "写不写都行，会一起带进故事", 120)}${cwMicBtn()}</div></div>
+          <p class="cw-tip">点「开始搭建」，就按这份计划生成故事和场景；觉得不对还能回来改。</p></div>`,
+        foot: footBack + footClose + `<button class="btn btn-accent" type="button" data-cw-build>开始搭建 ${"→"}</button>`
       };
     }
     const p = CW.plan || cwMakePlan();
@@ -23719,13 +23945,14 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       title: "生成我的世界", sub: "确认后就交给 AI 编开头",
       body: `<div class="cw-wrap">${cwHead(5)}<div class="cw-plan">${rows}</div>
         <div class="cw-note"><label>出发前想说的一句话（会一起带进去）</label>
-          <div class="cw-free"><input type="text" data-cw="note5" value="${esc(CW.note5)}" placeholder="比如：我希望一开始就有只猫" maxlength="120"></div></div>
+          <div class="cw-free">${cwTa('data-cw="note5"', CW.note5, "比如：我希望一开始就有只猫", 120)}${cwMicBtn()}</div></div>
         ${CW.lastError ? `<p class="cw-msg">${esc(CW.lastError)}</p>` : ""}
         ${op ? `<div class="cw-opening"><b>AI 现场生成的故事开端 · ${esc(op.scene || "")}</b><p>${esc(op.opening || "")}</p>
           ${op.tone ? `<p class="cw-tip">气氛：${esc(op.tone)}　线索：${esc(op.first_clue || "")}</p>` : ""}</div>` : ""}
         <p class="cw-tip">生成只用「兴趣世界」这一个通道；没配好会明确告诉你，不会假装已经生成。</p>
         <div class="cw-back"><button type="button" data-cw-step="1">改主题</button><button type="button" data-cw-step="2">改元素</button><button type="button" data-cw-step="3">改规则</button><button type="button" data-cw-step="4">改计划</button></div></div>`,
-      foot: footBack + footClose + (op ? `<button class="btn btn-accent" type="button" data-cw-enter>进入故事 ${"→"}</button>`
+      foot: footBack + footClose + (CW.busy ? `<button class="btn btn-accent" type="button" disabled>正在生成…</button>`
+        : op ? `<button class="btn btn-accent" type="button" data-cw-enter>进入故事 ${"→"}</button>`
         : `<button class="btn btn-accent" type="button" data-cw-generate>${CW.lastError ? "再试一次" : "生成我的世界"}</button>`)
     };
   }
@@ -23740,6 +23967,9 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     }
     const p = document.querySelector(".sheet-panel");
     if (p) p.classList.add("world-panel", "cw-panel");
+    requestAnimationFrame(() => {
+      document.querySelectorAll(".sheet-body textarea.cw-ta").forEach(cwFit);
+    });
     cwSave();
   }
   function cwGo(n) {
@@ -23747,6 +23977,9 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     CW.step = Math.min(5, Math.max(1, n));
     CW.lastError = "";
     cwRender();
+    /* 换一步就从顶部开始看，不用孩子自己滚回去 */
+    const b = document.querySelector(".cw-panel .sheet-body");
+    if (b) b.scrollTop = 0;
   }
   function cwNext() { cwGo(Math.min(5, CW.step + 1)); }
   function cwBack() { cwGo(Math.max(1, CW.step - 1)); }
@@ -23755,6 +23988,8 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     cwNew(base);
     cwLoad();
     cwRender();
+    const b = document.querySelector(".cw-panel .sheet-body");
+    if (b) b.scrollTop = 0;
   }
   /* ---------- AI：只走兴趣世界通道 ---------- */
   var CW_SYS = "你在陪一个 9 岁孩子搭他自己的冒险世界。下面这些全都是孩子自己选、自己写的设定，你只能接着写，不许替他改、不许删、不许加考试或题目。\n" +
@@ -23771,11 +24006,13 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     }
     clearAIFail();
     CW.calls++;
+    CW.busy = true;
     cwRender();
     const user = cwPlanText(CW.plan) + "\n\n照上面的设定写故事开端。孩子写进去的东西都要在开头看得出痕迹。";
     const t0 = performance.now();
     const o = await askJSON("interest", CW_SYS, user, { timeout: 5e4, maxTokens: 700, temperature: 0.85 });
     const ms = performance.now() - t0;
+    CW.busy = false;
     if (!o || !String(o.opening || "").trim()) {
       cwApiLog("generate", ms, false, classifyFail());
       CW.lastError = classifyFail();
@@ -23790,6 +24027,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       first_clue: String(o.first_clue || "").trim().slice(0, 50)
     };
     CW.generated = true;
+    cwArchive();
     cwRender();
   }
   async function cwInspire() {
@@ -23827,6 +24065,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     S.arc = null;
     S.kidNote = [p.notes.join(" / "), CW.opening && CW.opening.first_clue].filter(Boolean).join(" ").slice(0, 180);
     saveWorld();
+    cwArchive();
     cwSave();
     startStory();
   }
@@ -23887,6 +24126,19 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       CW.rules.toggles[k] = !CW.rules.toggles[k];
       cwRender(); return;
     }
+    if ((el = hit("[data-cw-mic]"))) { cwMicToggle(el); return; }
+    if (hit("[data-cw-shuffle]")) {
+      cwCollect();
+      CW.setIdx = ((Number(CW.setIdx) || 0) + 1) % CW_THEME_SETS.length;
+      cwRender(); return;
+    }
+    if (hit("[data-cw-build]")) {
+      cwCollect();
+      CW.plan = cwMakePlan();
+      cwGo(5);
+      cwGenerate();
+      return;
+    }
     if (hit("[data-cw-inspire]")) { cwInspire(); return; }
     if (hit("[data-cw-generate]")) { cwGenerate(); return; }
     if (hit("[data-cw-enter]")) { cwEnterStory(); return; }
@@ -23897,6 +24149,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     const t = e.target;
     if (!CW || !t || !t.closest || !t.closest(".sheet-body")) return;
     if (!t.matches("[data-cw-free], [data-cw='themeText'], [data-cw='goal'], [data-cw='extra'], [data-cw='challengesFree'], [data-cw='note4'], [data-cw='note5']")) return;
+    if (t.classList && t.classList.contains("cw-ta")) cwFit(t);
     clearTimeout(cwInputTimer);
     cwInputTimer = setTimeout(() => { cwCollect(); }, 600);
   });
@@ -23909,7 +24162,9 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     apiLog: () => cwStore().apiLog || [],
     store: () => cwStore(),
     worldKey: () => CW ? cwWorldKey() : "",
-    fresh: () => cwFresh()
+    fresh: () => cwFresh(),
+    past: () => cwStore().worlds || [],
+    setIdx: () => CW ? (CW.setIdx || 0) : 0
   };
 
   function paintPicker() {
@@ -23939,6 +24194,9 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     });
     const own = document.getElementById("cwOwnTheme");
     if (own) own.addEventListener("click", () => openWorldCreate(null));
+    panel2.querySelectorAll("[data-cw-past]").forEach((btn) => {
+      btn.addEventListener("click", () => cwOpenPast(btn.dataset.cwPast));
+    });
     mountAward();
   }
   function stepForward({ advance = false } = {}) {
