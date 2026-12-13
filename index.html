@@ -23186,8 +23186,8 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
           <button class="theme-card cw-own" id="cwOwnTheme" type="button">
             <span class="theme-text">
               <span class="theme-name">搭一个新世界</span>
-              <span class="theme-sub">每次都由你参与新生成</span>
-              <span class="theme-at">从这里开始搭世界</span>
+              <span class="theme-sub">从第一步重新搭，随时能回去改</span>
+              <span class="theme-at">想接着上次的，点上面的世界卡片</span>
             </span>
           </button>
         </div>
@@ -23756,7 +23756,9 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     const log = Array.isArray(s.apiLog) ? s.apiLog.slice(-50) : [];
     cwNew(null);
     cwRender();
-    cwWriteStore({ v: 1, worldKey: "", draft: null, plan: null, apiLog: log, worlds: s.worlds || [] });
+    /* 只清「这次搭世界的条件」；历史世界、API 记录、通道配置、故事与规划存档一律保留 */
+    Object.assign(s, { v: 1, worldKey: "", draft: null, plan: null, apiLog: log });
+    cwWriteStore(s);
   }
   var CW = null;
   function cwNew(base) {
@@ -24073,11 +24075,16 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
   }
   function cwNext() { cwGo(Math.min(5, CW.step + 1)); }
   function cwBack() { cwGo(Math.max(1, CW.step - 1)); }
-  function openWorldCreate(base) {
+  function openWorldCreate(base, opts) {
     stopSpeak(); micAbort();
-    cwNew(base);
-    cwLoad();
-    cwRender();
+    if (opts && opts.fresh) {
+      /* 首页「搭一个新世界」：从第一步干净开始；想回去接着改点上面的世界卡片 */
+      cwFresh();
+    } else {
+      cwNew(base);
+      cwLoad();
+      cwRender();
+    }
     const b = document.querySelector(".cw-panel .sheet-body");
     if (b) b.scrollTop = 0;
   }
@@ -25065,7 +25072,7 @@ ${apSystemText()}
       });
     });
     const own = document.getElementById("cwOwnTheme");
-    if (own) own.addEventListener("click", () => openWorldCreate(null));
+    if (own) own.addEventListener("click", () => openWorldCreate(null, { fresh: true }));
     panel2.querySelectorAll("[data-cw-past]").forEach((btn) => {
       btn.addEventListener("click", () => cwOpenPast(btn.dataset.cwPast));
     });
