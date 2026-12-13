@@ -8985,6 +8985,55 @@ select.input {
     .ex-card { padding: 13px 14px; }
     .ex-q { font-size: 15px; }
   }
+
+  /* ===== 第二部分：主题世界管理（分类 / 保留 / 删除 / 状态） ===== */
+  .wm-sec { margin-bottom: 14px; }
+  .wm-sec-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 0 0 8px; }
+  .wm-sec-h b { font-size: 14px; color: var(--ink); }
+  .wm-sec-h span { font-size: 12px; color: var(--ink-faint); }
+  .wm-empty {
+    font-size: 12.5px; color: var(--ink-faint); line-height: 1.8;
+    background: var(--cream); border: 1px dashed var(--line);
+    border-radius: var(--r-md); padding: 10px 13px; margin-bottom: 10px;
+  }
+  .cw-past-grid { margin-bottom: 10px !important; }
+  .theme-card.cw-past-card {
+    display: flex; flex-direction: column; align-items: stretch; text-align: left;
+    gap: 3px; padding: 12px 13px; position: relative;
+  }
+  .theme-card.cw-past-card.is-ongoing { border-color: var(--pink); }
+  .theme-card.cw-past-card.is-done { opacity: .78; }
+  .cw-past-name { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .wm-kept {
+    font-style: normal; font-size: 11px; color: var(--pink-deep);
+    background: var(--pink-soft); border-radius: var(--r-pill); padding: 2px 8px;
+  }
+  .wm-st { font-style: normal; }
+  .wm-st.ongoing { color: var(--pink-deep); }
+  .wm-st.done { color: var(--ink-soft); }
+  .wm-st.new { color: var(--ink-faint); }
+  .wm-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .wm-acts button {
+    font: inherit; font-size: 11.5px; cursor: pointer; color: var(--ink-soft);
+    background: #fff; border: 1px solid var(--line);
+    border-radius: var(--r-pill); padding: 4px 10px;
+  }
+  .wm-acts button:hover { border-color: var(--pink); color: var(--pink-deep); }
+  .wm-acts button.wm-danger { color: #b0413a; border-color: #e7b9b5; background: #fff6f5; }
+  .wm-acts button.wm-danger:hover { border-color: #b0413a; }
+  .wm-warn {
+    display: block; font-size: 11.5px; line-height: 1.7; color: #b0413a;
+    background: #fff6f5; border-radius: var(--r-md); padding: 7px 9px; margin-top: 6px;
+  }
+  .wm-more {
+    font: inherit; font-size: 12.5px; cursor: pointer; color: var(--pink-deep);
+    background: var(--cream); border: 1px dashed var(--line);
+    border-radius: var(--r-pill); padding: 6px 14px;
+  }
+  .wm-more:hover { border-color: var(--pink); }
+  @media (max-width: 560px) {
+    .wm-acts button { padding: 4px 8px; }
+  }
 </style>
 </head>
 <body>
@@ -23877,25 +23926,16 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     const item = { key: key, name: String(p.theme).slice(0, 30), at: new Date().toISOString(),
       draft: cwDraftSnap() };
     const i = arr.findIndex((x) => x && x.key === key);
-    if (i >= 0) arr[i] = item; else arr.unshift(item);
+    /* 世界管理：归档时保留这一项已有的保留标记与进度快照，兼容旧数据 */
+    if (i >= 0) {
+      if (arr[i].kept) item.kept = true;
+      if (arr[i].draft && arr[i].draft.progress) item.draft.progress = arr[i].draft.progress;
+      arr[i] = item;
+    } else arr.unshift(item);
     s.worlds = arr.slice(0, 12);
     cwWriteStore(s);
   }
-  function cwPastWorlds() {
-    const s = cwStore();
-    const arr = Array.isArray(s.worlds) ? s.worlds : [];
-    if (!arr.length) {
-      return `<div class="cw-past-empty">还没有搭过的世界<span>从下面「搭一个新世界」开始第一个吧</span></div>`;
-    }
-    return arr.map((x) => {
-      const d = new Date(x.at);
-      const day = isNaN(d.getTime()) ? "" : `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
-      return `<button type="button" class="theme-card cw-past-card" data-cw-past="${esc(x.key)}">
-        <span class="cw-past-name">${esc(x.name || "没命名的世界")}</span>
-        <span class="cw-past-at">${day ? day + " · " : ""}你搭过的世界</span>
-        <span class="cw-past-go">点一下，回去接着改 →</span></button>`;
-    }).join("");
-  }
+  function cwPastWorlds() { return wmPastWorlds(); }
   function cwOpenPast(key) {
     const s = cwStore();
     const item = (Array.isArray(s.worlds) ? s.worlds : []).find((x) => x && x.key === key);
@@ -23908,6 +23948,211 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     cwWriteStore(s2);
     openWorldCreate(null);
   }
+  /* ===== 第二部分：主题世界管理（保留 / 删除 / 分类 / 状态 / 继续） =====
+     存档只加字段，不换版本、不清 localStorage、不改世界创建与 API 配置机制：
+       qq.v2.cw.worlds[] 每项新增 kept（保留标记）与 draft.progress（该世界的进度快照）；
+       qq.v2.ap.byKey[key] 与 qq.v2.fs 只在「删除这个 key」时按 key 精确清理。
+     基础探索数据在 qq.v2.worlds（对象），本层完全不读写它。
+     删除前两次点击确认；刷新后保留/删除/分类/状态都从存档重算。 */
+  var WM_PENDING = "";
+  var WM_SHOW_ALL = false;
+  function wmWorlds() {
+    const s = cwStore();
+    const arr = Array.isArray(s.worlds) ? s.worlds : [];
+    return arr.filter((x) => x && x.key);
+  }
+  function wmItem(key) { return wmWorlds().find((x) => x.key === key) || null; }
+
+  /* 状态识别：优先用当前 qq.v2.fs，其次用该世界自己的进度快照（兼容旧数据） */
+  function wmStatusOf(item) {
+    let cur = null;
+    try { cur = readJSON("qq.v2.fs"); } catch (e) { cur = null; }
+    if (!cur || cur.key !== item.key) cur = item.draft && item.draft.progress;
+    if (!cur) return { label: "还没开始", kind: "new" };
+    const ex = cur.explore;
+    if (ex && ex.done) return { label: "已走完", kind: "done" };
+    if (ex && ex.current) return { label: "未完成的探索 · 第 " + (Number(ex.phase) + 1) + " 阶段 / 第 " + ex.round + " 轮", kind: "ongoing" };
+    const g = cur.progress;
+    if (g && g.status === "done") return { label: "已结束", kind: "done" };
+    if (g && (g.chapters || []).length) return { label: "有未完成的冒险", kind: "ongoing" };
+    if ((cur.turns || []).length) return { label: "聊过一阵 · 可继续", kind: "ongoing" };
+    return { label: "可以开始", kind: "new" };
+  }
+
+  /* 每次故事/探索落盘时，把这个世界的进度快照挂到它自己的存档项上（只按 key 匹配） */
+  function wmSync() {
+    if (!FS || !FS.key) return;
+    const s = cwStore();
+    const arr = Array.isArray(s.worlds) ? s.worlds.slice() : [];
+    const i = arr.findIndex((x) => x && x.key === FS.key);
+    if (i < 0) return;  /* 开箱案例等没有对应主题世界项，不新建、不误写 */
+    const e = FS.explore || null;
+    const snap = {
+      key: FS.key, title: String(FS.title || "").slice(0, 60),
+      setting: String(FS.setting || "").slice(0, 900),
+      explore: e ? {
+        case: e.case, phase: e.phase, phaseRounds: e.phaseRounds, round: e.round,
+        level: e.level, done: e.done, signals: (e.signals || []).slice(-8),
+        current: e.current, log: (e.log || []).slice(-12)
+      } : null,
+      progress: FS.progress ? { status: FS.progress.status, chapters: (FS.progress.chapters || []).slice(-6) } : null,
+      turns: (FS.turns || []).slice(-8), at: new Date().toISOString()
+    };
+    arr[i].draft = arr[i].draft || {};
+    arr[i].draft.progress = snap;
+    s.worlds = arr;
+    cwWriteStore(s);
+  }
+
+  function wmCard(x) {
+    const d = new Date(x.at);
+    const day = isNaN(d.getTime()) ? "" : `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+    const st = wmStatusOf(x);
+    const key = esc(x.key);
+    const confirming = WM_PENDING === x.key;
+    return `<div class="theme-card cw-past-card is-${st.kind}">
+      <span class="cw-past-name">${esc(x.name || "没命名的世界")}${x.kept ? '<i class="wm-kept">已保留</i>' : ""}</span>
+      <span class="cw-past-at">${day ? day + " · " : ""}<i class="wm-st ${st.kind}">${esc(st.label)}</i></span>
+      <div class="wm-acts">
+        <button type="button" data-wm-continue="${key}">继续体验</button>
+        <button type="button" data-wm-keep="${key}">${x.kept ? "取消保留" : "保留"}</button>
+        <button type="button" data-cw-past="${key}">改条件</button>
+        ${confirming
+          ? `<button type="button" class="wm-danger" data-wm-confirm="${key}">确认删除</button><button type="button" data-wm-cancel>取消</button>`
+          : `<button type="button" data-wm-del="${key}">删除</button>`}
+      </div>
+      ${confirming ? '<span class="wm-warn">真的删掉这个世界吗？它的记录、规划和进度会一起清掉，别的世界和基础探索都不受影响。</span>' : ""}
+    </div>`;
+  }
+  function wmPastWorlds() {
+    const arr = wmWorlds();
+    if (!arr.length) {
+      return `<div class="cw-past-empty">还没有搭过的世界<span>从下面「搭一个新世界」开始第一个吧</span></div>`;
+    }
+    const kept = arr.filter((x) => x.kept);
+    const recent = arr.filter((x) => !x.kept);
+    const shown = WM_SHOW_ALL ? recent : recent.slice(0, 4);
+    let html = `<div class="wm-sec"><div class="wm-sec-h"><b>已保留的世界</b><span>${kept.length} 个 · 刷新后还在</span></div>`;
+    html += kept.length
+      ? `<div class="theme-grid cw-past-grid">${kept.map(wmCard).join("")}</div>`
+      : `<div class="wm-empty">还没有保留的世界。点世界卡片上的「保留」，它就会留在这里，方便下次接着探索。</div>`;
+    html += `</div><div class="wm-sec"><div class="wm-sec-h"><b>最近使用</b><span>默认只看最近 ${Math.min(4, shown.length)} 个；保留的世界不会堆在这里</span></div>`;
+    html += shown.length
+      ? `<div class="theme-grid cw-past-grid">${shown.map(wmCard).join("")}</div>`
+      : `<div class="wm-empty">最近使用的世界都保留起来了。</div>`;
+    if (recent.length > shown.length) {
+      html += `<button type="button" class="wm-more" data-wm-more>显示全部 ${recent.length} 个最近使用的世界</button>`;
+    } else if (WM_SHOW_ALL && recent.length > 4) {
+      html += `<button type="button" class="wm-more" data-wm-less>收起，只看最近 4 个</button>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  /* 保留/取消保留：只改这一项的 kept，其它项与其它存档一律不动 */
+  function wmSetKept(key, on) {
+    const s = cwStore();
+    const arr = Array.isArray(s.worlds) ? s.worlds.slice() : [];
+    const i = arr.findIndex((x) => x && x.key === key);
+    if (i < 0) return false;
+    arr[i].kept = Boolean(on);
+    s.worlds = arr;
+    cwWriteStore(s);
+    paintPicker();
+    return true;
+  }
+  /* 删除：按 key 精确移除；顺带只清这一个 key 的规划与当前故事，绝不碰基础探索 qq.v2.worlds */
+  function wmDelete(key) {
+    const s = cwStore();
+    const arr = Array.isArray(s.worlds) ? s.worlds.slice() : [];
+    const others = arr.filter((x) => !(x && x.key === key));
+    if (others.length === arr.length) { WM_PENDING = ""; paintPicker(); return false; }
+    s.worlds = others;
+    if (s.worldKey === key) s.worldKey = "";
+    if (s.draft && s.draft.worldKey === key) s.draft.worldKey = "";
+    cwWriteStore(s);
+    try {
+      const ap = apRead();
+      if (ap && ap.byKey && ap.byKey[key]) { delete ap.byKey[key]; apWrite(ap); }
+    } catch (e) { /* 规划存档不可用时不动它 */ }
+    try {
+      const fs = readJSON("qq.v2.fs");
+      if (fs && fs.key === key) localStorage.removeItem("qq.v2.fs");
+    } catch (e) { /* 只读存档，不动其它 */ }
+    WM_PENDING = "";
+    WM_SHOW_ALL = false;
+    paintPicker();
+    return true;
+  }
+
+  /* 继续体验：先把该世界的进度快照恢复到 qq.v2.fs，再直接打开探索面板，不重新生成 */
+  function wmContinue(key) {
+    const item = wmItem(key);
+    if (!item) return false;
+    stopSpeak(); micAbort();
+    const s = cwStore();
+    s.draft = item.draft;
+    s.plan = item.draft && item.draft.plan || null;
+    s.worldKey = key;
+    cwWriteStore(s);
+    if (!CW) cwNew(null);
+    cwLoad();
+    let cur = null;
+    try { cur = readJSON("qq.v2.fs"); } catch (e) { cur = null; }
+    const p = item.draft && item.draft.progress;
+    if (!(cur && cur.key === key)) {
+      if (!p || p.key !== key) { freeStoryEnter(); return true; }
+      cur = {
+        v: 2, key, title: p.title || item.name, setting: p.setting || "",
+        adventure: apPlanFor(key), opening: null,
+        pref: { scale: "", challenges: "", style: "", difficulty: "", goal: "", extra: "", toggles: {} },
+        state: { place: "", happening: "", characters: [], events: [], clues: [], lastIdea: "", inventory: [], itemsUsed: [] },
+        turns: p.turns || [], at: p.at || new Date().toISOString(),
+        explore: p.explore || null,
+        progress: p.progress ? { planKey: key, at: (p.progress.chapters || []).length,
+          chapters: p.progress.chapters || [], branch: null, branchAt: null, foundClues: [],
+          doneChallenges: [], status: p.progress.status || "playing", interjections: [] } : null
+      };
+      writeJSON("qq.v2.fs", cur);
+    }
+    FS_EP++;
+    FS = cur;
+    fsRender();
+    try { exResume(); } catch (e) { /* 旧数据没有探索层时正常进入自由故事 */ }
+    fsSys("回到「" + (cur.title || item.name) + "」啦，接着想吧。");
+    return true;
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const get = (sel) => { const x = t.closest(sel); return x ? x.getAttribute(sel.slice(1, -1)) : ""; };
+    const keep = t.closest("[data-wm-keep]");
+    if (keep) { wmSetKept(keep.getAttribute("data-wm-keep"), !wmItem(keep.getAttribute("data-wm-keep")).kept); return; }
+    const del = t.closest("[data-wm-del]");
+    if (del) { WM_PENDING = del.getAttribute("data-wm-del"); paintPicker(); return; }
+    const ok = t.closest("[data-wm-confirm]");
+    if (ok) { wmDelete(ok.getAttribute("data-wm-confirm")); return; }
+    if (t.closest("[data-wm-cancel]")) { WM_PENDING = ""; paintPicker(); return; }
+    const go = t.closest("[data-wm-continue]");
+    if (go) { wmContinue(go.getAttribute("data-wm-continue")); return; }
+    if (t.closest("[data-wm-more]")) { WM_SHOW_ALL = true; paintPicker(); return; }
+    if (t.closest("[data-wm-less]")) { WM_SHOW_ALL = false; paintPicker(); return; }
+  });
+
+  /* 只读测试钩子 */
+  window.__worldManage = {
+    worlds: () => wmWorlds(),
+    status: (key) => { const x = wmItem(key); return x ? wmStatusOf(x) : null; },
+    kept: () => wmWorlds().filter((x) => x.kept).map((x) => x.key),
+    setKept: (k, on) => wmSetKept(k, on),
+    del: (k) => wmDelete(k),
+    pending: () => WM_PENDING,
+    showAll: () => WM_SHOW_ALL,
+    continueWorld: (k) => wmContinue(k),
+    render: () => wmPastWorlds(),
+    sync: () => wmSync()
+  };
   function cwIsCustom() {
     if (!CW) return false;
     return Boolean(String(CW.themeText || "").trim() || CW.themePick === "自己创造主题" || !CW.baseKey);
@@ -24511,6 +24756,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     if (!FS) return;
     FS.turns = (FS.turns || []).slice(-24);
     fsWrite(FS);
+    wmSync();
   }
   function fsWrite(s) { writeJSON(FS_STORE, s); }
   function fsScroll() {
