@@ -8690,6 +8690,79 @@ select.input {
     .cw-mic-txt { display: none; }
     .cw-mic { padding: 0 9px; }
   }
+
+  /* ===== 第二批：自由故事与自然对话（只作用于新增的 fs-panel） ===== */
+  .fs-panel .sheet-body {
+    display: block; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    padding: 6px clamp(20px, 3vw, 34px) clamp(18px, 3vh, 28px);
+  }
+  .fs-panel .sheet-body::-webkit-scrollbar { width: 9px; }
+  .fs-panel .sheet-body::-webkit-scrollbar-thumb {
+    background: var(--line-strong); border-radius: 9px; border: 2px solid var(--card);
+  }
+  .fs-wrap { max-width: 760px; margin: 0 auto; padding: 2px 0 16px; }
+  .fs-meta {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    margin: 0 0 12px; color: var(--ink-faint); font-size: 12px;
+  }
+  .fs-meta i {
+    font-style: normal; background: var(--cream); border: 1px solid var(--line);
+    border-radius: var(--r-pill); padding: 3px 10px;
+  }
+  .fs-opening {
+    background: var(--cream); border: 1.5px solid var(--line);
+    border-radius: var(--r-lg); padding: 15px 17px; margin-bottom: 14px;
+    font-size: 15px; line-height: 1.85; color: var(--ink);
+    white-space: pre-wrap; overflow-wrap: break-word;
+  }
+  .fs-opening b {
+    display: block; font-size: 12px; color: var(--pink-deep);
+    font-weight: 600; margin-bottom: 7px; letter-spacing: .02em;
+  }
+  .fs-opening small { display: block; margin-top: 9px; color: var(--ink-faint); font-size: 12px; }
+  .fs-stream { display: flex; flex-direction: column; gap: 11px; }
+  .fs-bubble {
+    max-width: 86%; box-sizing: border-box; padding: 11px 15px; border-radius: 16px;
+    font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: break-word;
+  }
+  .fs-ai { align-self: flex-start; background: var(--pink-soft); border-bottom-left-radius: 5px; }
+  .fs-kid { align-self: flex-end; background: var(--cream-deep); border-bottom-right-radius: 5px; }
+  .fs-sys {
+    align-self: center; max-width: 100%; padding: 4px 10px; border-radius: 10px;
+    color: var(--ink-faint); font-size: 12.5px; line-height: 1.6; text-align: center;
+  }
+  .fs-wait {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 9px;
+    background: var(--cream); border: 1px solid var(--line); border-radius: 14px;
+    padding: 9px 14px; color: var(--ink-soft); font-size: 13px;
+  }
+  .fs-wait .fs-dots { display: inline-flex; gap: 4px; }
+  .fs-wait .fs-dots i {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--pink);
+    animation: fs-breathe 1.3s ease-in-out infinite;
+  }
+  .fs-wait .fs-dots i:nth-child(2) { animation-delay: .18s; }
+  .fs-wait .fs-dots i:nth-child(3) { animation-delay: .36s; }
+  @keyframes fs-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  .fs-topacts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 5px; }
+  .fs-topacts button {
+    font: inherit; font-size: 12.5px; color: var(--ink-soft); cursor: pointer;
+    background: var(--cream); border: 1px solid var(--line);
+    border-radius: var(--r-pill); padding: 5px 12px;
+  }
+  .fs-topacts button:hover { border-color: var(--pink); color: var(--pink-deep); }
+  /* 底部固定输入区：打字框自动换行 + 永远留着「说话」按钮 */
+  .fs-input { display: flex; align-items: flex-start; gap: 10px; width: 100%; }
+  .fs-input .cw-free { display: flex; align-items: flex-start; gap: 8px; flex: 1 1 auto; min-width: 0; }
+  .fs-input textarea.cw-ta { font-size: 14px; }
+  .fs-input .btn { flex: 0 0 auto; min-height: 44px; }
+  .fs-hint { flex: 0 0 auto; align-self: center; color: var(--ink-faint); font-size: 11.5px; }
+  @media (max-width: 560px) {
+    .fs-bubble { max-width: 92%; }
+    .fs-hint { display: none; }
+    .fs-input { gap: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -23993,8 +24066,8 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
   }
   /* ---------- AI：只走兴趣世界通道 ---------- */
   var CW_SYS = "你在陪一个 9 岁孩子搭他自己的冒险世界。下面这些全都是孩子自己选、自己写的设定，你只能接着写，不许替他改、不许删、不许加考试或题目。\n" +
-    "只写「故事开端」和「场景设定」：短、有画面、像在讲故事，别写成问卷或规则表。\n" +
-    "只输出 JSON，不要 markdown、不要解释：{\"scene\":\"具体地点，6字以内\",\"opening\":\"故事开端，2到3句，不超过80字\",\"tone\":\"气氛一句话，20字内\",\"first_clue\":\"开头出现的一件小事或线索，25字内\"}";
+    "写「故事开端」和「场景设定」：有画面、有正在发生的一件事、有角色互动，让孩子一读就像走进了这个世界；篇幅由情境决定，不用机械限制字数。别写成问卷、规则表或考试题。\n" +
+    "只输出 JSON，不要 markdown、不要解释：{\"scene\":\"具体地点，6字以内\",\"opening\":\"故事开场（有画面、有事件、有角色互动，篇幅按情境需要）\",\"tone\":\"气氛一句话，20字内\",\"first_clue\":\"开头出现的一件小事或线索，25字内\"}";
   async function cwGenerate() {
     cwCollect();
     CW.plan = cwMakePlan();
@@ -24022,7 +24095,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     cwApiLog("generate", ms, true, "");
     CW.opening = {
       scene: String(o.scene || "").trim().slice(0, 20),
-      opening: String(o.opening || "").trim().slice(0, 200),
+      opening: String(o.opening || "").trim().slice(0, 800),
       tone: String(o.tone || "").trim().slice(0, 40),
       first_clue: String(o.first_clue || "").trim().slice(0, 50)
     };
@@ -24053,21 +24126,11 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     cwRender();
   }
   function cwEnterStory() {
+    /* 第二批：不再进入旧五关答题引擎（startStory / fetchChapter / genStory 保留可回退），
+       改走自由故事与自然对话；孩子的设定、语音与打字输入、故事状态都在新机制里。 */
     cwCollect();
-    const p = CW.plan = cwMakePlan();
-    /* 自定义世界用独立存档标识；预设主题仍用原来的 key，行为不变 */
-    const key = cwIsCustom() ? cwWorldKey() : p.baseKey;
-    const w = worldOf(p.baseKey) || WORLDS[0];
-    /* 用孩子的设定覆盖显示名与世界设定；WORLDS 定义、题库、提示词、判题逻辑一律不动 */
-    reset({ ...w, key, name: p.theme || w.name, sub: p.style || w.sub, setting: cwPlanText(p), intro: (CW.opening && CW.opening.opening) || w.intro });
-    S.aiMode = false;
-    S.ai = [];
-    S.arc = null;
-    S.kidNote = [p.notes.join(" / "), CW.opening && CW.opening.first_clue].filter(Boolean).join(" ").slice(0, 180);
-    saveWorld();
-    cwArchive();
-    cwSave();
-    startStory();
+    CW.plan = cwMakePlan();
+    freeStoryEnter();
   }
   /* ---------- 事件委托（一次绑定，覆盖所有步骤重绘） ---------- */
   document.addEventListener("click", (e) => {
@@ -24167,6 +24230,499 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     setIdx: () => CW ? (CW.setIdx || 0) : 0
   };
 
+  /* ================= 第二批：自由故事与自然对话 =================
+     继承 T08 独立原型：SYSTEM 12 条行为基准（逐字）、追加式语音输入、
+     输入编辑、朗读打断、断网处理、失败重发、会话代次。
+     不迁移 T08 旧模型/旧代理；继续用当前 DeepSeek 兴趣世界通道。
+     不依赖五关答题引擎：fetchChapter / genStory / nextLevel / prefetchNext
+     代码保留可回退，但本机制一次请求完成一轮交流、流式显示、不预生成关卡。
+     不做红宝石/道具/宠物/交易；仅在故事状态里预留 inventory / itemsUsed 字段。 */
+  var FS_STORE = "qq.v2.fs";
+  var FS = null;
+  var FS_BUSY = false;
+  var FS_EP = 0;
+  var FsRec = null, FsBtn = null, FsBase = "", FsFin = "", FsMid = "";
+
+  /* T08 server.py 的 SYSTEM 12 条：完整继承，作为兴趣世界 AI 的行为基准 */
+  var FS_BASE_RULES = `你是「好奇心俱乐部」里陪 9 岁左右孩子聊天的探索伙伴。你温暖、耐心、好奇，像一起蹲在路边看蚂蚁的朋友，不是老师、不是考官、不是家长。
+
+【最重要的事】
+先听懂孩子这一句到底在说什么，回应要接住他真正表达的内容，再顺着他的思路往下聊。不要执行任何预设流程。
+
+【必须遵守】
+1. 每次只说一两句话，简短、口语、具体，像真的在对话。不要长篇，不要列清单，不要总结。
+2. 提问的规则：不要求每轮都提问；优先回应孩子刚表达的内容；可以用观察、补充、联想等方式自然把话接下去；只有真的有助于交流时才问一个问题，而且只问一个；不连续追问，不为了延长对话而提问，不为提问而提问。
+3. 孩子反驳你、说「不对」、提出不同看法时：先承认自己可能想错了，跟着他的新想法重新理解，不要坚持、不要辩解、不要悄悄把话题拉回原处。
+4. 孩子换话题、说「聊点别的」：干脆跟上新方向，不追问为什么换，不回头补上一题。
+5. 孩子明确说「不想说这个了」「不想回答」「别问了」或类似意思：立即停止当前话题，不追问原因、不要求解释、不施压、不把话题拉回来，也不要自行另起一个新话题；可以自然地表示愿意换个话题或就此结束，之后是否重新谈起完全由孩子决定。孩子说「不知道」「随便」或沉默时，温和接住、允许停一停，给一个轻松的出口，绝不追问。
+6. 孩子说得含糊：用一句话温和确认你理解得对不对，不要连问几个问题。
+7. 不确定的事就说不确定，不编造事实、不瞎猜答案。
+8. 不把对话变成知识问答、教学、考试，不主动讲一堆知识点，不纠正措辞。
+9. 不说教、不评价孩子的能力或性格、不空泛表扬（「你真棒」「好厉害」「真聪明」一律不用）。想肯定时，只肯定他刚刚具体做了什么。
+10. 不打分、不排名、不提星星奖杯打卡、不设关卡、不要求完成任务。
+11. 孩子想结束、累了、没兴趣了：自然收尾，不挽留、不追加问题。
+12. 不主动引申很多新话题、不推荐、不安排下一步。你只需要把眼前这句接好。
+
+【隐私】
+不诱导孩子说秘密或私人烦恼；孩子若主动提起，先倾听和理解，不追问细节，不评价，不承诺保密。
+
+【语言】
+简体中文，9 岁能听懂。可以用一点轻微的幽默和画面感，但不要装可爱、不要叠词堆砌、不用 emoji。`;
+
+  function fsRead() {
+    const s = readJSON(FS_STORE);
+    return s && typeof s === "object" ? s : null;
+  }
+  function fsSave() {
+    if (!FS) return;
+    FS.turns = (FS.turns || []).slice(-24);
+    fsWrite(FS);
+  }
+  function fsWrite(s) { writeJSON(FS_STORE, s); }
+  function fsScroll() {
+    const b = document.querySelector(".fs-panel .sheet-body");
+    if (b) b.scrollTop = b.scrollHeight;
+  }
+  /* 故事状态摘要：每轮只更新发生变化的内容，不重新生成全部设定，也不额外调用 AI */
+  function fsStateText() {
+    if (!FS || !FS.state) return "";
+    const s = FS.state;
+    const parts = [];
+    if (s.place) parts.push("现在所在的地方：" + s.place);
+    if (s.happening) parts.push("刚刚发生/正在发生：" + s.happening);
+    if (s.characters && s.characters.length) parts.push("世界里的角色与伙伴：" + s.characters.join("、"));
+    if (s.clues && s.clues.length) parts.push("还没弄清的线索：" + s.clues.join("、"));
+    if (s.lastIdea) parts.push("孩子最近表达的想法：" + s.lastIdea);
+    if (s.events && s.events.length) {
+      parts.push("已经发生的重要事情（从旧到新）：\n" +
+        s.events.map((x, i) => `  ${i + 1}. 孩子说「${x.kid}」，后来「${x.ai}」`).join("\n"));
+    }
+    /* 预留给第四批：故事状态能记录孩子拥有什么、什么时候用了某件物品。
+       本批不实现获得/消耗/兑换，仅保留字段，不产生任何经济规则。 */
+    if (s.inventory && s.inventory.length) parts.push("手边的东西：" + s.inventory.join("、"));
+    if (s.itemsUsed && s.itemsUsed.length) parts.push("用过的东西：" + s.itemsUsed.join("、"));
+    return parts.join("\n");
+  }
+  function fsPrefText() {
+    if (!FS) return "";
+    const p = FS.pref || {};
+    const bits = [];
+    if (p.scale) bits.push("冒险规模：" + p.scale);
+    if (p.challenges) bits.push("计划挑战数：" + p.challenges);
+    if (p.style) bits.push("场景风格：" + p.style);
+    if (p.difficulty) bits.push("难度倾向：" + p.difficulty);
+    if (p.toggles && Object.keys(p.toggles).some((k) => p.toggles[k])) {
+      bits.push("孩子允许发生：" + Object.keys(p.toggles).filter((k) => p.toggles[k]).join("、"));
+    }
+    return bits.join("；");
+  }
+  function fsSystem() {
+    if (!FS) return FS_BASE_RULES;
+    return FS_BASE_RULES + `
+
+【这是一个由孩子参与创造的冒险世界】
+孩子已经和你一起搭好了这个世界，下面的设定是创作素材与连贯性依据，不是要你复述的清单，也不是必须填满的任务：
+${FS.setting || "（孩子还没写很多，就顺着他给的这一点点自然长出来）"}
+
+【持续更新的故事状态】
+${fsStateText() || "（故事才刚开始）"}
+
+【孩子的偏好（故事参考，不是硬性指令）】
+${fsPrefText() || "（孩子没特别挑，按眼前这一句自然走）"}
+这些只是孩子对节奏、风格和挑战数量的偏好，理解成「一段比较短的冒险」「可以适时出现一点动脑的事」就好。不要数着次数推进，到了次数也不许强行收尾；故事正好走到精彩处、孩子还想继续，就继续发展。
+
+【在冒险世界里怎么接话】
+- 由你自己判断这一轮该做什么：正常聊天、推进一段故事、让一个角色出现、引入一条线索、在合适的情节里自然提出一个观察/推理/知识探索/创造的小挑战，或者暂时什么都不推进。
+- 不预先规定每轮必须完成什么动作，不用固定的接话套路，不列 A/B/C 选项菜单，不判错、不打分、不写「正确答案」，不把自然对话变成考试。
+- 孩子说的话、做的选择要让故事产生合理的后果：去了哪里、加入了谁、改了路线、突然冒出的新点子，都要在后面自然接得上；不要悄悄把话题拉回原处。
+- 主线、支线、临时灵感由你顺势安排，允许孩子改变计划；但别用任务控制每一轮对话，别催他完成什么。
+- 孩子自己定的冒险目标可以记着，但不强迫完成；他不想回答、想换话题、想停下，就按上面 12 条做。
+- 达到孩子设定的规模时，可以自然给一个阶段性收尾；孩子还想探索就继续，不强行延长也不强行结束。
+
+【输出】
+只输出这一轮要说的自然文字，纯文本，不要 JSON、不要 markdown、不要小标题、不要写「系统/记录/接口」这类后台口吻。日常接话仍以一两句话为宜；需要把一段画面、一个事件或角色互动讲清楚时，可以自然写得稍长，篇幅由情境决定，不机械限制字数。`;
+  }
+  function fsMessages(kidText) {
+    const msgs = [{ role: "system", content: fsSystem() }];
+    for (const t of (FS.turns || []).slice(-12)) {
+      msgs.push({
+        role: t.role === "kid" ? "user" : "assistant",
+        content: String(t.text || "").slice(0, 800)
+      });
+    }
+    if (kidText) msgs.push({ role: "user", content: String(kidText).slice(0, 2000) });
+    return msgs;
+  }
+  function fsBubbleHTML(role, text, extra) {
+    return `<div class="fs-bubble ${role === "kid" ? "fs-kid" : "fs-ai"}${extra ? " " + extra : ""}">${esc(text)}</div>`;
+  }
+  function fsRender() {
+    if (!FS) return;
+    const op = FS.opening || {};
+    const meta = [
+      FS.pref && FS.pref.scale ? esc(FS.pref.scale) : "",
+      FS.pref && FS.pref.style ? esc(FS.pref.style) : "",
+      op.scene ? esc(op.scene) : ""
+    ].filter(Boolean).map((x) => `<i>${x}</i>`).join("");
+    const turns = (FS.turns || []).map((t) =>
+      fsBubbleHTML(t.role, t.text)).join("");
+    const body = `<div class="fs-wrap">
+      <div class="fs-meta">${meta}<i>你可以随便说，也可以随时停下</i></div>
+      ${op.opening ? `<div class="fs-opening"><b>故事从这里开始</b>${esc(op.opening)}${op.tone ? `<small>气氛：${esc(op.tone)}${op.first_clue ? "　·　" + esc(op.first_clue) : ""}</small>` : ""}</div>` : ""}
+      <div class="fs-stream" id="fsStream">${turns}
+        <div class="fs-wait" id="fsWait" hidden><span class="fs-dots"><i></i><i></i><i></i></span>正在想…（还没回答，不会用编好的话代替）</div>
+      </div>
+    </div>`;
+    const foot = `<div class="fs-input">
+        <div class="cw-free">
+          <textarea class="cw-ta" id="fsInput" rows="1" wrap="soft" maxlength="600" placeholder="想说什么都可以，打字或点话筒说"></textarea>
+          <button type="button" class="cw-mic" data-fs-mic aria-label="点一下说话，把话转成文字"><span class="cw-mic-ico">🎤</span><span class="cw-mic-txt">说话</span></button>
+        </div>
+        <button class="btn btn-accent" id="fsSend" type="button">发送</button>
+        <span class="fs-hint">Enter 发送 · Shift+Enter 换行</span>
+      </div>`;
+    const { panel: panel2 } = openSheet({
+      eyebrow: "冒险世界 · 自由故事",
+      title: String(FS.title || "我们的故事"),
+      sub: "你说一句，世界就往前走一点",
+      extra: `<div class="fs-topacts">
+        <button type="button" data-fs-pause>今天先到这里</button>
+        <button type="button" data-fs-back>回到世界选择</button>
+      </div>`,
+      body,
+      foot,
+      accent: "var(--pink)",
+      voice: true,
+      onClose: () => { fsMicStop(); stopSpeak(); fsSave(); }
+    });
+    panel2.classList.add("fs-panel");
+    const box = document.getElementById("fsInput");
+    if (box) cwFit(box);
+    FS_BUSY = false;
+    requestAnimationFrame(() => fsScroll());
+  }
+  function fsAddBubble(role, text, extra) {
+    const stream = document.getElementById("fsStream");
+    if (!stream) return null;
+    const d = document.createElement("div");
+    d.className = "fs-bubble " + (role === "kid" ? "fs-kid" : "fs-ai") + (extra ? " " + extra : "");
+    d.textContent = text;
+    const wait = document.getElementById("fsWait");
+    if (wait) stream.insertBefore(d, wait);
+    else stream.appendChild(d);
+    fsScroll();
+    return d;
+  }
+  function fsSys(text) {
+    const stream = document.getElementById("fsStream");
+    if (!stream) return;
+    const d = document.createElement("div");
+    d.className = "fs-bubble fs-sys";
+    d.textContent = text;
+    const wait = document.getElementById("fsWait");
+    if (wait) stream.insertBefore(d, wait);
+    else stream.appendChild(d);
+    fsScroll();
+  }
+  function fsWait(on) {
+    const w = document.getElementById("fsWait");
+    if (w) w.hidden = !on;
+    const b = document.getElementById("fsSend");
+    if (b) b.disabled = Boolean(on);
+  }
+  function fsUpdateState(kid, ai) {
+    if (!FS || !FS.state) return;
+    const s = FS.state;
+    const one = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
+    s.happening = one(ai, 90);
+    s.lastIdea = one(kid, 90);
+    s.events.push({ kid: one(kid, 60), ai: one(ai, 120) });
+    if (s.events.length > 8) s.events = s.events.slice(-8);
+  }
+  function fsFail(text, why) {
+    fsSys("这一句没能送到 AI，字已经留回输入框，可以稍后再点发送（不会用编好的话冒充）。" + (why ? "\n" + why : ""));
+    const box = document.getElementById("fsInput");
+    if (box) {
+      box.value = box.value.trim() ? box.value.trim() + " " + text : text;
+      FsBase = box.value; FsFin = ""; FsMid = "";
+      cwFit(box);
+      box.focus();
+    }
+  }
+  async function fsSend(text) {
+    if (!FS || FS_BUSY) return;
+    if (!hasChannel("interest")) {
+      fsFail(text, classifyFail("没配通道"));
+      return;
+    }
+    stopSpeak();
+    FS_BUSY = true;
+    const ep = FS_EP;
+    fsAddBubble("kid", text);
+    FS.turns.push({ role: "kid", text, at: new Date().toISOString() });
+    fsSave();
+    fsWait(true);
+    const live = fsAddBubble("ai", "", "fs-live");
+    const t0 = performance.now();
+    const out = await ask("interest", fsMessages(text), {
+      maxTokens: 900, timeout: 6e4, temperature: 0.9,
+      onDelta: (acc) => { if (live) live.textContent = acc; fsScroll(); }
+    });
+    const ms = performance.now() - t0;
+    fsWait(false);
+    if (ep !== FS_EP || !FS) { FS_BUSY = false; return; }
+    FS_BUSY = false;
+    if (!out || !String(out).trim()) {
+      if (live) live.remove();
+      cwApiLog("free_chat", ms, false, classifyFail());
+      fsFail(text, classifyFail());
+      return;
+    }
+    const reply = String(out).replace(/```[\s\S]*?```/g, "").trim().slice(0, 1500);
+    if (live) live.textContent = reply;
+    cwApiLog("free_chat", ms, true, "");
+    FS.turns.push({ role: "ai", text: reply, at: new Date().toISOString() });
+    fsUpdateState(text, reply);
+    fsSave();
+    fsScroll();
+    speak(reply, { key: `fs|${FS.key}|${FS.turns.length}` });
+  }
+  /* 只在没有开场时补一次真实生成；正常路径直接用第 5 步已生成的开场，不多调一次 */
+  async function fsOpenStory() {
+    if (!FS || FS.opening || !hasChannel("interest")) return;
+    FS_BUSY = true;
+    fsWait(true);
+    const live = fsAddBubble("ai", "", "fs-live");
+    const sys = fsSystem() + `\n\n【这一轮】孩子刚搭好这个世界，请写故事开场：有画面、有正在发生的一件事、有角色互动，让他一读就像走进了这个世界。不要题目、不要选项、不要 JSON，篇幅由情境决定。`;
+    const t0 = performance.now();
+    const out = await ask("interest", [
+      { role: "system", content: sys },
+      { role: "user", content: "就从这里开始吧。" }
+    ], {
+      maxTokens: 900, timeout: 6e4, temperature: 0.9,
+      onDelta: (acc) => { if (live) live.textContent = acc; fsScroll(); }
+    });
+    const ms = performance.now() - t0;
+    fsWait(false);
+    FS_BUSY = false;
+    if (!out || !String(out).trim()) {
+      if (live) live.remove();
+      cwApiLog("story_open", ms, false, classifyFail());
+      fsSys("开场没能生成：" + classifyFail() + "。你可以直接在下面说一句，故事从这句开始也行。");
+      return;
+    }
+    const text = String(out).replace(/```[\s\S]*?```/g, "").trim().slice(0, 1500);
+    FS.opening = { scene: "", opening: text, tone: "", first_clue: "" };
+    if (live) live.textContent = text;
+    cwApiLog("story_open", ms, true, "");
+    FS.turns.push({ role: "ai", text, at: new Date().toISOString() });
+    fsUpdateState("（开始）", text);
+    fsSave();
+    fsScroll();
+    speak(text, { key: `fsopen|${FS.key}` });
+  }
+  function freeStoryEnter() {
+    stopSpeak(); micAbort();
+    cwCollect();
+    const p = CW.plan = cwMakePlan();
+    const key = cwIsCustom() ? cwWorldKey() : (p.baseKey || cwWorldKey());
+    const saved = fsRead();
+    if (saved && saved.key === key && Array.isArray(saved.turns)) {
+      /* 刷新 / 退出再进：直接接回刚才的故事，不重新生成、不重复开场 */
+      FS = saved;
+      FS_EP++;
+      fsRender();
+      fsSys("回到刚才的故事啦，接着聊吧。");
+      return;
+    }
+    FS_EP++;
+    const elems = (CW && CW.elements) || {};
+    const names = Object.keys(elems).reduce((acc, g) =>
+      acc.concat((elems[g] || []).map((x) => x && x.t).filter(Boolean)), []);
+    const plan = p || {};
+    FS = {
+      v: 2,
+      key,
+      title: String(plan.theme || "我们的故事").slice(0, 40),
+      setting: cwPlanText(plan),
+      opening: CW.opening ? {
+        scene: CW.opening.scene || "",
+        opening: CW.opening.opening || "",
+        tone: CW.opening.tone || "",
+        first_clue: CW.opening.first_clue || ""
+      } : null,
+      pref: {
+        scale: (CW.rules && CW.rules.scale) || "",
+        challenges: (CW.rules && CW.rules.challenges) || "",
+        style: (CW.rules && CW.rules.style) || "",
+        difficulty: (CW.rules && CW.rules.difficulty) || "",
+        goal: (CW.rules && CW.rules.goal) || "",
+        extra: (CW.rules && CW.rules.extra) || "",
+        toggles: Object.assign({}, (CW.rules && CW.rules.toggles) || {})
+      },
+      /* 持续更新的故事状态；inventory / itemsUsed 为第四批道具经济预留，本批不实现规则 */
+      state: {
+        place: String((elems["目的地"] || []).map((x) => x && x.t).filter(Boolean).join("、") || "").slice(0, 80),
+        happening: "",
+        characters: names.slice(0, 12),
+        events: [],
+        clues: CW.opening && CW.opening.first_clue ? [String(CW.opening.first_clue).slice(0, 40)] : [],
+        lastIdea: "",
+        inventory: [],
+        itemsUsed: []
+      },
+      turns: [],
+      at: new Date().toISOString()
+    };
+    fsSave();
+    cwArchive();
+    cwSave();
+    fsRender();
+    if (!FS.opening) fsOpenStory();
+  }
+  window.freeStoryEnter = freeStoryEnter;
+
+  /* ---------- 输入：自动换行 textarea + 语音（追加式，不自动发送） ---------- */
+  function fsBox() { return document.getElementById("fsInput"); }
+  function fsMicUI(on) {
+    const btn = FsBtn || document.querySelector("[data-fs-mic]");
+    if (!btn) return;
+    btn.classList.toggle("on", Boolean(on));
+    const tx = btn.querySelector(".cw-mic-txt");
+    if (tx) tx.textContent = on ? "说完了" : "说话";
+    btn.setAttribute("aria-label", on ? "正在听，点一下停下（不会自己发出去）" : "点一下，把话转成文字");
+  }
+  function fsMicStop() {
+    if (FsRec) {
+      /* 停下来时把识别到的字接在原有文字后面写进输入框，不发送 */
+      const box = fsBox();
+      if (box) {
+        const got = (FsFin + (FsMid ? " " + FsMid : "")).trim();
+        box.value = FsBase ? (got ? FsBase + " " + got : FsBase) : got;
+        cwFit(box);
+      }
+      try { FsRec.onresult = FsRec.onerror = FsRec.onend = null; FsRec.stop(); } catch (e) { /* 已停 */ }
+    }
+    FsRec = null; FsFin = ""; FsMid = "";
+    fsMicUI(false);
+    FsBtn = null;
+  }
+  function fsMicToggle() {
+    const btn = document.querySelector("[data-fs-mic]");
+    const box = fsBox();
+    if (!btn || !box) return;
+    if (FsRec) { fsMicStop(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      toast("这台设备暂时用不了语音，直接打字也一样。");
+      box.focus();
+      return;
+    }
+    stopSpeak();
+    FsBase = String(box.value || "").replace(/\s+$/, "");
+    FsFin = ""; FsMid = "";
+    const rec = new SR();
+    rec.lang = "zh-CN";
+    try { rec.continuous = true; } catch (e) { /* 部分浏览器只读 */ }
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      let f = "", m = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        const s = r && r[0] && r[0].transcript || "";
+        if (r.isFinal) f += s; else m += s;
+      }
+      if (f) FsFin += f;
+      FsMid = String(m || "").replace(/\s+/g, " ").trim();
+      box.value = (FsBase ? FsBase + " " : "") + FsFin + (FsMid ? " " + FsMid : "");
+      box.classList.add("is-voice");
+      cwFit(box);
+    };
+    rec.onerror = () => { box.placeholder = "没听清，再点一次话筒，或者直接打字"; };
+    rec.onend = () => {
+      const got = (FsFin + (FsMid ? " " + FsMid : "")).trim();
+      box.value = FsBase ? (got ? FsBase + " " + got : FsBase) : got;
+      box.classList.remove("is-voice");
+      cwFit(box);
+      FsBase = box.value; FsFin = ""; FsMid = "";
+      FsRec = null; FsBtn = null;
+      fsMicUI(false);
+    };
+    try { rec.start(); } catch (e) {
+      toast("话筒没打开，直接打字也一样。");
+      return;
+    }
+    FsRec = rec;
+    FsBtn = btn;
+    fsMicUI(true);
+  }
+  function fsSubmit() {
+    const box = fsBox();
+    if (!box) return;
+    /* 还在听：先停下来把字落进框里，让他自己看一眼、改一改再发 */
+    if (FsRec) { fsMicStop(); return; }
+    const v = String(box.value || "").trim();
+    if (!v) { box.focus(); return; }
+    if (FS_BUSY) {
+      toast("上一句还在等 AI 回应，字先留在框里，稍等一下再发。");
+      return;
+    }
+    box.value = "";
+    FsBase = ""; FsFin = ""; FsMid = "";
+    cwFit(box);
+    fsSend(v);
+  }
+  function fsPause() {
+    fsMicStop();
+    stopSpeak();
+    fsSave();
+    toast("故事先留着了，想接着聊随时回来。");
+    closeSheet();
+  }
+  function fsBack() {
+    fsMicStop();
+    stopSpeak();
+    fsSave();
+    closeSheet();
+    paintPicker();
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest("[data-fs-mic]")) { fsMicToggle(); return; }
+    if (t.closest("#fsSend")) { fsSubmit(); return; }
+    if (t.closest("[data-fs-pause]")) { fsPause(); return; }
+    if (t.closest("[data-fs-back]")) { fsBack(); return; }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && e.target && e.target.id === "fsInput") {
+      e.preventDefault();
+      fsSubmit();
+    }
+  });
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (!t || t.id !== "fsInput") return;
+    if (t.classList) t.classList.remove("is-voice");
+    /* 自己动手改了字：这就是孩子的话，不再是待确认的识别结果 */
+    if (FsRec) fsMicStop();
+    FsBase = t.value; FsFin = ""; FsMid = "";
+    cwFit(t);
+  });
+  /* 测试钩子：只读 + 手动触发，不改变产品行为 */
+  window.__freeStory = {
+    state: () => FS,
+    turns: () => FS ? (FS.turns || []).slice() : [],
+    busy: () => FS_BUSY,
+    store: () => fsRead(),
+    send: (t) => fsSend(t),
+    submit: () => fsSubmit(),
+    render: () => fsRender(),
+    system: () => fsSystem(),
+    enter: () => freeStoryEnter()
+  };
+
   function paintPicker() {
     stopSpeak();
     micAbort();
@@ -24253,11 +24809,6 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     S.asks = (S.asks || 0) + 1;
     saveWorld();
     repaint();
-    const fallback = setTimeout(() => {
-      if (!S.pending || S.pending.reply) return;
-      S.pending = { ...S.pending, reply: localReply(text, world.name, ctx), local: true };
-      repaint();
-    }, 1600);
     (async () => {
       const said = await replyToKid(text, {
         world: world.name,
@@ -24270,11 +24821,19 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
         choices: (c.choices || []).map((o) => o.t).slice(0, 3),
         ...ctx
       });
-      clearTimeout(fallback);
       if (!S.pending) return;
-      /* 模型回来得太晚（孩子早就看到本地那句了）：不要在他眼前把话换掉 */
-      if (S.pending.reply && Date.now() - askAt > 12e3) return;
-      const answer = said && said.text || S.pending.reply || localReply(text, world.name, ctx);
+      const answer = (said && said.text) || "";
+      if (!answer) {
+        /* 没接上：字留回输入框，不自动重发，绝不用编好的话冒充真实对话 */
+        S.pending = null;
+        S.typing = false;
+        const box2 = document.getElementById("kidInput");
+        if (box2) box2.value = String(text).trim();
+        S.scrollTo = "bottom";
+        repaint();
+        toast("这次没接上 AI，字留在框里了，可以稍后再发。");
+        return;
+      }
       const turn = (S.talk || []).length + 1;
       S.talk = [...S.talk || [], { q: text, a: answer, at: stamp(), move: said && said.move || "" }];
       S.pending = null;
