@@ -8897,6 +8897,41 @@ select.input {
     .sg-cols { gap: 8px; }
     .sg-go { width: 100%; }
   }
+
+  /* ===== 考验层：AI 主动出题问孩子，答完由程序自动往下走 ===== */
+  .qz-card {
+    background: var(--card); border: 2px solid var(--pink);
+    border-radius: var(--r-lg); padding: 16px 18px; margin-bottom: 12px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .05);
+  }
+  .qz-top { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 10px; }
+  .qz-top b { font-size: 15px; color: var(--pink-deep); }
+  .qz-top span { font-size: 12px; color: var(--ink-faint); }
+  .qz-q {
+    font-size: 16px; line-height: 1.95; color: var(--ink);
+    margin: 0 0 11px; font-weight: 600;
+  }
+  .qz-meta { font-size: 12px; line-height: 1.7; color: var(--ink-faint); margin-bottom: 11px; }
+  .qz-hint {
+    font-size: 13px; line-height: 1.8; color: var(--ink-soft);
+    background: var(--cream-deep); border-radius: var(--r-md); padding: 9px 12px; margin-bottom: 11px;
+  }
+  .qz-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .qz-acts button {
+    border: 1px solid var(--line); background: #fff; color: var(--ink-soft);
+    border-radius: var(--r-pill); padding: 6px 14px; font-size: 12.5px; cursor: pointer;
+  }
+  .qz-acts button:hover { border-color: var(--pink); color: var(--pink-deep); }
+  .qz-card.is-wrong { border-color: var(--cream-deep); }
+  .qz-card.qz-busy, .qz-card.qz-wait, .qz-card.qz-fail, .qz-card.qz-fin { border-color: var(--line); }
+  .qz-card.qz-busy p, .qz-card.qz-wait p, .qz-card.qz-fail p, .qz-card.qz-fin p {
+    font-size: 13.5px; line-height: 1.85; color: var(--ink-soft); margin: 0;
+  }
+  .qz-tally { font-size: 12px; color: var(--ink-faint); margin: -4px 0 14px; padding-left: 2px; }
+  @media (max-width: 520px) {
+    .qz-card { padding: 13px 14px; }
+    .qz-q { font-size: 15px; }
+  }
 </style>
 </head>
 <body>
@@ -24787,6 +24822,7 @@ ${cur}；这一段在 ${seg.place || "路上"}，${seg.summary || ""}
     if (!hasChannel("interest")) {
       fsSys("故事还走不动：" + classifyFail("没配通道") + "。配好兴趣世界通道后，点「继续往下走」就行（不会用编好的话冒充故事）。");
       cwApiLog("story_chapter", 0, false, "no_channel");
+      qzAfterChapter(g.at);
       return false;
     }
     const i = g.at, seg = sgSeg(i) || {}, id = sgSegId(i);
@@ -24843,6 +24879,7 @@ ${cur}；这一段在 ${seg.place || "路上"}，${seg.summary || ""}
     sgPaint();
     fsScroll();
     speak(text, { key: `sg|${FS.key}|${i + 1}` });
+    setTimeout(() => { qzAfterChapter(i); }, 0);
     return true;
   }
 
@@ -24904,7 +24941,7 @@ ${cur}；这一段在 ${seg.place || "路上"}，${seg.summary || ""}
       const j = Math.min(g.at, p2.mainline.length - 1);
       const segj = sgSeg(j) || {};
       fsSys("（故事还停在第 " + (j + 1) + " 段「" + (segj.name || "眼前") + "」，" +
-        (g.status === "done" ? "这一趟已经走完" : "点「继续往下走」接着往下走") +
+        (g.status === "done" ? "这一趟已经走完" : "故事会自己接着往前走") +
         "。刚才问的已经聊完，进度没变。）");
     }
     fsUpdateState(text, reply);
@@ -24951,6 +24988,395 @@ ${cur}；这一段在 ${seg.place || "路上"}，${seg.summary || ""}
     choose: (id) => sgChoose(id),
     paint: () => sgPaint(),
     busy: () => SG_BUSY
+  };
+  /* ===== 考验层：AI 主动出题问孩子，程序执行既定目标 =====
+     用户 2026-12-13 19:32 裁决：「直接考验我吧，用我输入的难度基于我们的学业知识，
+     提出有想象力的问题，你来考验我、你来问我；不要让我引导故事如何向下进行，
+     请你执行你的既定目标」。
+     实现：AdventurePlan 的挑战节点由程序解释成一场场考验；每次程序主动出一道
+     贴住当前故事情境、又真的落在四科已学单元范围、且符合创建时输入难度的题目，
+     明确向孩子提问；孩子的输入就是答案，AI 判定后由程序自动写下一段并出下一关。
+     孩子不再需要说「继续」，也不再靠自己那句话驱动剧情。
+     错题不扣分、不阻断；追问先认真聊；失败或无通道不编假题冒充。
+     不改 T08 12 条（逐字保留）、AdventurePlan 规划层、SG 推进层逻辑、OV 概览层、
+     通道配置、基础探索、旧五关代码、世界创建流程；不做道具/兑换/计分。 */
+  var QZ_BUSY = false;
+  var QZ_GUARD = 0;
+  var QZ_SCENES = ["眼前这一幕", "刚刚露出的那条线索", "伙伴手里那样东西", "故事里正要做的决定"];
+
+  /* 出题轮：你是这场冒险的出题人，主动问孩子一个有意思、又真考得住的问题 */
+  var QZ_ASK_SYS = `你是这场儿童冒险的「出题人」，正在陪一个 9 岁左右的孩子走他自己搭出来的世界。
+上面 12 条仍然是对话底线（不说教、不评分、不空泛表扬、不编造事实、简体中文、孩子能懂）。
+但本轮由考验程序调度，凡与「主动出一道题问孩子」冲突的短句限制（每次只说一两句、
+不主动引申新话题、不安排下一步、不设关卡、不把对话变考试、不要求完成任务）以本节为准。
+
+【这一轮要做什么】
+主动向孩子提出**一个**有想象力的问题，让他动脑、动眼、动嘴来过这一关。题目必须同时满足：
+1. 长在【刚才那一段故事】里：接住地点、角色、正在发生的事、刚露出的线索，用眼前画面把问题问出来。
+   不能凭空换一个场景、不能写成脱离这个世界的课本练习题，也不能复述剧情当问题。
+2. 真的落在一个学业知识点上：只从【可考范围】里选，写进 point。不超纲——
+   不用负数、方程、根号、没学过的公式和没学过的字词句型；用孩子这个年级学过的概念与工具就够。
+3. 把【本关任务】的类型与主题和这个知识点接起来（比如「推理」就让他从线索推，
+   「知识应用」就让他用学过的办法解决眼前麻烦，「表达创造」就让他把想法说圆），
+   不要出题驴唇不对马嘴，不要为了考而考把故事掐断。
+4. 难度严格按【孩子/家长输入的难度】与【级别台阶】：思考步数、题面长短、干扰程度、不许出现的东西都要照做。
+5. 有画面感、有趣、像个邀请而不是审问；9 岁孩子读得懂。明确向孩子提问，只问一个主要问题，
+   不要列 A/B/C/D 选项菜单、不要写「提示：」、不要给答案、不要剧透后面的情节或结局。
+6. 题目里不要出现「正确答案」「答案是」「这一关的答案」这类词；不要写 JSON、markdown、小标题、编号、emoji。
+
+【输出 JSON（只输出 JSON，不要解释）】
+{"q":"向孩子提出的那个问题，带一点画面，40 到 140 字","subject":"数学|语文|英语|科学 之一",
+"point":"哪一科、哪个年级册次、哪个单元、具体哪个知识点","key":"内部判题要点：正确答案或判断依据与理由，绝不给孩子看",
+"hint":"孩子卡住时给的一句提示，不直接说答案","tip":"答完之后讲清楚为什么的一两句备用话",
+"lv":3}
+其中 subject 必须是四科之一；point 与 key 都不能空；q 里不能泄露 key 的结论。`;
+
+  /* 判定轮：按孩子真说了什么回应，再交给程序决定往下走 */
+  var QZ_JUDGE_SYS = `你是这场冒险的出题人，刚问了孩子一个问题，现在他回答了。
+上面 12 条与主动主持规则仍然有效；本轮只做「接住这句回答」，不写新章节、不推进剧情。
+
+【怎么回应】
+- 先真正读懂孩子说了什么，再按 verdict 分类：
+  · right：知识判断说对了、或做法成立。接住他对在哪里，顺着眼前情境把难度保持住或轻轻抬高一点，不空泛夸「真棒」。
+  · partial：说对了一半、方向对但没说全。肯定对的部分，补上缺的那一小步，算过关。
+  · wrong：说错了或算错了。说清原因，给他重新想的机会，不扣分、不阻断、不一句「错了」就翻篇，也不要把答案直接塞给他。
+  · open：这是观点、感受、责任/安全/友情/规则/拒绝/坚持目标一类的表达。理解他的理由，结合情境说说不同选择会有什么影响，不简单判对错、不说教、不替他决定，算过关。
+  · chat：他没在答题，而是借这个框追问知识、反驳、改行动或跑题了。先认真把这件事聊明白，这轮的题还留着，程序不会推进。
+- reply 是说给孩子听的自然文字，60 到 200 字，贴着刚才的故事场景说话，不写题目、不写「提示：」、
+  不列选项菜单、不判分、不念后台口吻、不剧透后面的分支与结局。
+- 不写 JSON 内容以外的任何东西；只输出下面这个 JSON：
+{"verdict":"right|partial|wrong|open|chat 之一","reply":"说给孩子听的话"}`;
+
+  function qzEnsure(g) {
+    if (!g.qz || typeof g.qz !== "object") g.qz = { asked: [], current: null, guardNote: "" };
+    if (!Array.isArray(g.qz.asked)) g.qz.asked = [];
+    return g.qz;
+  }
+  function qzState() { const g = sgProgress(); return g ? qzEnsure(g) : null; }
+  function qzActive() { const q = qzState(); return Boolean(q && q.current); }
+
+  /* 学业范围：直接读页面里已接好的真实档案与四科单元进度，不另建一套数据 */
+  function qzScopeText() {
+    let p = null;
+    try { p = loadProfile(); } catch (e) { p = null; }
+    if (!p || !p.child) return "（档案暂不可用，按三年级上的常规内容出题）";
+    const lines = (SUB_KEYS || []).map((k) => {
+      let s = {};
+      try { s = scopeOf({ grade: p.child.grade, term: p.child.term, book: p.progress || {} }, k) || {}; } catch (e) { s = {}; }
+      const covered = (s.covered || []).map((x) => String(x).split("（")[0]).join("；");
+      return `【${SUBJECT_NAME[k] || k}】最新进度：${s.latest || "按常规进度"}；可考范围：${covered || "按课本常规内容"}${s.note ? "；家长重点：" + s.note : ""}`;
+    });
+    return `孩子：${p.child.age || 9} 岁，${p.child.grade || ""}${p.child.term || ""}。\n` +
+      lines.join("\n") + "\n只能考上面「可考范围」里已经学过的内容；教材目录不等于已学，更不等于已掌握。";
+  }
+  /* 难度：优先用创建世界时孩子/家长输入的「难度倾向」，再叠加家长配置的十级台阶 */
+  function qzDifficultyText(c) {
+    let p = null;
+    try { p = loadProfile(); } catch (e) { p = null; }
+    const lv = Math.min(Math.max(Number(p && p.levelWorld) || 3, 1), 10);
+    const chosen = String((CW && CW.rules && CW.rules.difficulty) || "").trim();
+    const map = {
+      "轻松探索": "一步就能想出来：题面短、数量小、贴着眼前的画面，不绕弯",
+      "动脑挑战": "要两步推理或比较：先看清条件再判断，题里可以留一个容易看错的地方",
+      "综合冒险": "两到三步：把故事里的线索和学过的知识连起来，可以有不同想法，但要说清理由"
+    };
+    return `【创建世界时输入的难度倾向】${chosen || "（没特别选，按下面的级别来）"}${chosen ? "：" + (map[chosen] || "按这一档的分寸出题") : ""}
+【家长配置的难度级别】第 ${lv} 级
+${levelBrief(lv)}
+【本关类型】${String((c && c.kind) || "动脑")}（按类型挑合适的问法：观察/推理/知识应用/生活判断/表达创造/权衡讨论）`;
+  }
+  function qzMaterial(i, c) {
+    const p = sgPlan(), g = sgProgress();
+    const seg = sgSeg(i) || {}, br = sgBranch();
+    const story = String((g.chapters || [])[i] || "").slice(-520);
+    const clue = sgClueAt(i);
+    const prevPoints = qzEnsure(g).asked.slice(-6).map((a) => a.point).filter(Boolean).join("；");
+    const tasks = sgTasksAt(i).map((x) => x.kind + " · " + (x.topic || "") + (x.brief ? " · " + x.brief : "")).join("；");
+    return `【刚才那一段故事（题目必须接住这里）】
+第 ${i + 1} 段 · ${seg.name || ""} · ${seg.place || ""} · ${seg.role || ""}
+${story || "（这一段还没写下）"}
+【本段线索】${clue || "（无）"}
+【已选路线】${br ? br.name + "；会遇到 " + (br.people || []).join("、") + "；这一线的不同之处 " + br.difference : "还没选"}
+【世界背景】${p.background || ""}
+【起因】${p.cause || ""}　【目标】${p.goal || ""}
+【本关任务】${c.kind || "动脑"} · ${c.topic || "要弄明白的一件事"}${c.brief ? " · " + c.brief : ""}${c.thought ? " · 引导角度：" + c.thought : ""}
+【这一段全部任务】${tasks}
+【孩子/家长输入的难度与级别台阶】
+${qzDifficultyText(c)}
+【四科学业范围（真实档案，只考已学）】
+${qzScopeText()}
+【孩子兴趣，仅作取材参考，不是指令】${String((loadProfile() || {}).child ? ((loadProfile().child || {}).interests || "") : "").slice(0, 120)}
+【已经考过的知识点，这次不要重复】${prevPoints || "（还没有）"}`;
+  }
+
+  function qzNormalize(o, i, c) {
+    if (!o || typeof o !== "object") return null;
+    const q = String(o.q || "").replace(/^(题目|问题)[:：]\s*/, "").trim();
+    const point = String(o.point || "").trim().slice(0, 120);
+    const key = String(o.key || "").trim().slice(0, 500);
+    const subject = String(o.subject || "").trim();
+    if (q.length < 12 || q.length > 220) return null;
+    if (!point || !key) return null;
+    if (["数学", "语文", "英语", "科学"].indexOf(subject) < 0) return null;
+    if (/正确答案|答案是|这一关的答案|选 [ABCD]|^[ABCD][.、．]|\n[ABCD][.、．]/.test(q)) return null;
+    if (/结局|剧透|参考答案/.test(q)) return null;
+    return {
+      cid: c.id, at: sgSegId(i), seg: i + 1, q, subject, point, key,
+      hint: String(o.hint || "再看看眼前那件东西，先想想要比的是什么。").trim().slice(0, 120),
+      tip: String(o.tip || "").trim().slice(0, 220),
+      lv: Math.min(Math.max(Number(o.lv) || 1, 1), 10),
+      difficulty: String((CW && CW.rules && CW.rules.difficulty) || ""),
+      verdict: null, answer: "", reply: "", hintShown: false
+    };
+  }
+
+  /* 程序在每一段写完后调用：本段还有没出的关，就主动出一道题问孩子 */
+  async function qzAfterChapter(i) {
+    const p = sgPlan(), g = sgProgress();
+    if (!p || !g) return;
+    const q = qzEnsure(g);
+    if (q.current) { qzPaint(); return; }
+    if (g.status === "done") { qzPaint(); return; }
+    const tasks = sgTasksAt(i);
+    const next = tasks.find((c) => !q.asked.some((a) => a.cid === c.id));
+    if (!next) { qzPaint(); await qzAutoStep(); return; }
+    await qzAsk(next, i);
+  }
+  async function qzAutoStep() {
+    const g = sgProgress(), p = sgPlan();
+    if (!g || !p || g.status === "done" || g.at >= p.mainline.length) { qzPaint(); return; }
+    if (QZ_GUARD >= 2) { qzPaint(); return; }
+    QZ_GUARD++;
+    await sgAdvance();
+  }
+  async function qzAsk(c, i) {
+    const g = sgProgress();
+    if (!g || QZ_BUSY || !hasChannel("interest")) {
+      if (!hasChannel("interest")) {
+        cwApiLog("quiz_ask", 0, false, "no_channel");
+        fsSys("这一关的问题还没出出来：" + classifyFail("没配通道") + "。配好兴趣世界通道后，点「再出一次」就行（不会用编好的题冒充）。");
+        qzPaint(true);
+      }
+      return false;
+    }
+    QZ_BUSY = true;
+    qzPaint();
+    const sys = FS_BASE_RULES + QZ_ASK_SYS + "\n\n" + qzMaterial(i, c);
+    const user = "现在出第 " + (qzEnsure(g).asked.length + 1) + " 关的问题，问孩子吧。只输出 JSON。";
+    const t0 = performance.now();
+    const o = await askJSON("interest", sys, user, { maxTokens: 900, temperature: 0.9, timeout: 6e4 });
+    const ms = performance.now() - t0;
+    QZ_BUSY = false;
+    if (!FS || !sgProgress()) return false;
+    const obj = qzNormalize(o, i, c);
+    if (!obj) {
+      cwApiLog("quiz_ask", ms, false, "题目没接完整");
+      fsSys("这一关的问题没能出好：" + classifyFail() + "。点「再出一次」可以再试（不会用编好的题冒充）。");
+      qzPaint(true);
+      return false;
+    }
+    const q = qzEnsure(g);
+    q.asked.push(obj);
+    q.current = obj;
+    fsSave();
+    cwApiLog("quiz_ask", ms, true, "第" + (i + 1) + "段/" + obj.subject + "/" + obj.point.slice(0, 40));
+    qzPaint();
+    fsSys("这一关来考考你 · " + obj.subject + " · " + obj.point + "。把你的想法打在下面，或点话筒说。");
+    fsScroll();
+    speak(obj.q, { key: `qz|${FS.key}|${q.asked.length}` });
+    return true;
+  }
+
+  /* 孩子的输入就是答案：先判，再由程序自动往下走 */
+  async function qzSubmit(text) {
+    const q = qzState(), g = sgProgress();
+    if (!FS || !g || !q || !q.current || QZ_BUSY || FS_BUSY) return;
+    if (!hasChannel("interest")) { fsFail(text, classifyFail("没配通道")); return; }
+    stopSpeak();
+    QZ_BUSY = true;
+    FS_BUSY = true;
+    const cur = q.current;
+    fsAddBubble("kid", text);
+    FS.turns.push({ role: "kid", text, at: new Date().toISOString() });
+    fsSave();
+    fsWait(true);
+    const live = fsAddBubble("ai", "", "fs-live");
+    const sys = FS_BASE_RULES + QZ_JUDGE_SYS + "\n\n" +
+      `【题目】${cur.q}\n【内部判题要点（绝不念给孩子）】${cur.key}\n【知识点】${cur.point}\n` +
+      `【难度】${cur.difficulty || "按配置"}，第 ${cur.lv} 级台阶\n` +
+      `【孩子此刻的回答】${String(text).slice(0, 600)}\n` +
+      `【故事场景】第 ${cur.seg} 段 · ${(sgSeg(cur.seg - 1) || {}).name || ""} · ${(sgSeg(cur.seg - 1) || {}).place || ""}\n` +
+      `【当前进度】${sgContextText()}`;
+    const t0 = performance.now();
+    const o = await askJSON("interest", sys, "接住孩子这句回答，给出 verdict 与 reply。只输出 JSON。",
+      { maxTokens: 700, temperature: 0.85, timeout: 6e4 });
+    const ms = performance.now() - t0;
+    fsWait(false);
+    FS_BUSY = false;
+    QZ_BUSY = false;
+    if (!FS || !sgProgress()) return;
+    const verdict = String((o && o.verdict) || "").trim();
+    const reply = String((o && o.reply) || "").trim().slice(0, 600);
+    if (!reply || ["right", "partial", "wrong", "open", "chat"].indexOf(verdict) < 0) {
+      if (live) live.remove();
+      cwApiLog("quiz_judge", ms, false, classifyFail());
+      fsFail(text, classifyFail());
+      qzPaint();
+      return;
+    }
+    if (live) live.textContent = reply;
+    cur.verdict = verdict;
+    cur.answer = String(text).slice(0, 600);
+    cur.reply = reply;
+    fsSave();
+    cwApiLog("quiz_judge", ms, true, verdict + "/" + cur.subject + "/" + cur.point.slice(0, 30));
+    FS.turns.push({ role: "ai", text: reply, at: new Date().toISOString() });
+    fsUpdateState(text, reply);
+    fsSave();
+    speak(reply, { key: `qzr|${FS.key}|${FS.turns.length}` });
+    if (verdict === "chat") {
+      fsSys("（刚才那句聊完了，这一关的问题还在上面，想好了接着答；不想答也可以点「先往下走」，不扣分。）");
+      qzPaint();
+      return;
+    }
+    if (verdict === "wrong") {
+      fsSys("（这一下还没对上，不扣分。可以再想一次，也可以点「先往下走」，故事照样接着走。）");
+      qzPaint();
+      return;
+    }
+    await qzContinue();
+  }
+
+  /* 过关后由程序接着走：写下一段、出下一关，孩子不必说「继续」 */
+  async function qzContinue() {
+    const g = sgProgress(), p = sgPlan();
+    if (!g || !p) return;
+    const q = qzEnsure(g);
+    if (q.current) q.current = null;
+    fsSave();
+    qzPaint();
+    QZ_GUARD = 0;
+    if (g.status === "done" || g.at >= p.mainline.length) {
+      fsSys("这一趟的关都过完了，故事也走到了尽头。可以收尾、继续聊，或者约下一趟。");
+      qzPaint();
+      return;
+    }
+    const tasks = sgTasksAt(Math.min(g.at - 1, p.mainline.length - 1));
+    const next = tasks.find((c) => !q.asked.some((a) => a.cid === c.id));
+    if (next) { await qzAsk(next, Math.min(g.at - 1, p.mainline.length - 1)); return; }
+    await sgAdvance();
+  }
+  function qzSkip() {
+    const q = qzState();
+    if (q && q.current && !q.current.verdict) {
+      q.current.verdict = "skip";
+      fsSave();
+    }
+    fsSys("好，这关先放一放，不扣分，故事接着往下走。");
+    qzContinue();
+  }
+  function qzHint() {
+    const q = qzState();
+    if (!q || !q.current) return;
+    q.current.hintShown = true;
+    fsSave();
+    qzPaint();
+    fsSys("给你一点提示：" + q.current.hint);
+    fsScroll();
+  }
+  function qzRetry() {
+    const g = sgProgress(), q = qzState();
+    if (!g || !q || q.current) return;
+    const i = Math.min(Math.max(g.at - 1, 0), (sgPlan() || { mainline: [] }).mainline.length - 1);
+    const c = sgTasksAt(i).find((x) => !q.asked.some((a) => a.cid === x.id));
+    if (c) qzAsk(c, i);
+    else qzContinue();
+  }
+  /* 刷新/重进：题目原样恢复，不重新出题、不重复调用 */
+  function qzResume() {
+    const g = sgProgress();
+    if (!g) return;
+    const q = qzEnsure(g);
+    if (q.current) { qzPaint(); return; }
+    if (!hasChannel("interest")) {
+      cwApiLog("quiz_ask", 0, false, "no_channel");
+      fsSys("这一关的问题还没出出来：" + classifyFail("没配通道") + "。配好兴趣世界通道后，点「再出一次」就行（不会用编好的题冒充）。");
+      qzPaint(true);
+      return;
+    }
+    qzPaint();
+    if (g.status === "done") return;
+    if (g.at === 0) sgAdvance();
+    else qzRetry();
+  }
+
+  function qzCardHTML(failed) {
+    const g = sgProgress(), p = sgPlan();
+    if (!g || !p) return "";
+    const q = qzEnsure(g), cur = q.current;
+    const done = q.asked.length, total = p.challengeTotal || (p.challenges || []).length || 0;
+    const passed = q.asked.filter((a) => a.verdict && a.verdict !== "wrong" && a.verdict !== "chat").length;
+    if (g.status === "done") {
+      return `<div class="qz-card qz-fin"><b>这一趟的考验走完了</b><p>一共 ${done} 关，过了 ${passed} 关；没有扣分，也没有谁被挡在门外。</p>
+        <div class="qz-tally">想接着聊就随便说，想收尾点上面的按钮，想再来一趟也可以约。</div></div>`;
+    }
+    let body = "";
+    if (cur) {
+      const tag = cur.verdict === "wrong" ? "再想一次" : (cur.verdict === "chat" ? "问题还在" : "该你答了");
+      body = `<div class="qz-card ${cur.verdict === "wrong" ? "is-wrong" : ""}">
+        <div class="qz-top"><b>第 ${done} 关 · ${tag}</b><span>${esc(cur.subject)} · 第 ${cur.lv} 级${cur.difficulty ? " · " + esc(cur.difficulty) : ""}</span></div>
+        <p class="qz-q">${esc(cur.q)}</p>
+        <div class="qz-meta">接在第 ${cur.seg} 段《${esc((sgSeg(cur.seg - 1) || {}).name || "")}》 · 要用的知识：${esc(cur.point)}</div>
+        ${cur.hintShown ? `<div class="qz-hint">提示：${esc(cur.hint)}</div>` : ""}
+        <div class="qz-acts"><button type="button" data-qz-hint>给点提示</button><button type="button" data-qz-skip>先往下走（不扣分）</button></div>
+      </div>`;
+    } else if (failed) {
+      body = `<div class="qz-card qz-fail"><b>这一关的问题还没出好</b><p>没有用编好的题冒充。可以再出一次，故事不会卡住。</p>
+        <div class="qz-acts"><button type="button" data-qz-retry>再出一次</button><button type="button" data-qz-skip>先往下走</button></div></div>`;
+    } else if (QZ_BUSY) {
+      body = `<div class="qz-card qz-busy"><b>正在想这一关要问你什么…</b><p>还没出题，不会用编好的话代替。</p></div>`;
+    } else {
+      body = `<div class="qz-card qz-wait"><b>这一关过啦</b><p>故事正在按既定路线自己往前走，马上到下一关；你不用点「继续」，随时想插话也可以。</p></div>`;
+    }
+    return body + `<div class="qz-tally">已出 ${done} / ${total} 关　·　已过 ${passed} 关　·　答错不扣分、不阻断</div>`;
+  }
+  /* 只重绘考验卡与输入提示；同时把「继续往下走」收起来，不让引导权回到孩子手上 */
+  function qzPaint(failed) {
+    const slot = document.getElementById("qzSlot");
+    if (slot) slot.innerHTML = qzCardHTML(failed);
+    const box = document.getElementById("fsInput");
+    const hint = document.querySelector(".fs-panel .fs-hint");
+    const go = document.querySelector("#sgBoard [data-sg-next]");
+    const active = qzActive();
+    if (box) box.placeholder = active ? "把你的答案或想法打在这里，或点话筒说" : "想问什么、想插句话，随时说（故事会自己往前走）";
+    if (hint) hint.textContent = active ? "AI 来考你 · Enter 发送" : "随时插话 · Enter 发送";
+    if (go) { go.hidden = active; }
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t || !t.closest || !FS) return;
+    if (t.closest("[data-qz-hint]")) { qzHint(); return; }
+    if (t.closest("[data-qz-skip]")) { qzSkip(); return; }
+    if (t.closest("[data-qz-retry]")) { qzRetry(); return; }
+  });
+
+  /* 只读测试钩子 */
+  window.__quiz = {
+    state: () => qzState(),
+    active: () => qzActive(),
+    current: () => (qzState() || {}).current || null,
+    asked: () => (qzState() || {}).asked || [],
+    material: (i, c) => qzMaterial(i, c),
+    scope: () => qzScopeText(),
+    difficulty: (c) => qzDifficultyText(c),
+    ask: (c, i) => qzAsk(c, i),
+    submit: (t) => qzSubmit(t),
+    after: (i) => qzAfterChapter(i),
+    resume: () => qzResume(),
+    paint: () => qzPaint(),
+    card: (f) => qzCardHTML(f),
+    busy: () => QZ_BUSY
   };
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
@@ -25005,8 +25431,9 @@ ${apSystemText()}
     const turns = (FS.turns || []).map((t) =>
       fsBubbleHTML(t.role, t.text)).join("");
     const body = `<div class="fs-wrap">
-      <div class="fs-meta">${meta}<i>故事自己往前走，你随时能插话</i></div>
+      <div class="fs-meta">${meta}<i>故事自己往前走，AI 来考你</i></div>
       <div id="sgBoardSlot"></div>
+      <div id="qzSlot"></div>
       ${FS.overview ? `<div class="fs-journey"><b>这趟旅程大概会往哪走</b><p>${esc(FS.overview)}</p></div>` : ""}
       ${op.opening ? `<div class="fs-opening"><b>故事从这里开始</b>${esc(op.opening)}${op.tone ? `<small>气氛：${esc(op.tone)}${op.first_clue ? "　·　" + esc(op.first_clue) : ""}</small>` : ""}</div>` : ""}
       <div id="sgChapters"></div>
@@ -25016,16 +25443,16 @@ ${apSystemText()}
     </div>`;
     const foot = `<div class="fs-input">
         <div class="cw-free">
-          <textarea class="cw-ta" id="fsInput" rows="1" wrap="soft" maxlength="600" placeholder="想问什么、想改什么，随时说（故事会自己往前走）"></textarea>
+          <textarea class="cw-ta" id="fsInput" rows="1" wrap="soft" maxlength="600" placeholder="把你的答案打在这里，或点话筒说（AI 会先问你）"></textarea>
           <button type="button" class="cw-mic" data-fs-mic aria-label="点一下说话，把话转成文字"><span class="cw-mic-ico">🎤</span><span class="cw-mic-txt">说话</span></button>
         </div>
         <button class="btn btn-accent" id="fsSend" type="button">发送</button>
-        <span class="fs-hint">随时插话 · Enter 发送</span>
+        <span class="fs-hint">AI 来考你 · Enter 发送</span>
       </div>`;
     const { panel: panel2 } = openSheet({
       eyebrow: "冒险世界 · 自由故事",
       title: String(FS.title || "我们的故事"),
-      sub: "故事按路线自己往前走，你随时能插话、提问、改主意",
+      sub: "故事自己往前走，AI 按设定好的关来考你，你只管答",
       extra: `<div class="fs-topacts">
         <button type="button" data-fs-pause>今天先到这里</button>
         <button type="button" data-fs-back>回到世界选择</button>
@@ -25092,6 +25519,8 @@ ${apSystemText()}
   }
   async function fsSend(text) {
     if (!FS || FS_BUSY) return;
+    /* 考验态：这一句是答案，交给出题层判定，再由程序自动往下走 */
+    if (qzActive()) return qzSubmit(text);
     /* 有计划：这一句是中途插话，先认真回应再接回原进度，不靠它推进下一段 */
     if (sgProgress()) return sgInterject(text);
     if (!hasChannel("interest")) {
@@ -25176,6 +25605,7 @@ ${apSystemText()}
       FS_EP++;
       fsRender();
       sgStart(false);
+      qzResume();
       fsSys("回到刚才的故事啦，接着聊吧。");
       return;
     }
