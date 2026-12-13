@@ -8763,6 +8763,23 @@ select.input {
     .fs-hint { display: none; }
     .fs-input { gap: 6px; }
   }
+
+  /* ===== 故事引擎第一批：完整冒险规划（只显示不剧透的骨架卡） ===== */
+  .ap-card { margin: 14px 0 6px; padding: 14px 16px; border-radius: 16px;
+    background: linear-gradient(135deg, rgba(255,255,255,.92), rgba(255,240,248,.86));
+    border: 1px solid rgba(214,150,190,.32); box-shadow: 0 4px 18px rgba(120,70,110,.07); }
+  .ap-card b { display: block; font-size: 15px; color: #60324f; letter-spacing: .5px; }
+  .ap-card > span { display: block; margin-top: 4px; font-size: 12px; color: #94798b; line-height: 1.6; }
+  .ap-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .ap-facts i { font-style: normal; font-size: 12px; color: #6b4560; background: rgba(255,255,255,.8);
+    border: 1px solid rgba(214,150,190,.3); border-radius: 999px; padding: 5px 11px; line-height: 1.4; }
+  .ap-line { margin-top: 10px; font-size: 12.5px; color: #7b5c70; line-height: 1.7; }
+  .ap-line em { font-style: normal; color: #b05a86; }
+  .ap-retry { margin-top: 12px; }
+  .ap-retry button { border: 1px solid rgba(214,150,190,.5); background: #fff; color: #8a3f6b;
+    border-radius: 999px; padding: 8px 16px; font-size: 13px; cursor: pointer; }
+  .ap-retry button:hover { background: #fff3f9; }
+  .ap-empty { margin-top: 8px; font-size: 12.5px; color: #94798b; line-height: 1.7; }
 </style>
 </head>
 <body>
@@ -24016,7 +24033,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     const op = CW.opening;
     return {
       title: "生成我的世界", sub: "确认后就交给 AI 编开头",
-      body: `<div class="cw-wrap">${cwHead(5)}<div class="cw-plan">${rows}</div>
+      body: `<div class="cw-wrap">${cwHead(5)}<div class="cw-plan">${rows}</div>${apCard()}
         <div class="cw-note"><label>出发前想说的一句话（会一起带进去）</label>
           <div class="cw-free">${cwTa('data-cw="note5"', CW.note5, "比如：我希望一开始就有只猫", 120)}${cwMicBtn()}</div></div>
         ${CW.lastError ? `<p class="cw-msg">${esc(CW.lastError)}</p>` : ""}
@@ -24199,7 +24216,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       cwCollect();
       CW.plan = cwMakePlan();
       cwGo(5);
-      cwGenerate();
+      apBuild();
       return;
     }
     if (hit("[data-cw-inspire]")) { cwInspire(); return; }
@@ -24227,7 +24244,8 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     worldKey: () => CW ? cwWorldKey() : "",
     fresh: () => cwFresh(),
     past: () => cwStore().worlds || [],
-    setIdx: () => CW ? (CW.setIdx || 0) : 0
+    setIdx: () => CW ? (CW.setIdx || 0) : 0,
+    adventure: () => apPlanFor(apCurrentKey())
   };
 
   /* ================= 第二批：自由故事与自然对话 =================
@@ -24339,6 +24357,7 @@ ${fsPrefText() || "（孩子没特别挑，按眼前这一句自然走）"}
 - 孩子自己定的冒险目标可以记着，但不强迫完成；他不想回答、想换话题、想停下，就按上面 12 条做。
 - 达到孩子设定的规模时，可以自然给一个阶段性收尾；孩子还想探索就继续，不强行延长也不强行结束。
 
+${apSystemText()}
 【输出】
 只输出这一轮要说的自然文字，纯文本，不要 JSON、不要 markdown、不要小标题、不要写「系统/记录/接口」这类后台口吻。日常接话仍以一两句话为宜；需要把一段画面、一个事件或角色互动讲清楚时，可以自然写得稍长，篇幅由情境决定，不机械限制字数。`;
   }
@@ -24545,6 +24564,7 @@ ${fsPrefText() || "（孩子没特别挑，按眼前这一句自然走）"}
       key,
       title: String(plan.theme || "我们的故事").slice(0, 40),
       setting: cwPlanText(plan),
+      adventure: apPlanFor(key),
       opening: CW.opening ? {
         scene: CW.opening.scene || "",
         opening: CW.opening.opening || "",
@@ -24721,6 +24741,302 @@ ${fsPrefText() || "（孩子没特别挑，按眼前这一句自然走）"}
     render: () => fsRender(),
     system: () => fsSystem(),
     enter: () => freeStoryEnter()
+  };
+
+  /* ================= 故事引擎第一批：完整冒险规划（AdventurePlan） =================
+     目标：孩子搭完世界后，一次请求生成整场冒险的稳定骨架，程序校验并保存权威状态。
+     数据分层：AdventurePlan（本批，qq.v2.ap）/ StoryState（qq.v2.fs.state 已有）
+               / ConversationContext（qq.v2.fs.turns 已有）。
+     规则：规划只在创建冒险时生成一次；刷新、重进、进入故事都不重新生成；
+           不向孩子一次展示分支、挑战内容、结局；路线数量与挑战数量彼此独立；
+           不额外调用 AI 做审核/修复/判定，程序本地确定性校验。
+     不做：道具发放/消耗/兑换/商店/红宝石经济，只在 reserved 里留事件接口。
+     不动：基础探索、题库、提示词、判题、旧五关代码、家长后台 API 配置、正式版。 */
+  var AP_STORE = "qq.v2.ap";
+  var AP_KINDS = ["观察", "推理", "知识应用", "生活判断", "表达创造", "权衡讨论"];
+  var AP_BUSY = false;
+
+  function apRead() {
+    const s = readJSON(AP_STORE);
+    return s && typeof s === "object" ? s : { v: 1, byKey: {} };
+  }
+  function apWrite(s) { writeJSON(AP_STORE, s); }
+  function apPlanFor(key) {
+    if (!key) return null;
+    const m = apRead().byKey || {};
+    return m[key] || null;
+  }
+  function apSavePlan(key, plan) {
+    const s = apRead();
+    s.byKey = s.byKey || {};
+    s.byKey[key] = plan;
+    const ks = Object.keys(s.byKey);
+    if (ks.length > 12) ks.slice(0, ks.length - 12).forEach((k) => delete s.byKey[k]);
+    apWrite(s);
+  }
+  function apCurrentKey() {
+    if (CW && CW.worldKey) return CW.worldKey;
+    const s = cwStore();
+    return s.worldKey || "";
+  }
+  /* 创建时孩子选的挑战总数：3 次 / 5 次 / 更多 / 自己写的数字；「更多」按 8 次理解 */
+  function apChallengeTotal() {
+    const raw = String((CW && CW.rules && CW.rules.challenges) || "");
+    const m = raw.match(/(\d+)/);
+    if (m) return Math.min(12, Math.max(1, Number(m[1])));
+    if (/更多/.test(raw)) return 8;
+    return 5;
+  }
+  function apSignature(text) {
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function apS(x, n) {
+    return String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n || 200);
+  }
+  function apA(x) { return Array.isArray(x) ? x : []; }
+
+  /* 程序校验：AI 负责创作，程序负责把计划修成可保存的权威状态（不额外调 AI） */
+  function apNormalize(o, key, sig) {
+    if (!o || typeof o !== "object") return null;
+    const total = apChallengeTotal();
+    const mainline = apA(o.mainline).slice(0, 8).map((m, i) => ({
+      id: "m" + (i + 1),
+      name: apS(m && m.name, 40) || "第 " + (i + 1) + " 段",
+      place: apS(m && m.place, 40),
+      role: apS(m && m.role, 20),
+      summary: apS(m && m.summary, 160)
+    }));
+    if (mainline.length < 3) return null;
+    const nodes = mainline.map((m) => m.id);
+    const validNode = (x) => nodes.indexOf(x) >= 0 ? x : nodes[0];
+    const branches = apA(o.branches).slice(0, 6).map((b, i) => ({
+      id: "b" + (i + 1),
+      at: validNode(b && b.at),
+      name: apS(b && b.name, 40) || "路线 " + (i + 1),
+      choice: apS(b && b.choice, 90),
+      difference: apS(b && b.difference, 160),
+      people: apA(b && b.people).map((x) => apS(x, 30)).filter(Boolean).slice(0, 5),
+      clues: apA(b && b.clues).map((x) => apS(x, 40)).filter(Boolean).slice(0, 5),
+      challengeIds: apA(b && b.challengeIds).map((x) => apS(x, 12)).filter(Boolean).slice(0, 8),
+      resolve: apS(b && b.resolve, 120),
+      rejoin: b && b.rejoin ? validNode(b.rejoin) : null
+    }));
+    if (branches.length < 2) return null;
+    /* 分支之间必须有真实差异：人物/线索/解决条件/差异描述至少要有区分 */
+    const marks = branches.map((b) => [b.difference, b.people.join("、"), b.clues.join("、"), b.resolve].join("|"));
+    const distinct = new Set(marks).size;
+    if (distinct < 2) return null;
+
+    let challenges = apA(o.challenges).slice(0, 12).map((c, i) => ({
+      id: "c" + (i + 1),
+      at: validNode(c && c.at),
+      kind: apS(c && c.kind, 20) || AP_KINDS[i % AP_KINDS.length],
+      topic: apS(c && c.topic, 80),
+      brief: apS(c && c.brief, 160),
+      branch: apS(c && c.branch, 12) || "any",
+      thought: apS(c && c.thought, 120)
+    }));
+    const supplied = challenges.length;
+    /* 挑战总数严格等于孩子设置的次数；多退少补，补齐项只留类型与位置，不编剧情 */
+    if (challenges.length > total) challenges = challenges.slice(0, total);
+    while (challenges.length < total) {
+      const i = challenges.length;
+      challenges.push({
+        id: "c" + (i + 1),
+        at: nodes[Math.min(nodes.length - 1, Math.floor(i * nodes.length / total))],
+        kind: AP_KINDS[i % AP_KINDS.length],
+        topic: "", brief: "", branch: "any", thought: ""
+      });
+    }
+    challenges.forEach((c, i) => { c.id = "c" + (i + 1); });
+    /* 挑战要分布在整场冒险，不许全挤在同一段（程序确定性重排，不额外调 AI） */
+    let challengeNodes = [...new Set(challenges.map((c) => c.at))];
+    let redistributed = false;
+    if (challengeNodes.length < 2) {
+      challenges.forEach((c, i) => {
+        c.at = nodes[Math.min(nodes.length - 1, Math.floor(i * nodes.length / total))];
+      });
+      challengeNodes = [...new Set(challenges.map((c) => c.at))];
+      redistributed = true;
+    }
+
+    let endings = apA(o.endings).slice(0, 4).map((e, i) => ({
+      id: "e" + (i + 1),
+      name: apS(e && e.name, 50) || "结局方向 " + (i + 1),
+      condition: apS(e && e.condition, 140),
+      reflection: apS(e && e.reflection, 140)
+    }));
+    while (endings.length < 2) {
+      endings.push({ id: "e" + (endings.length + 1), name: "（由一路上的选择决定）", condition: "", reflection: "" });
+    }
+    endings.forEach((e, i) => { e.id = "e" + (i + 1); });
+
+    const thoughtPrompts = apA(o.thoughtPrompts).slice(0, 8).map((t, i) => ({
+      id: "t" + (i + 1),
+      at: validNode(t && t.at),
+      question: apS(t && t.question, 140),
+      angle: apS(t && t.angle, 160)
+    })).filter((t) => t.question);
+
+    return {
+      v: 1, key: key, signature: sig, at: new Date().toISOString(),
+      background: apS(o.background, 300),
+      cause: apS(o.cause, 200),
+      goal: apS(o.goal, 160) || apS(CW && CW.rules && CW.rules.goal, 160),
+      mainline: mainline,
+      branches: branches,
+      challenges: challenges,
+      endings: endings,
+      thoughtPrompts: thoughtPrompts,
+      routeCount: branches.length,
+      challengeTotal: total,
+      challengeNodes: challengeNodes,
+      distinctBranches: distinct,
+      meta: { suppliedChallenges: supplied, suppliedMainline: mainline.length,
+        suppliedBranches: branches.length, suppliedEndings: apA(o.endings).length,
+        repaired: supplied !== total, redistributed: redistributed },
+      /* 第四批道具/奖励经济预留事件接口：本批不产生任何经济规则 */
+      reserved: { rewardEvents: [], itemEvents: [] }
+    };
+  }
+
+  /* 只输出 JSON。主线与主要分支提前规划；具体场景、对话、人物反应与细节留给现场展开 */
+  var AP_SYS = "你在给一个 9 岁孩子当冒险世界的「故事导演」。孩子已经自己搭好了这个世界，下面给你的设定是创作素材，只能接住，不能改、不能删、不能替他决定。\n" +
+    "请一次规划出整场冒险的稳定骨架，并同时写出故事开场。\n" +
+    "规划的是骨架，不是剧本：主线节点、主要分支、挑战节点、结局方向要提前想好；具体场景描写、对话、人物反应和细节由后面每轮现场生成，这里不要写满剧透。\n" +
+    "【必须遵守】\n" +
+    "1. 主线节点 4–6 段，标出每段的名字、地点、在整场故事里的作用、一句话概要；要能支撑一段有起因、有推进、有转折、有收尾的冒险。\n" +
+    "2. 主要分支 2–4 条，写清孩子会在哪个主线节点面临什么选择；不同路线必须真的不一样：出现的人物、拿到的线索、遇到的挑战、解决条件和结局方向都要有可验证的差异；写明支线可在哪个节点回到主线。\n" +
+    "3. 路线数量与主要挑战数量彼此独立，不要相等、不要互相绑定；一次选择可以对应一次挑战，也可以只是改变方向，不是每关都要挑战。\n" +
+    "4. 主要挑战总数必须严格等于后面给出的次数，分布到不同主线节点，不要每段一道、不要挤在一起。挑战类型在观察、推理、知识应用、生活判断、表达创造、权衡讨论里自然混合，不局限于选择题；不写题目、不写选项、不写正确答案。\n" +
+    "5. 结局方向 2–3 个，条件要能体现此前路线和重要选择的差别。\n" +
+    "6. 另给 3–5 个「适合邀请孩子说出理由和权衡」的节点：什么情境、可以问什么、可以提示哪些孩子可能忽略的角度。只作为导演备忘，不要写成说教或考卷。\n" +
+    "7. 故事开场：有画面、有正在发生的一件事、有角色互动，让孩子一读就像走进了这个世界；篇幅由情境决定，不机械限制字数，不出现题目和选项。\n" +
+    "8. 全程简体中文，9 岁能听懂；不打分、不排名、不提星星奖杯；不写「系统/记录/接口/关卡数据」这类后台口吻。\n" +
+    "只输出 JSON，不要 markdown、不要解释。字段：\n" +
+    "{\"background\":\"世界背景\",\"cause\":\"起因：为什么现在要出发\",\"goal\":\"冒险目标\",\n" +
+    "\"mainline\":[{\"name\":\"段落名\",\"place\":\"地点\",\"role\":\"开场/推进/转折/收尾\",\"summary\":\"一句话概要\"}],\n" +
+    "\"branches\":[{\"at\":\"m2\",\"name\":\"路线名\",\"choice\":\"孩子面临的选择\",\"difference\":\"与别的路线真正不同的地方\",\"people\":[\"人物\"],\"clues\":[\"线索\"],\"challengeIds\":[],\"resolve\":\"这条线的解决条件\",\"rejoin\":\"m4 或 null\"}],\n" +
+    "\"challenges\":[{\"at\":\"m1\",\"kind\":\"观察/推理/知识应用/生活判断/表达创造/权衡讨论\",\"topic\":\"大致关于什么\",\"brief\":\"导演备忘，不给孩子看\",\"branch\":\"任意路线或 b1\",\"thought\":\"若适合邀请孩子说理由，写角度\"}],\n" +
+    "\"endings\":[{\"name\":\"结局方向\",\"condition\":\"什么条件下走到这里\",\"reflection\":\"可留给孩子的思考\"}],\n" +
+    "\"thoughtPrompts\":[{\"at\":\"m2\",\"question\":\"可以邀请孩子说理由的问题\",\"angle\":\"可能忽略的角度\"}],\n" +
+    "\"opening\":{\"scene\":\"具体地点，6字以内\",\"opening\":\"故事开场\",\"tone\":\"气氛一句话\",\"first_clue\":\"开头的一件小事或线索\"}}\n" +
+    "mainline 的 id 依数组顺序隐式记为 m1、m2……；branches 的 at 与 rejoin、challenges 的 at、thoughtPrompts 的 at 都用这些 m 编号。";
+
+  /* 给孩子看的骨架卡：只有大概，不剧透分支内容、挑战内容和结局 */
+  function apCard() {
+    const key = apCurrentKey();
+    const plan = apPlanFor(key);
+    const sig = CW && CW.plan ? apSignature(cwPlanText(CW.plan)) : "";
+    if (!plan) {
+      const busy = AP_BUSY || (CW && CW.busy);
+      return `<div class="ap-card"><b>${busy ? "正在悄悄搭冒险骨架…" : "冒险骨架还没搭"}</b>
+        <span>只告诉你大概会怎么走，具体会遇到谁、发生什么，边走边发现。</span>
+        ${CW && CW.lastError ? `<div class="ap-empty">${esc(CW.lastError)}</div>` : ""}
+        ${!busy ? `<div class="ap-retry"><button type="button" data-cw-plan-retry>再规划一次</button></div>` : ""}</div>`;
+    }
+    const changed = sig && plan.signature !== sig;
+    return `<div class="ap-card"><b>冒险骨架已经悄悄记好了</b>
+      <span>只告诉你大概，后面的事边走边发现；想改设定也随时可以回去改。</span>
+      <div class="ap-line">${plan.cause ? "这一次是从 <em>" + esc(plan.cause.slice(0, 46)) + "</em> 开始的。" : ""}
+        ${plan.goal ? "要去找的是 <em>" + esc(plan.goal.slice(0, 46)) + "</em>。" : ""}</div>
+      <div class="ap-facts"><i>会经过 ${plan.mainline.length} 段</i>
+        <i>有 ${plan.routeCount} 条可选路线</i>
+        <i>主要挑战 ${plan.challengeTotal} 次</i>
+        <i>挑战散布在 ${plan.challengeNodes.length} 段里</i></div>
+      <div class="ap-line">路线可以随便选，也可以自己走一条没写过的路；${plan.challengeTotal} 次挑战是整场大概会遇到的动脑时刻，不是每关一题，也不会数着次数收尾。</div>
+      ${changed ? `<div class="ap-empty">设定改过了。想按新设定重新规划，点一下就行；不改也能直接走。</div>
+        <div class="ap-retry"><button type="button" data-cw-plan-retry>按新设定重新规划</button></div>` : ""}</div>`;
+  }
+
+  /* 供自由故事系统提示词使用的规划锚点：只作连贯性参考，不逐条执行、不剧透 */
+  function apSystemText() {
+    const plan = FS && FS.adventure;
+    if (!plan || !plan.mainline) return "";
+    const names = (plan.mainline || []).map((m, i) => `m${i + 1}·${m.name}`).join("；");
+    return `\n【这次冒险提前记好的骨架（程序保存，AI 只作连贯性参考，不必逐条执行，也不要向孩子剧透）】\n` +
+      `目标：${plan.goal || "（孩子没特别写，顺着眼前走）"}\n` +
+      `主线节点只给名字，细节由现场展开：${names}\n` +
+      `整场大概 ${plan.challengeTotal} 次主要挑战，散布在不同段落；不要每段都出挑战，不要数着次数收尾。\n` +
+      `有 ${plan.routeCount} 条可回主线的大方向；孩子临时改方向或冒出新点子时，按当时的状态自然衔接，别硬拉回原计划。\n`;
+  }
+
+  async function apBuild(force) {
+    if (AP_BUSY || !CW) return;
+    cwCollect();
+    CW.plan = cwMakePlan();
+    const key = cwIsCustom() ? cwWorldKey() : (CW.plan.baseKey || cwWorldKey());
+    const sig = apSignature(cwPlanText(CW.plan));
+    const existing = apPlanFor(key);
+    /* 规划只在创建冒险时生成一次：刷新、重进、进故事都不重新生成 */
+    if (!force && existing && existing.signature === sig && CW.opening) {
+      cwRender();
+      return;
+    }
+    if (!hasChannel("interest")) {
+      CW.lastError = classifyFail("没配通道");
+      cwRender();
+      return;
+    }
+    clearAIFail();
+    CW.lastError = "";
+    CW.calls++;
+    AP_BUSY = true;
+    CW.busy = true;
+    cwRender();
+    const user = cwPlanText(CW.plan) +
+      "\n\n请按上面的设定规划整场冒险，并写出故事开场。" +
+      "\n主要挑战总数必须恰好 " + apChallengeTotal() + " 次；路线数量与它无关，自己按故事需要定 2–4 条。" +
+      "\n孩子写进去的东西都要在世界背景、起因、目标、主线、分支和开场里看得出痕迹。";
+    const t0 = performance.now();
+    const o = await askJSON("interest", AP_SYS, user, { timeout: 6e4, maxTokens: 2600, temperature: 0.85 });
+    const ms = performance.now() - t0;
+    AP_BUSY = false;
+    CW.busy = false;
+    const plan = apNormalize(o, key, sig);
+    if (!plan) {
+      cwApiLog("adventure_plan", ms, false, "规划不完整");
+      CW.lastError = "冒险骨架没接完整：" + classifyFail();
+      cwRender();
+      return;
+    }
+    apSavePlan(key, plan);
+    cwApiLog("adventure_plan", ms, true,
+      "主线" + plan.mainline.length + "段/分支" + plan.routeCount + "条/挑战" + plan.challengeTotal + "次");
+    const op = o && o.opening;
+    if (op && String(op.opening || "").trim()) {
+      /* 开场与骨架同一次请求返回，不再串行多调一次 */
+      CW.opening = {
+        scene: String(op.scene || "").trim().slice(0, 20),
+        opening: String(op.opening || "").trim().slice(0, 800),
+        tone: String(op.tone || "").trim().slice(0, 40),
+        first_clue: String(op.first_clue || "").trim().slice(0, 50)
+      };
+      CW.generated = true;
+      cwArchive();
+      cwSave();
+      cwRender();
+    } else {
+      /* 只有开场缺失才补一次生成，绝不冒充 */
+      CW.lastError = "";
+      cwGenerate();
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t || !t.closest || !CW) return;
+    if (t.closest("[data-cw-plan-retry]")) { apBuild(true); }
+  });
+  /* 只读测试钩子 */
+  window.__clubAdventure = {
+    plan: (key) => apPlanFor(key || apCurrentKey()),
+    store: () => apRead(),
+    card: () => apCard(),
+    total: () => apChallengeTotal(),
+    build: (force) => apBuild(force),
+    busy: () => AP_BUSY
   };
 
   function paintPicker() {
