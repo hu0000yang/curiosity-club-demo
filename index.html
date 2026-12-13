@@ -8780,6 +8780,19 @@ select.input {
     border-radius: 999px; padding: 8px 16px; font-size: 13px; cursor: pointer; }
   .ap-retry button:hover { background: #fff3f9; }
   .ap-empty { margin-top: 8px; font-size: 12.5px; color: #94798b; line-height: 1.7; }
+
+  /* ===== 故事引擎第二批首要任务：出发前的旅程概览卡 ===== */
+  .fs-journey {
+    background: var(--card); border: 1.5px dashed var(--pink);
+    border-radius: var(--r-lg); padding: 14px 17px; margin-bottom: 14px;
+    font-size: 15px; line-height: 1.85; color: var(--ink);
+    white-space: pre-wrap; overflow-wrap: break-word;
+  }
+  .fs-journey b {
+    display: block; font-size: 12px; color: var(--pink-deep);
+    font-weight: 600; margin-bottom: 7px; letter-spacing: .02em;
+  }
+  .fs-journey p { margin: 0; }
 </style>
 </head>
 <body>
@@ -24341,6 +24354,147 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
     }
     return bits.join("；");
   }
+  /* ===== 故事引擎第二批首要任务：旅程概览 + 主动引导 =====
+     概览只依据已生成的 AdventurePlan（qq.v2.ap → FS.adventure）的公开素材，
+     不另编一条故事、不剧透分支/挑战答案/结局；只在开场生成一次，刷新/重进不重复。
+     不重写冒险规划层，不做道具/兑换/计分，不改通道配置与旧五关代码。 */
+  var OV_BUSY = false;
+
+  var OV_SYS = "你在给一个 9 岁孩子写一段「这趟冒险大概会往哪走」的出发前介绍。\n" +
+    "下面给你的素材是程序从这次冒险已经定好的骨架里取出来的，只能用它来介绍，不许改设定、不许新增地名、人物、事件或结局。\n" +
+    "要写到的：现在这个世界和这趟冒险是怎么开始的；这场冒险大致想找到或弄明白什么；一路上大概会经过哪些地方、遇到什么样的人和要动脑的小麻烦、可能有什么发现；孩子一路上可以自己选往哪走、想办法、慢慢看、随时多聊几句。\n" +
+    "【必须遵守】\n" +
+    "1. 像蹲在出发前跟孩子随口讲的一段话，有画面、有吸引力，9 岁能听懂；不是说明书、不是任务清单、不是考试说明，不编号、不分点、不写「第一站/任务/目标清单」。\n" +
+    "2. 只讲大概方向，不剧透关键分支、具体挑战的内容或答案、以及结局；不许写出「正确答案」「最后会发现」「结局」这类词。\n" +
+    "3. 不许替孩子做决定，不催促、不要求完成任务；让孩子知道这趟路是和他一起走的，他随时可以改主意。\n" +
+    "4. 简体中文，3 到 5 句话，不超过 220 字；不用 emoji、不用 markdown、不用小标题、不要 JSON、不要后台口吻。\n" +
+    "只输出这段介绍文字本身。";
+
+  /* 只把孩子本来就能在骨架卡上看到的公开事实交给 AI，分支/挑战内容/结局一律不给 */
+  function fsPlanFacts() {
+    const p = FS && FS.adventure;
+    if (!p || !Array.isArray(p.mainline) || p.mainline.length < 3) return null;
+    const s = (x, n) => String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n || 60);
+    return {
+      world: s(FS.title, 40),
+      background: s(p.background, 200),
+      cause: s(p.cause, 140),
+      goal: s(p.goal, 120),
+      style: s(FS.pref && FS.pref.style, 20),
+      segments: p.mainline.length,
+      places: p.mainline.map((m) => s(m && m.place, 30)).filter(Boolean).slice(0, 6),
+      sceneNames: p.mainline.map((m) => s(m && m.name, 30)).filter(Boolean).slice(0, 6),
+      roles: p.mainline.map((m) => s(m && m.role, 16)).filter(Boolean).slice(0, 6),
+      characters: (FS.state && FS.state.characters || []).map((x) => s(x, 24)).filter(Boolean).slice(0, 8),
+      routeCount: Number(p.routeCount) || 0,
+      challengeTotal: Number(p.challengeTotal) || 0,
+      challengeNodes: (p.challengeNodes || []).length
+    };
+  }
+
+  /* 程序依据同一份骨架拼的降级介绍：不冒充 AI，不新增剧情 */
+  function fsProgramOverview(f) {
+    if (!f) return "";
+    const bits = [];
+    if (f.cause) bits.push("这趟冒险是从" + f.cause + "开始的。");
+    else if (f.background) bits.push("我们要去的是" + f.background + "。");
+    if (f.goal) bits.push("这一路大概想弄明白的是" + f.goal + "。");
+    const where = f.places.length ? "像" + f.places.slice(0, 3).join("、") + "这样的地方" : "好些不一样的地方";
+    bits.push("一路会经过 " + f.segments + " 段路，" + where + "，可能遇见新伙伴，也会碰上要停下来观察和动脑的小麻烦，说不定还有没料到的发现。");
+    bits.push("往哪走、先看什么、要不要多聊一会儿，都由你说了算；故事不会催你，也不必非得走到某一个答案。");
+    return bits.join("").slice(0, 300);
+  }
+
+  /* 程序校验：AI 负责表达，程序负责不让剧透和说明书口吻混给孩子 */
+  function fsOverviewClean(text, plan) {
+    const t = String(text || "").trim();
+    if (t.length < 30 || t.length > 260) return false;
+    if (/正确答案|答案是|结局|最后会发现|任务清单|步骤一|第一关|第二关|A\)|B\)|选 A|选 B|```|\{|^#/m.test(t)) return false;
+    const banned = [];
+    (plan.branches || []).forEach((b) => { if (b && b.name && b.name.length >= 2) banned.push(b.name); });
+    (plan.endings || []).forEach((e) => { if (e && e.name && e.name.length >= 2) banned.push(e.name); });
+    (plan.challenges || []).forEach((c) => { if (c && c.topic && c.topic.length >= 2) banned.push(c.topic); });
+    return !banned.some((w) => t.indexOf(w) >= 0);
+  }
+
+  /* 只更新概览卡片，不整面板重绘（避免打断正在流式的开场/对话与朗读） */
+  function fsOverviewPaint() {
+    if (!FS || !FS.overview) return;
+    const wrap = document.querySelector(".fs-panel .fs-wrap");
+    if (!wrap) return;
+    let card = wrap.querySelector(".fs-journey");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "fs-journey";
+      card.innerHTML = "<b>这趟旅程大概会往哪走</b><p></p>";
+      const opening = wrap.querySelector(".fs-opening");
+      const meta = wrap.querySelector(".fs-meta");
+      if (opening) wrap.insertBefore(card, opening);
+      else if (meta && meta.nextSibling) wrap.insertBefore(card, meta.nextSibling);
+      else wrap.appendChild(card);
+    }
+    const p = card.querySelector("p");
+    if (p) p.textContent = FS.overview;
+  }
+
+  /* 开场只生成一次：有骨架 + 有通道才请求；失败/无通道一律降级程序介绍并如实记日志 */
+  async function fsEnsureOverview() {
+    if (!FS || OV_BUSY || FS.overview) return;
+    const plan = FS.adventure;
+    const facts = fsPlanFacts();
+    if (!plan || !facts) return;
+    OV_BUSY = true;
+    let text = "", ms = 0, ok = false, detail = "";
+    if (hasChannel("interest")) {
+      clearAIFail();
+      const user = "【这次冒险已经定好的公开素材】\n" + JSON.stringify(facts) +
+        "\n\n只照这些素材写出发前的介绍，不要新增任何地名、人物、事件或结局。";
+      const t0 = performance.now();
+      const out = await ask("interest", [
+        { role: "system", content: OV_SYS },
+        { role: "user", content: user }
+      ], { timeout: 4e4, maxTokens: 420, temperature: 0.85 });
+      ms = performance.now() - t0;
+      const cand = String(out || "").replace(/```[\s\S]*?```/g, "").trim().slice(0, 280);
+      if (fsOverviewClean(cand, plan)) { text = cand; ok = true; }
+      else detail = cand ? "program_check_rejected" : ("empty_or_fail:" + classifyFail());
+    } else {
+      detail = "no_channel";
+    }
+    if (!text) {
+      text = fsProgramOverview(facts);
+      detail += "+program_from_plan";
+    }
+    FS.overview = text;
+    FS.overviewSource = ok ? "ai" : "program";
+    fsSave();
+    cwApiLog("journey_overview", ms, ok, (ok ? "ai_from_plan" : detail).slice(0, 120));
+    OV_BUSY = false;
+    fsOverviewPaint();
+  }
+
+  /* 主动主持冒险的对话规则：T08 12 条逐字保留为底线，这里只补充故事层的推进与参与规则 */
+  var OV_HOST_RULES = `【主动主持这场冒险】
+上面 12 条仍然是对话底线：孩子明确打断、反驳、换话题、说不想说，一律按 12 条接住，不用下面的推进规则把他拉回来。除此之外，你是主动主持冒险的伙伴，不是等一句才动一句的聊天机器人。
+
+- 孩子作出回应后，你依据当前故事状态和提前记好的骨架自然往前推进：让画面动起来、让角色回应、让线索露出一点、让选择产生后果。不要等孩子说「请继续」，也不要每轮都停在「然后呢」。
+- 情节走到适合孩子参与的地方，给一个明确的参与入口，只给一个。按眼前情境自己选一种：
+  · 邀请他选下一步行动（可以点出两三个具体去处，但不列成 A/B/C 选项菜单）；
+  · 邀请他观察、推理或判断一件正在发生的事；
+  · 邀请他说出自己的看法和理由；
+  · 问问他此刻的感受或脑子里冒出的想法；
+  · 有时直接把故事推进一小段，什么问题都不问。
+  不要每轮都提问，不要每轮都变成选择题，不要在结尾机械地补一句「你觉得呢」。
+  直接推进、不问问题的那一轮，也要让眼前留下一件孩子能接手的事（一处可以细看的、一个可以试试的、一句可以反驳的），别把画面停在没人接得上的地方；这句话要长在情节里，不要写成每轮都出现的固定尾巴。
+- 接住孩子的回答，按他这次说的内容作出有意义的回应，再安排下一步：
+  · 知识判断说对了：接住他对在哪里，顺着情境把难度保持住或轻轻抬高一点；
+  · 知识判断说错了：说清原因，给他重新想的机会，不扣分、不打断故事、不一句「错了」就翻篇；
+  · 他说的是个人观点：先理解他为什么这么想，再结合眼下的处境说说不同选择各会带来什么，不判对错、不替他决定；
+  · 碰到责任、安全、友情、规则、拒绝、坚持目标这类事：给一个贴着这件事的、有针对性的引导，不说教、不上升大道理；
+  · 他中途追问知识或忽然想聊别的：先把剧情暂停，认真把这件事聊透，之后自然接回刚才的场景和进度，不硬拉回预设选项。
+- 主线、支线、临时灵感都由你顺势安排；孩子不按你给的方向走、临时改行动，就按他新走的路让故事合理发展，不悄悄拉回原处。
+- 孩子设定的目标真的达成了，自然地告诉他这一趟完成了，并顺口留一个出口：可以就此收尾、继续随便聊，也可以跟你约「接下来再挑战几关」。只用对话约定，不生成关卡、题目或计分，不列成选项菜单；孩子已经说要结束或累了，就别再挽留、别再抛选择。
+`;
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
     return FS_BASE_RULES + `
@@ -24364,6 +24518,7 @@ ${fsPrefText() || "（孩子没特别挑，按眼前这一句自然走）"}
 - 孩子自己定的冒险目标可以记着，但不强迫完成；他不想回答、想换话题、想停下，就按上面 12 条做。
 - 达到孩子设定的规模时，可以自然给一个阶段性收尾；孩子还想探索就继续，不强行延长也不强行结束。
 
+${OV_HOST_RULES}
 ${apSystemText()}
 【输出】
 只输出这一轮要说的自然文字，纯文本，不要 JSON、不要 markdown、不要小标题、不要写「系统/记录/接口」这类后台口吻。日常接话仍以一两句话为宜；需要把一段画面、一个事件或角色互动讲清楚时，可以自然写得稍长，篇幅由情境决定，不机械限制字数。`;
@@ -24394,6 +24549,7 @@ ${apSystemText()}
       fsBubbleHTML(t.role, t.text)).join("");
     const body = `<div class="fs-wrap">
       <div class="fs-meta">${meta}<i>你可以随便说，也可以随时停下</i></div>
+      ${FS.overview ? `<div class="fs-journey"><b>这趟旅程大概会往哪走</b><p>${esc(FS.overview)}</p></div>` : ""}
       ${op.opening ? `<div class="fs-opening"><b>故事从这里开始</b>${esc(op.opening)}${op.tone ? `<small>气氛：${esc(op.tone)}${op.first_clue ? "　·　" + esc(op.first_clue) : ""}</small>` : ""}</div>` : ""}
       <div class="fs-stream" id="fsStream">${turns}
         <div class="fs-wait" id="fsWait" hidden><span class="fs-dots"><i></i><i></i><i></i></span>正在想…（还没回答，不会用编好的话代替）</div>
@@ -24559,6 +24715,7 @@ ${apSystemText()}
       FS_EP++;
       fsRender();
       fsSys("回到刚才的故事啦，接着聊吧。");
+      fsEnsureOverview();
       return;
     }
     FS_EP++;
@@ -24605,7 +24762,8 @@ ${apSystemText()}
     cwArchive();
     cwSave();
     fsRender();
-    if (!FS.opening) fsOpenStory();
+    if (!FS.opening) fsOpenStory().then(() => fsEnsureOverview());
+    else fsEnsureOverview();
   }
   window.freeStoryEnter = freeStoryEnter;
 
@@ -24740,6 +24898,9 @@ ${apSystemText()}
   /* 测试钩子：只读 + 手动触发，不改变产品行为 */
   window.__freeStory = {
     state: () => FS,
+    overview: () => FS && FS.overview || "",
+    overviewSource: () => FS && FS.overviewSource || "",
+    ensureOverview: () => fsEnsureOverview(),
     turns: () => FS ? (FS.turns || []).slice() : [],
     busy: () => FS_BUSY,
     store: () => fsRead(),
