@@ -8793,6 +8793,110 @@ select.input {
     font-weight: 600; margin-bottom: 7px; letter-spacing: .02em;
   }
   .fs-journey p { margin: 0; }
+
+  /* ===== 故事推进层：首屏任务板 / 逐段故事 / 路线与线索 ===== */
+  .sg-board {
+    background: var(--card); border: 1.5px solid var(--pink);
+    border-radius: var(--r-lg); padding: 16px 18px; margin-bottom: 16px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .04);
+  }
+  .sg-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 9px; }
+  .sg-head b { font-size: 16px; color: var(--pink-deep); }
+  .sg-head span { font-size: 12px; color: var(--ink-faint); }
+  .sg-lead { font-size: 14.5px; line-height: 1.85; color: var(--ink); margin-bottom: 11px; }
+  .sg-lead em { font-style: normal; color: var(--pink-deep); font-weight: 600; }
+  .sg-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 13px; }
+  .sg-facts i {
+    font-style: normal; font-size: 12.5px; color: var(--pink-deep);
+    background: var(--pink-soft); border-radius: var(--r-pill); padding: 4px 11px;
+  }
+  .sg-cols { display: flex; gap: 14px; flex-wrap: wrap; }
+  .sg-col { flex: 1 1 240px; min-width: 0; }
+  .sg-board h4 {
+    font-size: 12px; color: var(--ink-faint); font-weight: 600;
+    margin: 0 0 7px; letter-spacing: .02em;
+  }
+  .sg-line, .sg-tasks { list-style: none; margin: 0; padding: 0; }
+  .sg-line li, .sg-tasks li {
+    display: flex; align-items: baseline; gap: 7px; font-size: 13px;
+    line-height: 1.7; color: var(--ink-soft); padding: 2px 0;
+  }
+  .sg-line li em, .sg-tasks li em {
+    font-style: normal; flex: 0 0 auto; width: 17px; height: 17px; line-height: 17px;
+    text-align: center; border-radius: 50%; background: var(--cream-deep);
+    color: var(--ink-faint); font-size: 11px;
+  }
+  .sg-line li i { font-style: normal; font-size: 11.5px; color: var(--ink-faint); }
+  .sg-line li.done, .sg-tasks li.done { color: var(--ink-faint); text-decoration: line-through; }
+  .sg-line li.done em, .sg-tasks li.done em { background: var(--pink); color: #fff; text-decoration: none; }
+  .sg-line li.now { color: var(--pink-deep); font-weight: 600; }
+  .sg-line li.now em { background: var(--pink); color: #fff; }
+  .sg-tasks li b { color: var(--pink-deep); font-weight: 600; }
+  .sg-tasks li.other { opacity: .55; }
+  .sg-tasks li small { font-size: 11px; color: var(--ink-faint); margin-left: 5px; }
+  .sg-chapter-task {
+    margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line);
+    font-size: 12.5px; line-height: 1.8; color: var(--ink-soft);
+  }
+  .sg-chapter-task em {
+    font-style: normal; color: var(--pink-deep); font-weight: 600;
+    background: var(--pink-soft); border-radius: var(--r-pill); padding: 2px 9px; margin-right: 7px;
+  }
+  .sg-chapter-task span { display: block; color: var(--ink-faint); font-size: 12px; margin-top: 3px; }
+  .sg-routes, .sg-clues { margin-top: 13px; }
+  .sg-route-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sg-route-btns button {
+    font: inherit; text-align: left; cursor: pointer; flex: 1 1 210px;
+    background: var(--cream); border: 1.5px solid var(--line);
+    border-radius: var(--r-lg); padding: 9px 12px; color: var(--ink);
+  }
+  .sg-route-btns button:hover { border-color: var(--pink); }
+  .sg-route-btns button.on { border-color: var(--pink); background: var(--pink-soft); }
+  .sg-route-btns button:disabled { opacity: .6; cursor: default; }
+  .sg-route-btns b { display: block; font-size: 13.5px; color: var(--pink-deep); }
+  .sg-route-btns span { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .sg-clues > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sg-clues i {
+    font-style: normal; font-size: 12px; color: var(--ink-soft);
+    border: 1px dashed var(--line-strong); border-radius: var(--r-pill); padding: 3px 10px;
+  }
+  .sg-clues i.found { color: var(--pink-deep); border-style: solid; border-color: var(--pink); background: var(--pink-soft); }
+  .sg-now {
+    margin-top: 14px; padding-top: 13px; border-top: 1px dashed var(--line);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  }
+  .sg-now > b { font-size: 13.5px; color: var(--ink); }
+  .sg-now-tasks { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 200px; }
+  .sg-now-tasks span { font-size: 12px; color: var(--ink-soft); background: var(--cream); border-radius: var(--r-pill); padding: 3px 9px; }
+  .sg-now-tasks b { color: var(--pink-deep); }
+  .sg-go {
+    font: inherit; cursor: pointer; font-size: 13.5px; font-weight: 600;
+    color: #fff; background: var(--pink-deep); border: 0;
+    border-radius: var(--r-pill); padding: 9px 18px;
+  }
+  .sg-go:disabled { opacity: .55; cursor: default; }
+  .sg-done { margin-top: 14px; padding: 13px 15px; background: var(--pink-soft); border-radius: var(--r-lg); }
+  .sg-done b { font-size: 14px; color: var(--pink-deep); }
+  .sg-done p { margin: 6px 0 10px; font-size: 13.5px; line-height: 1.8; color: var(--ink); }
+  .sg-done-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sg-done-btns button {
+    font: inherit; font-size: 12.5px; cursor: pointer; color: var(--ink-soft);
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 6px 13px;
+  }
+  .sg-done-btns button:hover { border-color: var(--pink); color: var(--pink-deep); }
+  .sg-chapter {
+    background: var(--card); border: 1.5px solid var(--line);
+    border-left: 4px solid var(--pink);
+    border-radius: var(--r-lg); padding: 14px 17px; margin-bottom: 13px;
+  }
+  .sg-chapter b { display: block; font-size: 12px; color: var(--pink-deep); font-weight: 600; margin-bottom: 7px; }
+  .sg-chapter p { margin: 0; font-size: 15px; line-height: 1.95; color: var(--ink); white-space: pre-wrap; overflow-wrap: break-word; }
+  .sg-chapter.is-live p { color: var(--ink-soft); }
+  @media (max-width: 560px) {
+    .sg-board { padding: 13px 14px; }
+    .sg-cols { gap: 8px; }
+    .sg-go { width: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -24495,6 +24599,359 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
 - 主线、支线、临时灵感都由你顺势安排；孩子不按你给的方向走、临时改行动，就按他新走的路让故事合理发展，不悄悄拉回原处。
 - 孩子设定的目标真的达成了，自然地告诉他这一趟完成了，并顺口留一个出口：可以就此收尾、继续随便聊，也可以跟你约「接下来再挑战几关」。只用对话约定，不生成关卡、题目或计分，不列成选项菜单；孩子已经说要结束或累了，就别再挽留、别再抛选择。
 `;
+  /* ===== 故事推进层：故事按计划自己往前走，孩子随时插话 =====
+     用户 2026-12-13 反馈裁决：不要「你说一句 AI 才回一两句」的漫无目的聊天；
+     首次进入就要说清整条故事线、我们的任务、中间几次闯关；要有不同路线可选、
+     不同任务可完成、不同线索可发现；AI 沿已定好的知识点、情节与闯关任务推进，
+     孩子只管体验，想问什么随时问，问完接回原进度。
+     实现：AdventurePlan（qq.v2.ap → FS.adventure）由程序解释成权威进度 FS.progress；
+     每段一次请求生成完整故事（不靠孩子那句话触发）；路线/任务/线索由程序显式渲染；
+     插话轮单独走「先认真回应，再一句话接回」的规则；刷新/重进不重复生成。
+     不改 AdventurePlan 规划层、AP_SYS、T08 12 条（逐字保留）、OV 概览层、
+     通道配置、基础探索、题库/提示词/判题、旧五关代码；不做道具/兑换/计分。 */
+  var SG_BUSY = false;
+
+  /* 推进轮：由程序按计划调度，写一段完整、有趣的故事，不是接一句闲聊 */
+  var SG_CHAPTER_RULES = `
+
+【这一轮是程序排好的一段故事，不是等孩子说话后的接话】
+上面 12 条仍然是对话底线（不说教、不评分、不空泛表扬、不把对话变考试、不编造事实、简体中文 9 岁能懂）。
+但本轮由故事程序按已经定好的冒险骨架调度，凡与「写完这一整段故事」冲突的短句限制（每次只说一两句话、
+不主动引申新话题、不推荐、不安排下一步、不设关卡、不要求完成任务）以本节为准：
+- 写一段完整、有画面、有角色动作和对话、有正在发生的事的故事，200 到 420 字，像在给孩子讲一段冒险，不是回一句消息。
+- 严格按下面给的【本段素材】走：这一段叫什么、在哪里、会发生什么，就写什么；世界背景、起因、目标、已选路线、
+  已经发现的线索都要接得上，不能改设定、不能另起一条与计划不一致的故事。
+- 把【本段闯关任务】里的知识点、情节和要动脑的地方自然长进故事里：让孩子看得出「这一关要弄明白什么、
+  要做什么」，但不要出题、不给答案、不写「正确答案」、不判对错、不列 A/B/C 选项菜单、不变成考试或说明书。
+- 让【本段线索】在情节里自然露出来（可以写它是什么样、在哪儿被注意到），但不替孩子下结论、不揭穿谜底。
+- 孩子已经作出的选择要在本段产生合理后果；不同路线会遇到不同的人、不同的线索、不同的麻烦。
+- 不剧透后面的分支差异答案、结局名字与结局内容；不写「最后会发现」「结局」「正确答案」这类词。
+- 结尾把画面停在一件孩子能接手的事上（下一步要去哪、要查什么、眼前有什么值得细看），
+  但不要每轮都用问句收尾、不要机械补「你觉得呢」、不要要求孩子说「请继续」；下一段由界面的按钮推进。
+- 不写 JSON、markdown、小标题、编号、后台口吻、emoji。只输出这一段故事正文。`;
+
+  /* 插话轮：孩子在故事中途提问/反对/改行动/换话题，先认真回应，再接回原进度 */
+  var SG_INTERJECT_RULES = `
+
+【这一轮是孩子在故事中途的插话，不是推进新的一段】
+上面 12 条与主动主持规则仍然有效；本节规定这一轮怎么收尾：
+- 先真正接住孩子这句在说什么：问知识就认真把这件事聊透，说观点就理解他为什么这么想，
+  反驳或改行动就按他的新想法来，不想说就按 12 条停下来，不施压、不追问、不拉回预设选项。
+  · 知识判断说对了：接住他对在哪里，顺着情境把难度保持住或轻轻抬高一点；
+  · 知识判断说错了：说清原因，给他重新想的机会，不扣分、不打断故事、不一句「错了」就翻篇；
+  · 涉及责任、安全、友情、规则、拒绝、坚持目标：给一个贴着这件事的引导，不说教、不替他决定。
+- 聊完之后，用一句自然的话把画面接回下面【当前进度】里的这一段、这一关的任务和下一步方向，
+  让孩子知道故事还在原地等他；不在这轮生成新章节、不推进进度、不提前揭晓后面的路线或结局。
+- 不列选项菜单、不判分、不强行把话题拉回预设方向。只输出这轮要说的自然文字。`;
+
+  function sgPlan() { return FS && FS.adventure || null; }
+
+  /* 权威进度：程序从 AdventurePlan 派生并保存，刷新/重进不重建、不重复生成 */
+  function sgProgress() {
+    if (!FS) return null;
+    const p = sgPlan();
+    if (!p || !Array.isArray(p.mainline) || p.mainline.length < 3) return null;
+    if (!FS.progress || FS.progress.planKey !== FS.key) {
+      FS.progress = {
+        planKey: FS.key, at: 0, chapters: [], branch: null, branchAt: null,
+        foundClues: [], doneChallenges: [], status: "playing", interjections: []
+      };
+      fsSave();
+    }
+    const g = FS.progress;
+    if (!Array.isArray(g.chapters)) g.chapters = [];
+    if (!Array.isArray(g.foundClues)) g.foundClues = [];
+    if (!Array.isArray(g.doneChallenges)) g.doneChallenges = [];
+    return g;
+  }
+  function sgSeg(i) { const p = sgPlan(); return p && p.mainline[i] || null; }
+  function sgSegId(i) { return "m" + (i + 1); }
+  function sgBranch() {
+    const p = sgPlan(), g = sgProgress();
+    if (!p || !g || !g.branch) return null;
+    return (p.branches || []).find((b) => b.id === g.branch) || null;
+  }
+  /* 本段闯关任务：只取落在这一段、且适用于当前路线的挑战 */
+  function sgTasksAt(i) {
+    const p = sgPlan(), g = sgProgress();
+    if (!p) return [];
+    const id = sgSegId(i), bid = g && g.branch || "";
+    return (p.challenges || []).filter((c) => c.at === id && (!bid || c.branch === "any" || c.branch === bid));
+  }
+  function sgBranchesAt(i) {
+    const p = sgPlan();
+    return p ? (p.branches || []).filter((b) => b.at === sgSegId(i)) : [];
+  }
+  /* 整场待发现线索：从分支线索去重，按段分配，程序记录发现，不靠 AI 判定 */
+  function sgAllClues() {
+    const p = sgPlan();
+    if (!p) return [];
+    const out = [];
+    (p.branches || []).forEach((b) => (b.clues || []).forEach((c) => {
+      if (c && out.indexOf(c) < 0) out.push(c);
+    }));
+    return out;
+  }
+  function sgClueAt(i) {
+    const a = sgAllClues();
+    return a.length ? a[i % a.length] : "";
+  }
+  function sgContextText() {
+    const p = sgPlan(), g = sgProgress();
+    if (!p || !g) return "";
+    const i = Math.min(g.at, p.mainline.length - 1);
+    const seg = sgSeg(i) || {};
+    const cur = g.status === "done" ? "这一趟已经走完" : "当前在第 " + (i + 1) + " / " + p.mainline.length + " 段：" + (seg.name || "");
+    const tasks = sgTasksAt(i).map((c) => c.kind + "·" + (c.topic || "要动脑的一件事")).join("、");
+    const br = sgBranch();
+    return `【当前进度（程序保存，AI 只作连贯性依据，不向孩子念出来）】
+${cur}；这一段在 ${seg.place || "路上"}，${seg.summary || ""}
+目标：${p.goal || "（孩子没特别写）"}
+这一关要动脑的事：${tasks || "（这一段没有额外的挑战，顺着剧情走）"}
+已选路线：${br ? br.name + "（" + br.difference + "）" : "还没选"}
+已发现的线索：${g.foundClues.join("、") || "还没有"}
+已经写过的段落：${g.chapters.length} 段；已完成挑战 ${g.doneChallenges.length} / ${p.challengeTotal || 0} 次
+下一步方向：${g.status === "done" ? "可以收尾、继续聊，或约下一趟" : "由界面上的「继续往下走」推进到下一段，不要在这一轮替孩子推进"}`;
+  }
+
+  /* 首屏任务板：明确故事线、我们的任务、几次闯关、可选路线、待发现线索 */
+  function sgBoardHTML() {
+    const p = sgPlan(), g = sgProgress();
+    if (!p || !g) return "";
+    const line = p.mainline.map((m, i) => {
+      const cls = i < g.at ? "done" : (i === g.at && g.status !== "done" ? "now" : "");
+      return `<li class="${cls}"><em>${i + 1}</em><span>${esc(m.name || "第 " + (i + 1) + " 段")}</span><i>${esc(m.place || "")}</i></li>`;
+    }).join("");
+    const tasks = (p.challenges || []).map((c, i) => {
+      const at = p.mainline.findIndex((m, k) => sgSegId(k) === c.at);
+      const done = g.doneChallenges.indexOf(c.id) >= 0;
+      const other = Boolean(g.branch && c.branch !== "any" && c.branch !== g.branch);
+      return `<li class="${done ? "done" : ""}${other ? " other" : ""}"><em>${at + 1}</em><span><b>${esc(c.kind || "动脑")}</b> ${esc(c.topic || c.brief || "一件要弄明白的事")}${other ? "<small>另一条路线</small>" : ""}</span></li>`;
+    }).join("");
+    const routeTaskCount = (p.challenges || []).filter((c) => !g.branch || c.branch === "any" || c.branch === g.branch).length;
+    const brs = (p.branches || []).map((b) => {
+      const on = g.branch === b.id;
+      return `<button type="button" data-sg-route="${esc(b.id)}" class="${on ? "on" : ""}" ${g.status === "done" ? "disabled" : ""}><b>${esc(b.name)}</b><span>${esc(b.choice || "")}</span></button>`;
+    }).join("");
+    const clues = sgAllClues().map((c) => {
+      const found = g.foundClues.indexOf(c) >= 0;
+      return `<i class="${found ? "found" : ""}">${found ? "✓ " : ""}${esc(c)}</i>`;
+    }).join("");
+    const i = Math.min(g.at, p.mainline.length - 1);
+    const cause = String(p.cause || "").replace(/[。！!，、；;]+$/, "");
+    const goal = String(p.goal || "把这趟路走完").replace(/[。！!]+$/, "");
+    const nextLabel = g.status === "done" ? "这一趟走完了" :
+      (g.at === 0 ? "开始第 1 段" : "继续往下走 · 第 " + (g.at + 1) + " 段");
+    const nowTask = sgTasksAt(i).map((c) => `<span><b>${esc(c.kind || "动脑")}</b> ${esc(c.topic || c.brief || "")}${c.brief && c.topic ? " · " + esc(c.brief) : ""}</span>`).join("");
+    return `<div class="sg-board" id="sgBoard">
+      <div class="sg-head"><b>这趟冒险，出发前先说清楚</b><span>故事按这条线自己往前走；你随时可以插话、提问、改路线</span></div>
+      <div class="sg-lead">在《${esc(FS.title || "我们的故事")}》里，${cause ? "因为<em>" + esc(cause) + "</em>，" : ""}我们要<em>${esc(goal)}</em>。</div>
+      <div class="sg-facts"><i>共 ${p.mainline.length} 段故事</i><i>中间 ${p.challengeTotal || (p.challenges || []).length} 次闯关</i><i>${p.routeCount || (p.branches || []).length} 条可选路线</i><i>${sgAllClues().length} 条线索等你发现</i></div>
+      <div class="sg-cols">
+        <div class="sg-col"><h4>故事线</h4><ol class="sg-line">${line}</ol></div>
+        <div class="sg-col"><h4>中间要过的 ${(p.challenges || []).length} 关${g.branch ? "（这条路线 " + routeTaskCount + " 关）" : "（选了路线就定下哪几关）"}</h4><ol class="sg-tasks">${tasks}</ol></div>
+      </div>
+      <div class="sg-routes"><h4>不同路线，不同的人和线索</h4><div class="sg-route-btns">${brs}</div></div>
+      <div class="sg-clues"><h4>这一路要留意的线索</h4><div>${clues || "（边走边发现）"}</div></div>
+      ${g.status === "done" ? `<div class="sg-done"><b>这一趟的任务完成了</b><p>${esc(String(p.goal || "我们把它弄明白了").replace(/[。！!]+$/, ""))}。可以就此收尾，继续随便聊，也可以约下一趟再挑战几关。</p>
+        <div class="sg-done-btns"><button type="button" data-sg-finish>就到这儿收尾</button><button type="button" data-sg-chat>还想再聊聊</button><button type="button" data-sg-more>再约几关</button></div></div>`
+        : `<div class="sg-now"><b>现在：第 ${g.at + 1} 段 · ${esc((sgSeg(i) || {}).name || "")}</b>${nowTask ? `<div class="sg-now-tasks">${nowTask}</div>` : ""}
+           <button type="button" class="sg-go" data-sg-next ${SG_BUSY ? "disabled" : ""}>${nextLabel} →</button></div>`}
+    </div>`;
+  }
+  function sgChaptersHTML() {
+    const g = sgProgress();
+    if (!g) return "";
+    return (g.chapters || []).map((x, i) => {
+      const seg = sgSeg(i) || {};
+      const t = sgTasksAt(i).map((c) => esc((c.kind || "动脑") + " · " + (c.topic || c.brief || ""))).join("；");
+      const clue = sgClueAt(i);
+      return `<div class="sg-chapter"><b>第 ${i + 1} 段 · ${esc(seg.name || "")}${seg.place ? " · " + esc(seg.place) : ""}</b><p>${esc(x || "")}</p>
+        <div class="sg-chapter-task"><em>这一关</em>${t || "这一段顺着故事走，没有额外的闯关任务"}${clue ? "　·　线索：" + esc(clue) : ""}
+        <span>想说说你的判断或想法，就在下面说；不想说，点「继续往下走」故事也会接着走。</span></div></div>`;
+    }).join("");
+  }
+  /* 只重绘任务板与章节，不动流式气泡与输入框 */
+  function sgPaint() {
+    const slot = document.getElementById("sgBoardSlot");
+    if (slot) slot.innerHTML = sgBoardHTML();
+    const ch = document.getElementById("sgChapters");
+    if (ch) ch.innerHTML = sgChaptersHTML();
+  }
+
+  /* 一段一次请求：程序按计划决定写哪一段，孩子不必先说一句 */
+  async function sgAdvance() {
+    const p = sgPlan(), g = sgProgress();
+    if (!p || !g || SG_BUSY || FS_BUSY || g.status === "done") return false;
+    if (g.at >= p.mainline.length) { g.status = "done"; fsSave(); sgPaint(); return false; }
+    if (!hasChannel("interest")) {
+      fsSys("故事还走不动：" + classifyFail("没配通道") + "。配好兴趣世界通道后，点「继续往下走」就行（不会用编好的话冒充故事）。");
+      cwApiLog("story_chapter", 0, false, "no_channel");
+      return false;
+    }
+    const i = g.at, seg = sgSeg(i) || {}, id = sgSegId(i);
+    const tasks = sgTasksAt(i), br = sgBranch(), clue = sgClueAt(i);
+    const thoughts = (p.thoughtPrompts || []).filter((t) => t.at === id).map((t) => t.question + "（" + t.angle + "）").join("；");
+    const brs = sgBranchesAt(i).map((b) => b.name + "：" + b.choice).join("；");
+    const prev = i > 0 ? String(g.chapters[i - 1] || "").slice(-140) : "";
+    const material = `【本段素材（程序从已定好的冒险骨架里取出，只能接住，不能改）】
+世界背景：${p.background || ""}
+起因：${p.cause || ""}　目标：${p.goal || ""}
+本段：${id} · ${seg.name || ""} · ${seg.place || ""} · ${seg.role || ""} · ${seg.summary || ""}
+已选路线：${br ? br.name + "；会遇到 " + (br.people || []).join("、") + "；这一线的不同之处 " + br.difference + "；这一线的线索 " + (br.clues || []).join("、") : "还没选"}
+上一段结尾：${prev || "（这是第一段）"}
+【本段闯关任务】${tasks.map((c) => c.kind + " · " + (c.topic || "") + (c.brief ? " · " + c.brief : "") + (c.thought ? " · 引导：" + c.thought : "")).join("；") || "（这一段没有额外挑战，顺着剧情走）"}
+【本段线索】${clue || "（这一段没有指定线索）"}
+【本段可提的思考】${thoughts || "（无）"}　【走到这里可选的路线】${brs || "（这一段没有分岔）"}
+【当前进度】${sgContextText()}`;
+    SG_BUSY = true;
+    sgPaint();
+    const ch = document.getElementById("sgChapters");
+    let live = null;
+    if (ch) {
+      live = document.createElement("div");
+      live.className = "sg-chapter is-live";
+      live.innerHTML = `<b>第 ${i + 1} 段 · ${esc(seg.name || "")}</b><p></p>`;
+      ch.appendChild(live);
+    }
+    const t0 = performance.now();
+    const out = await ask("interest", [
+      { role: "system", content: FS_BASE_RULES + SG_CHAPTER_RULES + "\n\n" + material },
+      { role: "user", content: "写下第 " + (i + 1) + " 段：" + (seg.name || "") + "。只输出故事正文。" }
+    ], {
+      maxTokens: 1400, timeout: 6e4, temperature: 0.9,
+      onDelta: (acc) => { if (live) { const q = live.querySelector("p"); if (q) q.textContent = acc; } fsScroll(); }
+    });
+    const ms = performance.now() - t0;
+    SG_BUSY = false;
+    if (!FS || !sgProgress()) return false;
+    if (!out || !String(out).trim()) {
+      if (live) live.remove();
+      cwApiLog("story_chapter", ms, false, classifyFail());
+      fsSys("这一段没能生成：" + classifyFail() + "。点「继续往下走」可以再试一次（不会用编好的话冒充）。");
+      sgPaint();
+      return false;
+    }
+    const text = String(out).replace(/```[\s\S]*?```/g, "").trim().slice(0, 1800);
+    g.chapters[i] = text;
+    g.at = i + 1;
+    tasks.forEach((c) => { if (g.doneChallenges.indexOf(c.id) < 0) g.doneChallenges.push(c.id); });
+    if (clue && g.foundClues.indexOf(clue) < 0) g.foundClues.push(clue);
+    if (g.at >= p.mainline.length) g.status = "done";
+    fsSave();
+    cwApiLog("story_chapter", ms, true, "第" + (i + 1) + "段/挑战" + tasks.length + "次/线索" + (clue || "无"));
+    sgPaint();
+    fsScroll();
+    speak(text, { key: `sg|${FS.key}|${i + 1}` });
+    return true;
+  }
+
+  /* 选路线：记进权威状态，不同路线后面会遇到不同人物/线索/任务，并自动往下走一段 */
+  async function sgChoose(bid) {
+    const p = sgPlan(), g = sgProgress();
+    if (!p || !g || SG_BUSY || g.status === "done") return;
+    const b = (p.branches || []).find((x) => x.id === bid);
+    if (!b) return;
+    g.branch = bid;
+    g.branchAt = sgSegId(Math.min(g.at, p.mainline.length - 1));
+    fsSave();
+    sgPaint();
+    fsSys("你选了「" + b.name + "」：" + (b.choice || "") + "。故事从这条路接着走。");
+    if (g.at < p.mainline.length) await sgAdvance();
+  }
+
+  /* 插话轮：孩子随时问、随时改，AI 先认真回应，再接回原段落与原任务，不推进进度 */
+  async function sgInterject(text) {
+    if (!FS || FS_BUSY) return;
+    if (!hasChannel("interest")) { fsFail(text, classifyFail("没配通道")); return; }
+    stopSpeak();
+    FS_BUSY = true;
+    const ep = FS_EP;
+    fsAddBubble("kid", text);
+    FS.turns.push({ role: "kid", text, at: new Date().toISOString() });
+    fsSave();
+    fsWait(true);
+    const live = fsAddBubble("ai", "", "fs-live");
+    const msgs = [{ role: "system", content: fsSystem() + SG_INTERJECT_RULES + "\n\n" + sgContextText() }];
+    for (const t of (FS.turns || []).slice(-12)) {
+      msgs.push({ role: t.role === "kid" ? "user" : "assistant", content: String(t.text || "").slice(0, 800) });
+    }
+    msgs.push({ role: "user", content: String(text).slice(0, 2000) });
+    const t0 = performance.now();
+    const out = await ask("interest", msgs, {
+      maxTokens: 900, timeout: 6e4, temperature: 0.9,
+      onDelta: (acc) => { if (live) live.textContent = acc; fsScroll(); }
+    });
+    const ms = performance.now() - t0;
+    fsWait(false);
+    if (ep !== FS_EP || !FS) { FS_BUSY = false; return; }
+    FS_BUSY = false;
+    const g = sgProgress();
+    if (!out || !String(out).trim()) {
+      if (live) live.remove();
+      cwApiLog("story_interject", ms, false, classifyFail());
+      fsFail(text, classifyFail());
+      return;
+    }
+    const reply = String(out).replace(/```[\s\S]*?```/g, "").trim().slice(0, 1500);
+    if (live) live.textContent = reply;
+    cwApiLog("story_interject", ms, true, "");
+    FS.turns.push({ role: "ai", text: reply, at: new Date().toISOString() });
+    if (g) g.interjections.push({ at: g.at, text: String(text).slice(0, 80) });
+    /* 程序级接回：不依赖模型每次都记得写那句话，明确告诉孩子故事还在原进度 */
+    const p2 = sgPlan();
+    if (p2 && g) {
+      const j = Math.min(g.at, p2.mainline.length - 1);
+      const segj = sgSeg(j) || {};
+      fsSys("（故事还停在第 " + (j + 1) + " 段「" + (segj.name || "眼前") + "」，" +
+        (g.status === "done" ? "这一趟已经走完" : "点「继续往下走」接着往下走") +
+        "。刚才问的已经聊完，进度没变。）");
+    }
+    fsUpdateState(text, reply);
+    fsSave();
+    fsScroll();
+    speak(reply, { key: `sgq|${FS.key}|${FS.turns.length}` });
+  }
+
+  /* 进入故事：首次立即摆出任务板并自动写下第 1 段；刷新/重进只重建，不重复生成 */
+  async function sgStart(first) {
+    const g = sgProgress();
+    if (!g) return;
+    sgPaint();
+    if (first && g.at === 0 && g.status !== "done") await sgAdvance();
+    if (FS && !FS.overview) fsEnsureOverview();
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t || !t.closest || !FS) return;
+    if (t.closest("[data-sg-next]")) { sgAdvance(); return; }
+    const r = t.closest("[data-sg-route]");
+    if (r) { sgChoose(r.getAttribute("data-sg-route")); return; }
+    if (t.closest("[data-sg-finish]")) { fsPause(); return; }
+    if (t.closest("[data-sg-chat]")) {
+      fsSys("好，故事先停在这儿，想聊什么随时说。");
+      const box = document.getElementById("fsInput"); if (box) box.focus();
+      return;
+    }
+    if (t.closest("[data-sg-more]")) {
+      fsSys("好呀，下一趟再挑战几关就按这句话算约好了。想现在继续聊也行，随时说。");
+      return;
+    }
+  });
+
+  /* 只读测试钩子 */
+  window.__storyGuide = {
+    progress: () => sgProgress(),
+    board: () => sgBoardHTML(),
+    chapters: () => (sgProgress() || {}).chapters || [],
+    context: () => sgContextText(),
+    start: (first) => sgStart(first),
+    advance: () => sgAdvance(),
+    choose: (id) => sgChoose(id),
+    paint: () => sgPaint(),
+    busy: () => SG_BUSY
+  };
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
     return FS_BASE_RULES + `
@@ -24548,25 +25005,27 @@ ${apSystemText()}
     const turns = (FS.turns || []).map((t) =>
       fsBubbleHTML(t.role, t.text)).join("");
     const body = `<div class="fs-wrap">
-      <div class="fs-meta">${meta}<i>你可以随便说，也可以随时停下</i></div>
+      <div class="fs-meta">${meta}<i>故事自己往前走，你随时能插话</i></div>
+      <div id="sgBoardSlot"></div>
       ${FS.overview ? `<div class="fs-journey"><b>这趟旅程大概会往哪走</b><p>${esc(FS.overview)}</p></div>` : ""}
       ${op.opening ? `<div class="fs-opening"><b>故事从这里开始</b>${esc(op.opening)}${op.tone ? `<small>气氛：${esc(op.tone)}${op.first_clue ? "　·　" + esc(op.first_clue) : ""}</small>` : ""}</div>` : ""}
+      <div id="sgChapters"></div>
       <div class="fs-stream" id="fsStream">${turns}
         <div class="fs-wait" id="fsWait" hidden><span class="fs-dots"><i></i><i></i><i></i></span>正在想…（还没回答，不会用编好的话代替）</div>
       </div>
     </div>`;
     const foot = `<div class="fs-input">
         <div class="cw-free">
-          <textarea class="cw-ta" id="fsInput" rows="1" wrap="soft" maxlength="600" placeholder="想说什么都可以，打字或点话筒说"></textarea>
+          <textarea class="cw-ta" id="fsInput" rows="1" wrap="soft" maxlength="600" placeholder="想问什么、想改什么，随时说（故事会自己往前走）"></textarea>
           <button type="button" class="cw-mic" data-fs-mic aria-label="点一下说话，把话转成文字"><span class="cw-mic-ico">🎤</span><span class="cw-mic-txt">说话</span></button>
         </div>
         <button class="btn btn-accent" id="fsSend" type="button">发送</button>
-        <span class="fs-hint">Enter 发送 · Shift+Enter 换行</span>
+        <span class="fs-hint">随时插话 · Enter 发送</span>
       </div>`;
     const { panel: panel2 } = openSheet({
       eyebrow: "冒险世界 · 自由故事",
       title: String(FS.title || "我们的故事"),
-      sub: "你说一句，世界就往前走一点",
+      sub: "故事按路线自己往前走，你随时能插话、提问、改主意",
       extra: `<div class="fs-topacts">
         <button type="button" data-fs-pause>今天先到这里</button>
         <button type="button" data-fs-back>回到世界选择</button>
@@ -24633,6 +25092,8 @@ ${apSystemText()}
   }
   async function fsSend(text) {
     if (!FS || FS_BUSY) return;
+    /* 有计划：这一句是中途插话，先认真回应再接回原进度，不靠它推进下一段 */
+    if (sgProgress()) return sgInterject(text);
     if (!hasChannel("interest")) {
       fsFail(text, classifyFail("没配通道"));
       return;
@@ -24714,8 +25175,8 @@ ${apSystemText()}
       FS = saved;
       FS_EP++;
       fsRender();
+      sgStart(false);
       fsSys("回到刚才的故事啦，接着聊吧。");
-      fsEnsureOverview();
       return;
     }
     FS_EP++;
@@ -24762,8 +25223,8 @@ ${apSystemText()}
     cwArchive();
     cwSave();
     fsRender();
-    if (!FS.opening) fsOpenStory().then(() => fsEnsureOverview());
-    else fsEnsureOverview();
+    if (!FS.opening) fsOpenStory().then(() => sgStart(true));
+    else sgStart(true);
   }
   window.freeStoryEnter = freeStoryEnter;
 
