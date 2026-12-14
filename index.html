@@ -25708,6 +25708,16 @@ ${qzScopeText()}
       title: "月球基地的饮水危机",
       role: "月球基地的小小科学顾问",
       setting: "月球基地的净水设备坏了，只剩一桶混着细沙和食盐的水，以及一块滤布、一个锅、一个可以加热的装置、一个空容器。你是基地的小小科学顾问。",
+      /* 故事启动：五件事（我在哪里 / 发生了什么 / 我扮演什么 / 要经历什么 / 最终完成什么）。
+         与下面的 phases 素材分开，只在新建世界时讲一次，不占探索轮数、不剧透答案与转折。 */
+      intro: {
+        where: "欢迎来到月球基地！这里有一群宇航员正在工作，窗外是灰灰的月壤，基地里喝的、用的水都得靠自己处理。",
+        what: "可是基地的净水设备突然出了问题，大家的饮用水供应遇到了麻烦，得在设备修好之前想办法撑过去。",
+        role: "你现在是基地临时任命的任务负责人，也是小小科学顾问，要和基地成员一起把水处理好，还要把有限的水安排妥当。",
+        journey: "接下来我们会遇到几件要动脑筋的事：怎样把混在一起的东西分开；水不够的时候应该怎么安排；如果基地成员不同意你的决定，又该怎么把话说清楚；情况变了以后，还要重新想想原来的判断。",
+        goal: "我们的最终任务是：解决基地的饮水危机，让基地恢复稳定运行，并拿出一个能持续利用水资源的办法。",
+        invite: "不着急，想到什么可以随时说，也可以先问一句背景。准备好了吗？我们开始吧！"
+      },
       phases: [
         {
           facts: "月球基地的净水设备出了故障，现在有一桶水，里面混着细沙和食盐。基地只剩下这一桶水，必须尽可能把里面的东西分开，不能浪费。桌上有：一块滤布、一个锅、一个可以加热的装置、一个空容器。注意一个容易忽略的问题：盐已经溶解在水里了，它和沙子可不一样。",
@@ -25876,6 +25886,63 @@ ${qzScopeText()}
     e.proposals = e.proposals.slice(-8);
   }
 
+  /* ===== 故事启动机制：任何主题都先讲清「五件事」，再进入第一个探索问题 =====
+     与 P1-a 事实管理代码完全分开：开场介绍由程序按结构化规格生成、以 AI 口吻呈现，
+     不额外调用模型、不新增 API 通道、不改 EX_PHASES / 五阶段机制 / T08 12 条 /
+     AP / OV / SG / QZ / WM / 世界创建流程 / 月球案例的 phases 素材。
+     五件事：我在哪里、发生了什么、我扮演什么、这次要经历什么、最终要完成什么。
+     played 与文本写进 explore 存档：只在新建世界时播放一次，刷新与继续体验不重播；
+     开场不计入 e.round，只有一个问题自然承接开场情境。 */
+  function exIntroSpec() {
+    const c = exCase();
+    if (c && c.intro) return Object.assign({ title: c.title, case: c.id }, c.intro);
+    /* 通用派生：从 AdventurePlan 与孩子自己写下的世界设定取素材，套同一套五件事规格 */
+    const p = (FS && FS.adventure) || null;
+    const st = (FS && FS.state) || {};
+    const title = String((FS && FS.title) || "这个世界");
+    const where = [
+      p && p.background ? String(p.background).slice(0, 240) : "",
+      st.place ? "眼前就在 " + String(st.place).slice(0, 60) : "",
+      FS && FS.setting ? String(FS.setting).slice(0, 240) : ""
+    ].filter(Boolean).join("\n") || "这是你亲手搭出来的世界，先看看眼前有什么。";
+    const what = p && p.cause ? String(p.cause).slice(0, 200)
+      : "这个世界刚遇到一件需要弄清楚的事，得有人认真看一看、想一想。";
+    const goal = (p && p.goal) || (FS && FS.pref && FS.pref.goal) ||
+      "把这趟探险里遇到的问题查明白，给出一个能说清理由的办法";
+    const route = p && Array.isArray(p.mainline) ? p.mainline.slice(0, 5)
+      .map((m) => m && (m.place || m.name)).filter(Boolean).join("、") : "";
+    return {
+      title, case: "world",
+      where: "欢迎来到「" + title + "」。\n" + where,
+      what: "发生了什么：" + what + " 这就是我们今天要出发的原因。",
+      role: "你是这趟探险的小小负责人，看到什么、想怎么做、觉得哪里不对，都由你来说。",
+      journey: "这次要经历什么：先观察眼前发生了什么，再想清楚背后的原因，接着做选择、说明理由，必要时还要和别人把话讲清楚。"
+        + (route ? "一路会经过 " + route + "。" : "遇到的人和你自己的决定会让事情往下走。")
+        + "中途改主意、想追问，或者觉得题目本身有问题，随时都可以说。",
+      goal: "我们的最终任务是：" + String(goal).slice(0, 160) + "。",
+      invite: "不着急，想到什么随时说；准备好了吗？我们开始吧！"
+    };
+  }
+  function exIntroText(spec) {
+    return [spec.where, spec.what, spec.role, spec.journey, spec.goal, spec.invite]
+      .filter(Boolean).join("\n\n");
+  }
+  /* 只播放一次：text / played / goal 落进 explore 存档，恢复与刷新都从这里读 */
+  function exIntroPlay() {
+    const e = exEnsure();
+    if (!FS || !e || (e.intro && e.intro.played)) return false;
+    const spec = exIntroSpec();
+    const text = exIntroText(spec);
+    e.intro = { played: true, at: new Date().toISOString(), case: spec.case,
+      goal: spec.goal, text: text };
+    e.log.push({ role: "intro", text: text.slice(0, 400), at: e.intro.at });
+    fsAddBubble("ai", text, "ex-intro");
+    FS.turns.push({ role: "ai", text: text, at: e.intro.at, exIntro: true });
+    fsSave();
+    fsScroll();
+    return true;
+  }
+
   /* 从 AdventurePlan / 世界设定里取本阶段的素材：同一套机制，换主题照样能跑 */
   function exWorldFacts(ph) {
     const p = FS && FS.adventure;
@@ -25933,7 +26000,7 @@ ${qzScopeText()}
     const twistLines = st.spec
       ? st.twists.map((x) => `  - ${x.id}：${x.text}（${x.effect}）`).join("\n")
       : "（无）";
-    const recent = e.log.slice(-5).map((x) => `  ${x.role === "kid" ? "孩子" : "AI"}：${String(x.text || "").slice(0, 220)}`).join("\n");
+    const recent = e.log.slice(-5).filter((x) => x && x.role !== "intro").map((x) => `  ${x.role === "kid" ? "孩子" : "AI"}：${String(x.text || "").slice(0, 220)}`).join("\n");
     const asked = e.log.filter((x) => x.role === "ai").slice(-6).map((x) => String(x.text || "").slice(0, 100)).join("\n  - ");
     let diff = "";
     try { diff = qzDifficultyText({ kind: ph.key, topic: ph.goal }); } catch (err) { diff = "（按孩子所在年级的常规内容）"; }
@@ -25962,6 +26029,12 @@ ${facts}
 ${c && src ? "【本阶段建议的那个核心问题（可以换成自己的话问，但目标不能变）】\n" + src.ask + "\n【内部知识要点，绝不念给孩子】\n" + src.key + "\n【反馈时要注意】\n" + src.check : "【本阶段程序校验要点】问题要有明确目标、有足够背景，落在一个真实可考的知识点或需要权衡的真实判断上；不写成脱离世界的课本练习题。"}
 
 ${e.current ? "【上一轮问孩子的问题】" + e.current.q + "\n【上一轮内部要点，绝不念给孩子】" + (e.current.key || "") : ""}
+
+【新故事开场时已经讲给孩子的话（只讲过这一次；不要复述，也不要另起一个无关场景）】
+${e.intro ? String(e.intro.text).slice(0, 700) : "（这是恢复的存档，按当前故事状态继续）"}
+【本次探索的终点任务（程序权威，不许改变、不许提前揭晓做法）】
+${e.intro ? e.intro.goal : "（按存档当前状态继续）"}
+孩子改变主意或提出不同路线时可以调整探索方向，但这次的终点任务不能丢。
 
 【最近几轮真实对话（按时间）】
 ${recent || "（还没有）"}
@@ -26052,7 +26125,7 @@ ${scope}
     const live = fsAddBubble("ai", "", "fs-live");
     const sys = FS_BASE_RULES + "\n\n" + EX_SYS + "\n\n" + exMaterial();
     const user = first
-      ? "开始第 1 轮：把本阶段的情境摆清楚，然后向孩子提出那个有明确目标的问题。只输出 JSON。"
+      ? "开始第 1 轮：开场介绍已经讲完，这是第一个真正的问题。要自然承接开场里的处境与终点任务，把本阶段的情境摆清楚，然后向孩子提出那个有明确目标的问题；只问一个主要问题，不要把开场内容再复述一遍，也不要连着抛出多个问题。只输出 JSON。"
       : "孩子刚才说：" + String(kidText).slice(0, 600) +
         "\n先针对这句给出有内容的 feedback，再提出下一轮那个有明确目标的问题，并写清 why 与 next。只输出 JSON。";
     const t0 = performance.now();
@@ -26117,7 +26190,10 @@ ${scope}
     const e = exEnsure();
     exPaint();
     if (e.done || e.current) return;
-    if (first || e.round === 0) exRun("", true);
+    if (first || e.round === 0) {
+      exIntroPlay();   /* 只在新故事启动时介绍一次；不计入正式探索轮数，恢复路径走 exResume 不重播 */
+      exRun("", true);
+    }
   }
   function exResume() {
     if (!FS) return;
@@ -26244,6 +26320,10 @@ ${scope}
     material: () => exMaterial(),
     facts: () => exFactState(exEnsure() || { log: [], changes: [], proposals: [] }),
     factConflict: (o) => exFactConflict(o || {}, exEnsure() || { log: [], changes: [], proposals: [] }),
+    intro: () => (exEnsure() || {}).intro || null,
+    introSpec: () => exIntroSpec(),
+    introText: () => exIntroText(exIntroSpec()),
+    introPlay: () => exIntroPlay(),
     start: (f) => exStart(f === undefined ? true : f),
     run: (t, f) => exRun(t, Boolean(f)),
     resume: () => exResume(),
