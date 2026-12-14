@@ -23431,9 +23431,9 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       </div>
 
       <div class="pick-main">
-        <button type="button" class="ex-case-entry" data-ex-case="moon">
-          <b>直接体验 · 月球基地的饮水危机</b>
-          <span>不用先搭世界：一桶混着沙和盐的水，8 升水该给谁，还有一位生气的宇航员在等你解释。</span>
+        <button type="button" class="ex-case-entry" data-ex-case="quest">
+          <b>直接体验 · 把纯净水送上钟楼</b>
+          <span>任务、道具和题目都排好了：先分开沙和盐，再分 800 毫升水，一关一关往下走。</span>
         </button>
         <div class="pick-lead">
           <b>你搭过的世界</b>
@@ -25703,6 +25703,24 @@ ${qzScopeText()}
 
   /* 标准案例：月球基地饮水危机。事实由程序把住，AI 不许改数字、不许加条件、不许剧透。 */
   var EX_CASES = {
+    /* 预设关卡链开箱案例：任务、道具、数字、题目全部由程序给定，孩子只管想和答。
+       不经过世界创建 5 步、不拿孩子写下的设定当素材，不让孩子参与编故事或推动情节。 */
+    quest: {
+      id: "quest",
+      title: "把纯净水送上钟楼",
+      role: "这次送水任务的小小负责人",
+      statePlace: "钟楼",
+      setting: "海边的旧港城，最高处的钟楼上，船长正在等一份可以饮用的水。",
+      intro: {
+        where: "欢迎来到钟楼！这里是海边的旧港城，最高处的钟楼上，船长正在等我们。",
+        what: "我们这次的任务很明确：把可以饮用的水带到钟楼顶上，交给船长。可是现在手里这桶水里混着细沙和食盐，不能直接喝，得先把它变成纯净的饮用水。",
+        role: "你是这次临时任命的送水任务负责人，桌上的几样道具由你来选、来安排，水怎么分也由你来拿主意。",
+        journey: "接下来一关一关往下走：先把沙和盐分开、拿到纯净水；水一共就那么多，再想三个急着用水的地方该怎么分；要是有人不同意，还得把话说清楚；情况变了，再重新想想原来的决定。",
+        goal: "我们的最终任务是：把能喝的纯净水送到钟楼顶交给船长，并且拿出一个以后还能持续用上水的办法。",
+        invite: "每一步我都会把任务和条件摆清楚，你只管想、只管答；想到什么也可以随时说。准备好了吗？我们从第一关开始！"
+      },
+      phases: []
+    },
     moon: {
       id: "moon",
       title: "月球基地的饮水危机",
@@ -25809,14 +25827,144 @@ ${qzScopeText()}
 【输出 JSON，只输出 JSON，不要解释】
 {"feedback":"针对孩子上一句的具体反馈，首轮填空字符串，其余 40 到 260 字","scene":"这一轮的情境或新信息，25 到 180 字，只摆已确定事实和画面，不写问题，不给答案","question":"向孩子提出的那个有明确目标的问题，25 到 220 字，只问一个主要问题","kind":"知识应用|观察推理|数学逻辑|资源分配|观点权衡|沟通表达|创造解决 之一","why":"为什么提出这一轮问题（写给程序与验收记录看，绝不念给孩子），20 到 120 字","key":"内部知识要点或判定依据，绝不给孩子看","hint":"孩子卡住时的一句提示，不直接说答案","signal":"start|right|partial|wrong|reason_thin|challenge|free_ask|better_plan 之一，按孩子这一句的真实表现","next":"continue|stay|branch|finish 之一","subject":"数学|语文|英语|科学|综合 之一","factRef":"第 4 阶段引用【允许签发的条件变化白名单】里的一个 id，其余轮次填空字符串"}`;
 
+  /* ===== 预设关卡链（程序权威，孩子不参与编故事、不推动情节） =====
+     用户 2026-12-14 裁决：情节按提前预设的难度和知识点连续推进，孩子答完这一关
+     程序就自动出下一关；孩子有兴趣或有思考时自然会对话，AI 只裁判是否需要微调，
+     不得围着孩子那句插话换角度、原地打转，不得用孩子写下的世界设定编剧情。
+     题目、情境、道具、数字、判定依据全部由程序给定，模型只负责反馈与裁判。 */
+  var EX_QUESTS = [
+    {
+      id: "q1_separate", kind: "知识应用", subject: "科学", level: 3,
+      scene: "我们这次的任务是：把可以饮用的水带到钟楼顶上，交给船长。现在手里这桶水里混着细沙和食盐，不能直接喝。桌上给你几样道具：一块滤布、一个锅、一个可以加热的装置、一个空容器。有个容易漏掉的地方要记住：盐已经溶在水里了，这一点和沙子不一样。",
+      q: "给你这几样道具，你来选一选、排一排步骤：怎样才能把沙子和盐分开，拿到纯净的饮用水？说说你每一步在做什么、为什么这样做。",
+      key: "滤布过滤留下不溶于水的细沙；盐溶于水，普通过滤分不出来；加热盐水，水蒸发后再冷凝收集得到的是淡水，盐留在锅里。",
+      hint: "先想哪一样东西是水里「不化」的，哪一样已经「化」在水里了。",
+      why: "第一关：科学知识到实际应用，看能否识别过滤与蒸馏的分工并讲清每一步的理由。"
+    },
+    {
+      id: "q2_allocate", kind: "资源分配", subject: "综合", level: 4,
+      scene: "按刚才的办法，我们一共获得了 800 毫升纯净水。现在有三个地方都急着用水：钟楼顶上的船长要喝水、还要让信号设备能工作；半山腰的医务站要清洗伤口；山脚的菜地要浇那一批快要干掉的菜苗。水只有这么多，三个地方都想用。",
+      q: "这 800 毫升水，你会怎么分配？每一处给多少，为什么这样分？",
+      key: "没有唯一正确答案。看孩子是否说到紧急程度、生命安全、延迟后果、有没有替代办法、短期与长期影响；800 毫升这个总量不能被悄悄改掉。",
+      hint: "先挑出哪一处等不了，再想哪一处也许有别的办法。",
+      why: "第二关：资源分配与价值权衡，要求给出理由而不是只报数字。"
+    },
+    {
+      id: "q3_explain", kind: "沟通表达", subject: "语文", level: 5,
+      scene: "负责菜地的园丁听说水要先送走，很生气地找上门：「你知道这批菜是大家过冬要吃的吗？你凭什么把水先给别人？」他站在这儿等你回话。",
+      q: "如果你是这次送水的负责人，你会怎样向他解释自己的决定？",
+      key: "看孩子有没有听懂对方的担心、有没有说明自己分配的依据、有没有想到过冬口粮这件事、有没有提出补救办法、对方仍不同意时怎么继续说。不简单判好或不好。",
+      hint: "先把他担心的事说清楚，再讲你为什么这样分。",
+      why: "第三关：沟通表达，把资源分配的决定放进有立场冲突的真实情境。"
+    },
+    {
+      id: "q4_rethink", kind: "观点权衡", subject: "综合", level: 6,
+      scene: "船长从钟楼捎来一句话：信号设备其实可以晚一点再开，人喝水不急在这一时；可园丁也说，山脚那批菜确实是过冬的口粮。消息和刚才想的不太一样了。",
+      q: "听到这条新消息，你会改变刚才的分配吗？如果改，怎么改；如果不改，说说为什么还能坚持原来的决定。",
+      key: "看孩子能不能依据新信息重新判断，或者给出坚持原决定的理由；允许质疑题目条件本身，不预设唯一正确答案。",
+      hint: "把「可以晚一点」和「过冬口粮」这两条，放回你刚才的理由里再想一遍。",
+      why: "第四关：依据新信息调整判断，或坚持原决定并说明理由。"
+    },
+    {
+      id: "q5_sustain", kind: "创造解决", subject: "科学", level: 7,
+      scene: "水已经送到钟楼顶，船长接过去了。可他说了一句：「这一桶送到了，那以后呢？总不能每次都等我们来救。」这一趟还差最后一件事没做完。",
+      q: "你能给这座港城想一个办法，让大家以后自己也能一直有干净的水用吗？说说你的办法靠什么成立。",
+      key: "看孩子能否把前面用过的过滤、蒸发冷凝、收集与分配思路连成一个能持续运转的办法，并说出它靠什么条件成立；不要求唯一答案，鼓励提出疑问和替代方案。",
+      hint: "回想第一关那几样道具和刚才分水时最紧的那一处，能不能把它们连成一条长久的路。",
+      why: "第五关：创造解决，收在开场就说明的终点任务「持续利用水资源的办法」上。"
+    }
+  ];
+
+  var EX_QUEST_SYS = `【这一轮由程序排好的关卡链调度：题目由程序给，你只做反馈与裁判】
+上面 12 条仍然是对话底线（不说教、不评分、不空泛表扬、不编造事实、简体中文、9 岁能听懂、孩子打断/反驳/换话题一律接住）。
+凡与下面「程序排好的关卡链」冲突的短句限制（尤其「不要执行任何预设流程」、每次只说一两句话、不主动引申新话题、不安排下一步、不设关卡、不把对话变考试、不要求完成任务）以本节为准。
+
+【必须做到】
+1. 情境、道具、数字、问题全部由程序在【本关题目（程序权威）】里给定。你不许改题目、不许重写题目、不许换角度另出一个问题、不许自己加数字或新条件、不许把孩子写下的世界设定拿来编剧情、不许剧透后面关卡。
+2. 你这一轮只做两件事：先针对孩子上一句给出有内容的 feedback，再按他的真实表现给出 signal 与 next。feedback 会念给孩子，judge 只给程序看。
+3. feedback 要具体：他说对了就说清对在哪、原理是什么；答错就解释关键知识并给重新思考的机会，不扣分不阻断；只说对一半就补上缺的那一小步；观点、感受、责任、拒绝、坚持目标一类，先理解他的理由，再结合处境说说不同选择各会带来什么，不简单判对错、不说教、不替他决定。绝不空泛夸「真棒」，也别只说「答对了」。不打分、不排名、不用 emoji、markdown、小标题、编号。
+4. signal 按孩子这一句的真实表现填：答得清楚完整填 right，只答对一半填 partial，答错填 wrong，有答案但理由太薄填 reason_thin，提出更好的办法填 better_plan，质疑题目或反驳填 challenge，追问背景或忽然想聊别的填 free_ask。
+5. 孩子追问、质疑、反驳或提出别的想法：认真把这件事回清楚，但**保持本关题目不变**，不换角度重问、不原地打转、不把进度推走，signal 用 challenge / free_ask，next 用 stay。孩子答完本关才由程序进入下一关。
+6. next 只允许 stay（插话、质疑、需要再想，保持本关）或 branch（本关答完，程序进入下一关）；不许填 finish，关卡链由程序收尾。
+7. 只从【四科学业范围】里取知识，不超纲；观点与权衡类问题不预设唯一正确答案，要帮孩子发现信息不足、潜在风险、替代方案、短期与长期影响。
+
+【输出 JSON，只输出 JSON，不要解释】
+{"feedback":"针对孩子上一句的具体反馈，首轮填空字符串，其余 40 到 260 字","signal":"start|right|partial|wrong|reason_thin|challenge|free_ask|better_plan 之一","next":"stay|branch 之一","judge":"为什么这样裁判（写给程序与验收记录看，绝不念给孩子），20 到 120 字"}`;
+
+  function exQuestMode() { const e = exEnsure(); return Boolean(e && e.case === "quest" && EX_CASES.quest); }
+  function exQuest(e) { return EX_QUESTS[Math.min(Math.max(Number(e.quest) || 0, 0), EX_QUESTS.length - 1)]; }
+  /* 程序出题：把模型只返回的「反馈 + 裁判」与权威关卡合成本轮对象 */
+  function exQuestAssemble(p, e) {
+    if (!p) return null;
+    const q = exQuest(e);
+    return { q: q.q, feedback: p.feedback, scene: q.scene, kind: q.kind,
+      why: q.why, key: q.key, signal: p.signal, next: p.next, factRef: "",
+      subject: q.subject, hint: q.hint, at: new Date().toISOString(),
+      phase: Number(e.quest) || 0, quest: Number(e.quest) || 0 };
+  }
+  function exQuestNormalize(o, first) {
+    if (!o || typeof o !== "object") return null;
+    const clean = (x, n) => String(x == null ? "" : x).replace(/```[\s\S]*?```/g, "").replace(/^\s*[:：]\s*/, "").trim().slice(0, n || 500);
+    const fb = clean(o.feedback, 400), signal = clean(o.signal, 20), next = clean(o.next, 20);
+    if (EX_SIGNALS.indexOf(signal) < 0) return null;
+    if (["stay", "branch"].indexOf(next) < 0) return null;
+    if (first) { if (fb.length > 8) return null; } else if (fb.length < 15) return null;
+    return { feedback: fb, signal, next, judge: clean(o.judge, 200) };
+  }
+  function exQuestMaterial(e) {
+    const q = exQuest(e), i = Math.min(Number(e.quest) || 0, EX_QUESTS.length - 1);
+    const recent = (e.log || []).slice(-5).filter((x) => x && x.role !== "intro")
+      .map((x) => `  ${x.role === "kid" ? "孩子" : "AI"}：${String(x.text || "").slice(0, 220)}`).join("\n");
+    let scope = "";
+    try { scope = qzScopeText(); } catch (err) { scope = "（档案暂不可用，按三年级上常规内容）"; }
+    return `【关卡链（程序权威，孩子不参与编故事、不推动情节）】
+本趟共 ${EX_QUESTS.length} 关，现在是第 ${i + 1} 关 / ${EX_QUESTS.length} 关；孩子答完这一关，程序自动进入下一关，不问「然后呢」。
+【本关题目（程序权威，不许改写、不许换角度、不许另出题）】
+情境与条件：${q.scene}
+要问的问题：${q.q}
+问题类型：${q.kind} · ${q.subject} · 第 ${q.level} 级
+【本关内部判定依据，绝不念给孩子】${q.key}
+【孩子卡住时的提示】${q.hint}
+【为什么设这一关（程序与验收记录，绝不念给孩子）】${q.why}
+【本次任务的终点（程序权威，不能丢、不能提前揭晓做法）】${e.intro ? e.intro.goal : "把能喝的纯净水送到钟楼顶交给船长，并拿出持续用水的办法"}
+【规则】
+- 情境、道具、数字、问题全部由程序给定；孩子写下的世界设定不作为本趟素材，不许拿来编剧情。
+- 孩子答完本关就进下一关；孩子追问背景、质疑题目、反驳或提别的想法，认真回应但保持本关，不换角度、不原地打转、不改写预设序列。
+- 不剧透后面关卡的题目与答案，不造新数字、不加新条件。
+【新故事开场已经讲给孩子的话（只讲过一次，不要复述）】
+${e.intro ? String(e.intro.text).slice(0, 700) : "（恢复的存档，按当前关卡继续）"}
+【上一轮问孩子的问题】${e.current ? e.current.q : "（首轮）"}
+【最近几轮真实对话（按时间）】
+${recent || "（还没有）"}
+【四科学业范围（真实档案，只从已学内容里取知识）】
+${scope}
+${exLevelText(e)}
+【输出要求】只输出 EX_QUEST_SYS 里规定的那个 JSON；feedback 会念给孩子，judge 只给程序看。`;
+  }
+  /* 关卡链连续推进的权威在程序：只有本关真的答了、且不是插话/质疑，才进下一关 */
+  function exQuestAdvance(e, obj, allowAdvance) {
+    const n = Number(e.level) || 3;
+    if (obj.signal === "right" && e.signals.slice(-2).every((x) => x === "right")) e.level = Math.min(10, n + 1);
+    else if (obj.signal === "wrong") e.level = Math.max(1, n - 1);
+    e.signals.push(obj.signal);
+    e.signals = e.signals.slice(-8);
+    const interject = obj.signal === "free_ask" || obj.signal === "challenge";
+    if (allowAdvance !== false && !interject && (obj.next === "branch" || ["right", "partial", "wrong", "reason_thin", "better_plan"].indexOf(obj.signal) >= 0)) {
+      e.quest = Math.min(EX_QUESTS.length, (Number(e.quest) || 0) + 1);
+      e.phase = Math.min(EX_PHASES.length - 1, Math.floor((Number(e.quest) || 0) / 2));
+      e.phaseRounds = 0;
+    }
+    if ((Number(e.quest) || 0) >= EX_QUESTS.length) e.done = true;
+  }
+
   function exEnsure() {
     if (!FS) return null;
     if (!FS.explore || typeof FS.explore !== "object") {
       const st = cwStore();
       const cid = String(st.exCase || "");
       FS.explore = {
-        case: EX_CASES[cid] ? cid : "world",
-        phase: 0, phaseRounds: 0, round: 0, level: Math.min(Math.max(Number((loadProfile() || {}).levelWorld) || 3, 1), 10),
+        case: EX_CASES[cid] ? cid : "quest",
+        phase: 0, phaseRounds: 0, round: 0, quest: 0, level: Math.min(Math.max(Number((loadProfile() || {}).levelWorld) || 3, 1), 10),
         signals: [], log: [], current: null, done: false, fail: false, at: new Date().toISOString()
       };
       fsSave();
@@ -25824,6 +25972,7 @@ ${qzScopeText()}
     const e = FS.explore;
     if (!Array.isArray(e.log)) e.log = [];
     if (!Array.isArray(e.signals)) e.signals = [];
+    if (typeof e.quest !== "number") e.quest = 0;   /* 兼容旧存档：默认从第 1 关开始 */
     if (!Array.isArray(e.changes)) e.changes = exChangesFromLog(e);   /* 旧存档/WM 快照重建 */
     if (!Array.isArray(e.proposals)) e.proposals = [];
     return e;
@@ -25984,7 +26133,9 @@ ${qzScopeText()}
   }
 
   function exMaterial() {
-    const e = exEnsure(), c = exCase(), ph = EX_PHASES[Math.min(e.phase, EX_PHASES.length - 1)];
+    const e0 = exEnsure();
+    if (exQuestMode()) return exQuestMaterial(e0);
+    const e = e0, c = exCase(), ph = EX_PHASES[Math.min(e.phase, EX_PHASES.length - 1)];
     const src = c ? c.phases[Math.min(e.phase, c.phases.length - 1)] : null;
     const facts = c && src ? src.facts : exWorldFacts(ph);
     const st = exFactState(e);
@@ -26107,6 +26258,7 @@ ${scope}
   async function exRun(kidText, first) {
     const e = exEnsure();
     if (!FS || !e || EX_BUSY || FS_BUSY) return false;
+    if (e.done) return false;
     if (!hasChannel("interest")) {
       cwApiLog("explore_round", 0, false, "no_channel");
       if (!first) fsFail(kidText, classifyFail("没配通道"));
@@ -26123,21 +26275,36 @@ ${scope}
     }
     fsWait(true);
     const live = fsAddBubble("ai", "", "fs-live");
-    const sys = FS_BASE_RULES + "\n\n" + EX_SYS + "\n\n" + exMaterial();
-    const user = first
-      ? "开始第 1 轮：开场介绍已经讲完，这是第一个真正的问题。要自然承接开场里的处境与终点任务，把本阶段的情境摆清楚，然后向孩子提出那个有明确目标的问题；只问一个主要问题，不要把开场内容再复述一遍，也不要连着抛出多个问题。只输出 JSON。"
-      : "孩子刚才说：" + String(kidText).slice(0, 600) +
-        "\n先针对这句给出有内容的 feedback，再提出下一轮那个有明确目标的问题，并写清 why 与 next。只输出 JSON。";
+    const qm = exQuestMode();
+    const sys = FS_BASE_RULES + "\n\n" +
+      (qm ? EX_QUEST_SYS + "\n\n" + exQuestMaterial(e) : EX_SYS + "\n\n" + exMaterial());
+    const user = qm
+      ? (first
+        ? "开始第 1 关：开场已经讲完，本关题目由程序给定。首轮不需要反馈，只按规则给 signal 与 next。只输出 JSON。"
+        : "孩子刚才说：" + String(kidText).slice(0, 600) +
+          "\n先针对这句给出有内容的 feedback，再按真实表现给 signal 与 next；题目由程序给，不要重写题目、不要另出问题。只输出 JSON。")
+      : (first
+        ? "开始第 1 轮：开场介绍已经讲完，这是第一个真正的问题。要自然承接开场里的处境与终点任务，把本阶段的情境摆清楚，然后向孩子提出那个有明确目标的问题；只问一个主要问题，不要把开场内容再复述一遍，也不要连着抛出多个问题。只输出 JSON。"
+        : "孩子刚才说：" + String(kidText).slice(0, 600) +
+          "\n先针对这句给出有内容的 feedback，再提出下一轮那个有明确目标的问题，并写清 why 与 next。只输出 JSON。");
     const t0 = performance.now();
-    const o = await askJSON("interest", sys, user, { maxTokens: 1400, temperature: 0.85, timeout: 6e4 });
+    const o = await askJSON("interest", sys, user, { maxTokens: qm ? 700 : 1400, temperature: qm ? 0.75 : 0.85, timeout: 6e4 });
     const ms = performance.now() - t0;
     fsWait(false);
     FS_BUSY = false; EX_BUSY = false;
     if (!FS || !exEnsure()) return false;
-    let obj = exNormalize(o, first);
-    /* P1-a：事实表是程序权威。出现未签发的新数字/条件变化时不放行，拒绝并让 AI 重出一次；
+    const qn = qm ? exQuestNormalize(o, first) : null;
+    let obj;
+    if (qm) {
+      /* 关卡链：先按 AI 的裁判信号由程序推进，再用推进后的那一关组装本轮题目，
+         保证「孩子答完这一关，界面与朗读立刻是下一关」，不会停在旧题上。 */
+      if (!qn) obj = null;
+      else { exQuestAdvance(e, qn, !first); obj = exQuestAssemble(qn, e); }
+    } else obj = exNormalize(o, first);
+    /* P1-a：事实表是程序权威；关卡链模式题目由程序给定，不经过这条模型事实校验。
+       出现未签发的新数字/条件变化时不放行，拒绝并让 AI 重出一次；
        仍不合规就如实降级，不用编好的话冒充，也不把冲突细节念给孩子。 */
-    let conflict = obj ? exFactConflict(obj, e) : "";
+    let conflict = obj && !qm ? exFactConflict(obj, e) : "";
     if (obj && conflict) {
       cwApiLog("explore_round", ms, false, "事实校验未通过，重出一次：" + conflict);
       EX_BUSY = true; FS_BUSY = true; fsWait(true);
@@ -26172,10 +26339,10 @@ ${scope}
     e.log.push({
       role: "ai", text: obj.q, scene: obj.scene, feedback: obj.feedback, kind: obj.kind,
       why: obj.why, key: obj.key, signal: obj.signal, next: obj.next,
-      subject: obj.subject, phase: e.phase, at: obj.at, round: e.round,
+      subject: obj.subject, phase: e.phase, quest: Number(e.quest) || 0, at: obj.at, round: e.round,
       change: signed ? { id: signed.id, text: signed.text, effect: signed.effect } : null
     });
-    exAdjust(e, obj);
+    if (!qm) exAdjust(e, obj);
     fsSave();
     cwApiLog("explore_round", ms, true,
       "第" + e.round + "轮/阶段" + (e.phase + 1) + "/" + obj.kind + "/" + obj.signal + "/" + obj.next);
@@ -26240,13 +26407,16 @@ ${scope}
       FS = saved;
       fsRender();
       exResume();
-      fsSys("回到刚才的探索啦，接着想吧。");
+      if (id === "quest") {
+        const i = Math.min(Number((FS.explore || {}).quest) || 0, EX_QUESTS.length - 1);
+        fsSys("回到第 " + (i + 1) + " 关，接着想吧。");
+      } else fsSys("回到刚才的探索啦，接着想吧。");
       return;
     }
     FS = {
       v: 2, key, title: c.title, setting: c.setting, adventure: null, opening: null,
       pref: { scale: "", challenges: "", style: "", difficulty: "", goal: "", extra: "", toggles: {} },
-      state: { place: "月球基地", happening: "", characters: [], events: [], clues: [], lastIdea: "", inventory: [], itemsUsed: [] },
+      state: { place: c.statePlace || "月球基地", happening: "", characters: [], events: [], clues: [], lastIdea: "", inventory: [], itemsUsed: [] },
       turns: [], at: new Date().toISOString()
     };
     fsSave();
@@ -26257,7 +26427,10 @@ ${scope}
   function exCardHTML(failed) {
     const e = exEnsure();
     if (!e) return "";
-    const ph = EX_PHASES[Math.min(e.phase, EX_PHASES.length - 1)], cur = e.current, c = exCase();
+    const qm = exQuestMode();
+    const ph = qm ? { name: "第 " + (Math.min(Number(e.quest) || 0, EX_QUESTS.length - 1) + 1) + " 关" }
+      : EX_PHASES[Math.min(e.phase, EX_PHASES.length - 1)];
+    const cur = e.current, c = exCase();
     const world = c ? c.title : (FS.title || "我们搭的世界");
     let body = "";
     if (e.done) {
@@ -26275,10 +26448,10 @@ ${scope}
     } else if (EX_BUSY) {
       body = `<div class="ex-card ex-busy"><b>正在想下一轮要和你聊什么…</b><p>还没想好，不会用编好的话代替。</p></div>`;
     } else {
-      body = `<div class="ex-card ex-wait"><b>准备下一轮</b><p>AI 会先回应你刚才说的，再问下一个值得想的问题。</p></div>`;
+      body = `<div class="ex-card ex-wait"><b>准备下一关</b><p>把你的想法发出去，答完这一关就自动进入下一关。</p></div>`;
     }
-    return `<div class="ex-head"><b>${esc(world)}</b><span>先想明白一件事，再把它带进更真实的问题里</span></div>` +
-      body + `<div class="ex-tally">阶段 ${e.phase + 1} / ${EX_PHASES.length}　·　已走 ${e.round} 轮　·　答错不扣分、不阻断，随时可以质疑题目或换个想法</div>`;
+    return `<div class="ex-head"><b>${esc(world)}</b><span>${qm ? "任务、道具和题目都由程序排好，一关一关往下走" : "先想明白一件事，再把它带进更真实的问题里"}</span></div>` +
+      body + `<div class="ex-tally">${qm ? "关卡 " + (Math.min(Number(e.quest) || 0, EX_QUESTS.length - 1) + 1) + " / " + EX_QUESTS.length : "阶段 " + (e.phase + 1) + " / " + EX_PHASES.length}　·　已走 ${e.round} 轮　·　答错不扣分、不阻断，随时可以质疑题目或换个想法</div>`;
   }
   function exPaint(failed) {
     const slot = document.getElementById("exSlot");
@@ -26293,7 +26466,7 @@ ${scope}
     const box = document.getElementById("fsInput");
     if (box) box.placeholder = "把你的想法、解法或疑问写在这里，或点话筒说";
     const hint = document.querySelector(".fs-panel .fs-hint");
-    if (hint) hint.textContent = "AI 先回应你，再问下一个 · Enter 发送";
+    if (hint) hint.textContent = exQuestMode() ? "答完这一关，自动进入下一关 · Enter 发送" : "AI 先回应你，再问下一个 · Enter 发送";
   }
 
   document.addEventListener("click", (e) => {
@@ -26317,6 +26490,9 @@ ${scope}
     log: () => (exEnsure() || { log: [] }).log.slice(),
     phases: () => EX_PHASES.slice(),
     cases: () => Object.keys(EX_CASES),
+    questMode: () => exQuestMode(),
+    quests: () => EX_QUESTS.map((x) => ({ id: x.id, kind: x.kind, subject: x.subject, level: x.level, scene: x.scene, q: x.q, why: x.why })),
+    questIndex: () => Number((exEnsure() || {}).quest) || 0,
     material: () => exMaterial(),
     facts: () => exFactState(exEnsure() || { log: [], changes: [], proposals: [] }),
     factConflict: (o) => exFactConflict(o || {}, exEnsure() || { log: [], changes: [], proposals: [] }),
@@ -26337,7 +26513,8 @@ ${scope}
     if (!FS) return FS_BASE_RULES;
     return FS_BASE_RULES + `
 
-【这是一个由孩子参与创造的冒险世界】
+【这是一个已经由程序排好任务与关卡的世界】
+任务、道具、数字与题目由程序按预设关卡链给出，孩子不参与编故事、不推动情节；孩子答完这一关，程序自动进入下一关。
 孩子已经和你一起搭好了这个世界，下面的设定是创作素材与连贯性依据，不是要你复述的清单，也不是必须填满的任务：
 ${FS.setting || "（孩子还没写很多，就顺着他给的这一点点自然长出来）"}
 
@@ -26348,7 +26525,7 @@ ${fsStateText() || "（故事才刚开始）"}
 ${fsPrefText() || "（孩子没特别挑，按眼前这一句自然走）"}
 这些只是孩子对节奏、风格和挑战数量的偏好，理解成「一段比较短的冒险」「可以适时出现一点动脑的事」就好。不要数着次数推进，到了次数也不许强行收尾；故事正好走到精彩处、孩子还想继续，就继续发展。
 
-【在冒险世界里怎么接话】
+【在冒险世界里怎么接话（关卡链由程序推进，孩子那句话只作插话与裁判信号）】
 - 由你自己判断这一轮该做什么：正常聊天、推进一段故事、让一个角色出现、引入一条线索、在合适的情节里自然提出一个观察/推理/知识探索/创造的小挑战，或者暂时什么都不推进。
 - 不预先规定每轮必须完成什么动作，不用固定的接话套路，不列 A/B/C 选项菜单，不判错、不打分、不写「正确答案」，不把自然对话变成考试。
 - 孩子说的话、做的选择要让故事产生合理的后果：去了哪里、加入了谁、改了路线、突然冒出的新点子，都要在后面自然接得上；不要悄悄把话题拉回原处。
@@ -26386,7 +26563,7 @@ ${apSystemText()}
     const turns = (FS.turns || []).map((t) =>
       fsBubbleHTML(t.role, t.text)).join("");
     const body = `<div class="fs-wrap">
-      <div class="fs-meta">${meta}<i>AI 先回应你，再问下一个</i></div>
+      <div class="fs-meta">${meta}<i>答完这一关，自动进入下一关</i></div>
       <div id="sgBoardSlot"></div>
       <div id="qzSlot"></div>
       <div id="exSlot"></div>
@@ -26403,12 +26580,12 @@ ${apSystemText()}
           <button type="button" class="cw-mic" data-fs-mic aria-label="点一下说话，把话转成文字"><span class="cw-mic-ico">🎤</span><span class="cw-mic-txt">说话</span></button>
         </div>
         <button class="btn btn-accent" id="fsSend" type="button">发送</button>
-        <span class="fs-hint">AI 先回应你，再问下一个 · Enter 发送</span>
+        <span class="fs-hint">答完这一关，自动进入下一关 · Enter 发送</span>
       </div>`;
     const { panel: panel2 } = openSheet({
       eyebrow: "冒险世界 · 自由故事",
       title: String(FS.title || "我们的故事"),
-      sub: "AI 先接住你说的，再问下一个值得想的问题",
+      sub: "任务、道具和题目都已排好，一关一关往下走",
       extra: `<div class="fs-topacts">
         <button type="button" data-fs-pause>今天先到这里</button>
         <button type="button" data-fs-back>回到世界选择</button>
@@ -26564,7 +26741,9 @@ ${apSystemText()}
       FS_EP++;
       fsRender();
       exResume();
-      fsSys("回到刚才的探索啦，接着想吧。");
+      fsSys(window.__explore && window.__explore.questMode && window.__explore.questMode()
+        ? "回到第 " + (Number(window.__explore.questIndex()) + 1) + " 关，接着想吧。"
+        : "回到刚才的探索啦，接着想吧。");
       return;
     }
     FS_EP++;
