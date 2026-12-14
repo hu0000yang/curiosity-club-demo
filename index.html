@@ -25728,11 +25728,47 @@ ${qzScopeText()}
           check: "AI 不能简单说好或不好，要贴着孩子刚才的理由一条条回应。"
         },
         {
-          facts: "可选的新情况（按孩子刚才的思路挑一条，不一次全抛）：温室里还有一部分耐旱植物；有人提出把蒸馏时飘散的水蒸气多接住一些，多回收一点淡水（冷凝水指的是加热盐水后冷凝收集的淡水，不是从空气里凭空取来的水）；受伤宇航员的伤口情况发生变化；氧气设备的维修进度提前或延迟；净水设备修好后的第一批水已经有了化验结果。",
+          facts: "不换主题。本阶段要引入新情况时，只能从【允许签发的条件变化白名单】里挑一条、把它的 id 填进 factRef 交给程序签发，再用自己的话把「发生了什么」讲清楚，请孩子重新判断或坚持原决定并说明理由。没有被程序签发之前，任何新条件都不算事实，不许当条件用，也不许自己造数字或耗时。",
           ask: "依据孩子上一轮的理由，把一条新的事实或条件变化摆到他面前，请他重新判断，或者坚持原来的决定并说明为什么。",
           key: "让孩子根据新信息重新判断，或坚持原决定并说明理由；可以再连续发展几轮，不强行讲完一段故事就结束。",
           check: "新信息必须真的改变判断条件，不能只是加一句悬念或神秘细节；允许孩子质疑题目本身。"
         }
+      ]
+    }
+  };
+
+  /* ===== P1-a：结构化事实状态（程序权威，不靠加长提示词） =====
+     三类状态严格分开：
+       ① 已确定事实 = EX_FACT_SPEC.items，程序派生、模型不可改、每轮全量注入；
+       ② 未确认方案 = e.proposals，孩子或 AI 提出的新办法，不算事实、不能当条件问下一题；
+       ③ 经确认才允许改变的事实 = e.changes，只有命中 twists 白名单才由程序签发，
+          带轮次、签发来源与「发生了什么」，并写进 e.log[].change 便于从进度快照重建。
+     兼容旧数据：e.changes 缺失时从 e.log 重建；自定义世界无 spec 时按现状降级。 */
+  var EX_FACT_NUM_RE = /(\d+(?:\.\d+)?)\s*(升|小时|毫升|分钟|%|倍|批|次|天|度)/g;
+  var EX_FACT_SPEC = {
+    moon: {
+      numbers: ["8", "4.5", "3", "1", "2", "10.5", "12", "9"],
+      /* 按「数字+单位」组合把住，而不是只看数值：否则「2 小时」会借需求里的 2 升蒙混过关 */
+      units: ["8 升", "4.5 升", "3 升", "1 升", "2 升", "10.5 升", "12 小时", "9 小时"],
+      items: [
+        { id: "raw_water", label: "原水（第一阶段那一桶）", value: "一桶混着细沙和食盐的水，不能浪费；盐已经溶解在水里，和沙子不一样", phase: 0 },
+        { id: "tools", label: "桌上的东西", value: "一块滤布、一个锅、一个可以加热的装置、一个空容器", phase: 0 },
+        { id: "purify", label: "已经确认的净水办法与结果", value: "过滤留下不溶于水的细沙；盐溶于水，普通过滤分不出来；加热盐水，水蒸发后再冷凝收集得到的是淡水，盐留在锅里", phase: 0 },
+        { id: "clean_water", label: "干净水（第二阶段的水源，与原水不是同一桶）", value: "基地目前只剩下 8 升干净水", phase: 1 },
+        { id: "needs", label: "四项需求", value: "三名宇航员饮用未来 12 小时至少需要 4.5 升；氧气发生设备重新启动需要 3 升水；受伤宇航员伤口清洁需要 1 升干净水、可以短暂等待；温室蔬菜需要 2 升水。合计 10.5 升，超过现有 8 升", phase: 1 },
+        { id: "repair", label: "净水设备维修时间", value: "净水设备还需要 12 小时才能修好", phase: 1 },
+        { id: "oxygen", label: "氧气储备", value: "储备氧气还能维持 9 小时", phase: 1 },
+        { id: "device", label: "设备状态", value: "净水设备故障待修；氧气发生设备尚未重新启动", phase: 1 },
+        { id: "condensate", label: "冷凝水的来源与口径（不许说成凭空增加）", value: "冷凝水指的是加热盐水后冷凝收集的淡水，来自第一阶段那桶原有的盐水，不是从空气里凭空取来的水；它是另一份回收得到的淡水，不属于那 8 升干净水，能收回多少取决于接住多少水蒸气，不能当成凭空多出一大桶。8 升干净水的口径不变", phase: 3 },
+        { id: "plant_anger", label: "种植宇航员的质疑", value: "负责种植的宇航员很生气地质问：你知道这些蔬菜是我们接下来几个月的食物吗？你凭什么拿走它们的水？", phase: 2 }
+      ],
+      /* 只有这里列出的条件变化允许被签发为事实；每条必须交代发生了什么，且不改上面已确定的数字 */
+      twists: [
+        { id: "drought_plants", text: "温室里还有一部分耐旱植物", effect: "温室那一项出现了替代办法，但 8 升干净水总量与四项需求数字都没有变" },
+        { id: "recycle_vapor", text: "有人提出把蒸馏时飘散的水蒸气多接住一些，多回收一点淡水", effect: "冷凝水来自加热盐水后冷凝收集，回收效率可以改善，但不是凭空多出一桶水，也不改 8 升" },
+        { id: "wound_change", text: "受伤宇航员的伤口情况发生变化", effect: "伤口清洁这一项的紧急程度可能变化，但 1 升这个需求和 8 升总量没变" },
+        { id: "repair_shift", text: "氧气设备的维修进度提前或延迟", effect: "只改变维修进度这一说法，不许改动 12 小时、9 小时这两个已确定数字，也不许编出新的小时数" },
+        { id: "first_batch_test", text: "净水设备修好后的第一批水已经有了化验结果", effect: "第一批水可否使用有了新依据，但 8 升干净水与四项需求数字都没变，不许说成多出来的水" }
       ]
     }
   };
@@ -25747,7 +25783,7 @@ ${qzScopeText()}
 4. 不用虚构的神秘细节拖延推进，不为了制造悬念而隐藏孩子需要的信息（不写「看不清」「好像藏着」「似乎有个秘密」）。故事可以存在，但每个情节都要提供有意义的信息、问题或行动机会。
 5. 孩子可以随时追问知识、反驳你、改变想法、质疑题目本身或提出更好的方案：先认真接住这件事。题目条件真有漏洞就承认并修正，不强行维护原题；孩子提出更好的办法就允许改原计划。这时 next 用 stay 或 continue，别硬推下一阶段。
 6. 观点与权衡类问题不预设唯一正确答案；要帮孩子发现信息不足、潜在风险、替代方案、短期与长期影响，必要时让一个立场合理的角色提出质疑。
-6b. 事实由程序把住：只能使用【本阶段程序把住的事实与情境】里给过的条件与数字，不许自己造记录表、化验单、每小时产出、耗时、百分比或任何新的数量；不许改动 8 升、4.5 升、3 升、1 升、2 升、12 小时、9 小时这些条件。冷凝水说的是加热盐水后冷凝收集的淡水，不许说成从空气里取水。需要把情境说活，可以写人物动作、画面和已有的条件，不是靠加新数字制造难度。
+6b. 事实由程序把住：只使用【程序把住的已确定事实】里的条件，只用【只允许使用这些「数字+单位」组合】里的组合；不许自己造记录表、化验单、每小时产出、耗时、百分比或任何新数量，不许改动 8 升、4.5 升、3 升、1 升、2 升、12 小时、9 小时。冷凝水来自加热盐水后冷凝收集，不是凭空多出来的水。孩子或 AI 提出的新方案属于【未确认方案】，不是事实，不能拿它当条件问下一题。只有第 4 阶段需要引入新情况时，才可以在【允许签发的条件变化白名单】里挑一条、把它的 id 填进 factRef 交给程序签发；没填就表示本轮没有任何条件变化，不许写任何新条件或新数字。需要把情境说活，可以写人物动作、画面和已有条件，不是靠加新数字制造难度。
 6c. kind 要按这一轮真的在考什么来填，不要每轮都写「知识应用」：资源分配就填资源分配，请孩子向人解释就填沟通表达，请他权衡两种做法就填观点权衡，请他想新办法就填创造解决。
 7. 难度跟着孩子的真实表现走：连续理解正确、思路清楚就保持或增加新条件；答案对但理由不充分就追问关键理由；出错就解释并给机会；不要为了升级而超纲，只从【四科学业范围】里取知识。
 8. 不剧透后面阶段的内容与答案，不写「正确答案」「答案是」，不打分、不排名、不提星星奖杯，不念后台口吻，不用 emoji、markdown、小标题、编号。
@@ -25761,7 +25797,7 @@ ${qzScopeText()}
   finish＝确实走完了、自然收尾（不要轻易用）。
 
 【输出 JSON，只输出 JSON，不要解释】
-{"feedback":"针对孩子上一句的具体反馈，首轮填空字符串，其余 40 到 260 字","scene":"这一轮的情境或新信息，25 到 180 字，只摆事实和画面，不写问题，不给答案","question":"向孩子提出的那个有明确目标的问题，25 到 220 字，只问一个主要问题","kind":"知识应用|观察推理|数学逻辑|资源分配|观点权衡|沟通表达|创造解决 之一","why":"为什么提出这一轮问题（写给程序与验收记录看，绝不念给孩子），20 到 120 字","key":"内部知识要点或判定依据，绝不给孩子看","hint":"孩子卡住时的一句提示，不直接说答案","signal":"start|right|partial|wrong|reason_thin|challenge|free_ask|better_plan 之一，按孩子这一句的真实表现","next":"continue|stay|branch|finish 之一","subject":"数学|语文|英语|科学|综合 之一"}`;
+{"feedback":"针对孩子上一句的具体反馈，首轮填空字符串，其余 40 到 260 字","scene":"这一轮的情境或新信息，25 到 180 字，只摆已确定事实和画面，不写问题，不给答案","question":"向孩子提出的那个有明确目标的问题，25 到 220 字，只问一个主要问题","kind":"知识应用|观察推理|数学逻辑|资源分配|观点权衡|沟通表达|创造解决 之一","why":"为什么提出这一轮问题（写给程序与验收记录看，绝不念给孩子），20 到 120 字","key":"内部知识要点或判定依据，绝不给孩子看","hint":"孩子卡住时的一句提示，不直接说答案","signal":"start|right|partial|wrong|reason_thin|challenge|free_ask|better_plan 之一，按孩子这一句的真实表现","next":"continue|stay|branch|finish 之一","subject":"数学|语文|英语|科学|综合 之一","factRef":"第 4 阶段引用【允许签发的条件变化白名单】里的一个 id，其余轮次填空字符串"}`;
 
   function exEnsure() {
     if (!FS) return null;
@@ -25778,10 +25814,67 @@ ${qzScopeText()}
     const e = FS.explore;
     if (!Array.isArray(e.log)) e.log = [];
     if (!Array.isArray(e.signals)) e.signals = [];
+    if (!Array.isArray(e.changes)) e.changes = exChangesFromLog(e);   /* 旧存档/WM 快照重建 */
+    if (!Array.isArray(e.proposals)) e.proposals = [];
     return e;
   }
   function exActive() { return Boolean(FS && FS.explore); }
   function exCase() { const e = exEnsure(); return e ? EX_CASES[e.case] || null : null; }
+
+  /* 从 e.log[].change 重建已签发变化：WM 进度快照只保留 log 后 12 条，不动 WM 模块也能恢复事实状态 */
+  function exChangesFromLog(e) {
+    return (e.log || []).filter((x) => x && x.role === "ai" && x.change && x.change.id)
+      .map((x) => ({ id: x.change.id, text: x.change.text, effect: x.change.effect,
+        round: x.round || 0, at: x.at || "", from: "ai", why: "" }));
+  }
+  /* 事实表 = 已确定事实（规格派生）+ 已签发变化；不把未确认方案并进事实 */
+  function exFactState(e) {
+    const c = exCase();
+    const spec = c && EX_FACT_SPEC[c.id] ? EX_FACT_SPEC[c.id] : null;
+    if (!Array.isArray(e.changes)) e.changes = exChangesFromLog(e);
+    if (!Array.isArray(e.proposals)) e.proposals = [];
+    if (!spec) return { spec: null, items: [], numbers: [], units: [], twists: [], changes: e.changes, proposals: e.proposals };
+    const items = spec.items.slice();
+    e.changes.forEach((ch) => {
+      const tw = spec.twists.find((x) => x.id === ch.id);
+      if (tw) items.push({ id: "signed:" + ch.id, label: "已签发的条件变化（第 " + ch.round + " 轮）",
+        value: tw.text, effect: tw.effect, phase: 3, signed: true });
+    });
+    return { spec, items, numbers: spec.numbers.slice(), units: spec.units.slice(),
+      twists: spec.twists.slice(), changes: e.changes, proposals: e.proposals };
+  }
+  /* 程序级事实校验：未签发的新数字、白名单外的条件变化、未签发的条件措辞，一律拒绝重出 */
+  function exFactConflict(obj, e) {
+    const st = exFactState(e);
+    if (!st.spec) return "";
+    const text = [obj.scene, obj.q, obj.feedback].join(" ");
+    let m, bad = [];
+    while ((m = EX_FACT_NUM_RE.exec(text)) !== null) if (st.units.indexOf(m[1] + " " + m[2]) < 0) bad.push(m[0]);
+    EX_FACT_NUM_RE.lastIndex = 0;
+    if (bad.length) return "出现了程序没有签发的数字与单位组合：" + [...new Set(bad)].slice(0, 6).join("、");
+    const ref = String(obj.factRef || "").trim();
+    if (ref && !st.twists.some((x) => x.id === ref)) return "引用了不在白名单里的条件变化：" + ref;
+    if (!ref && /化验结果|化验单|记录表|每小时|提前修好|提前完成|维修进度|多等一段时间|多收/.test(text))
+      return "出现了未经程序签发的条件变化措辞";
+    return "";
+  }
+  /* 只有命中白名单、且在第 4 阶段，程序才签发；同一条只签一次 */
+  function exSignChange(e, ref, obj) {
+    const st = exFactState(e);
+    const tw = st.twists.find((x) => x.id === ref);
+    if (!tw || e.changes.some((x) => x.id === ref)) return null;
+    const ch = { id: tw.id, text: tw.text, effect: tw.effect, round: e.round,
+      at: new Date().toISOString(), from: "ai", why: String(obj.why || "").slice(0, 120) };
+    e.changes.push(ch);
+    return ch;
+  }
+  /* 孩子提出的新方案/质疑/追问只是未确认方案，绝不写进 facts */
+  function exAddProposal(e, kidText, signal) {
+    if (!kidText || ["better_plan", "challenge", "free_ask"].indexOf(signal) < 0) return;
+    e.proposals.push({ text: String(kidText).slice(0, 180), signal, round: e.round,
+      at: new Date().toISOString(), from: "kid", confirmed: false });
+    e.proposals = e.proposals.slice(-8);
+  }
 
   /* 从 AdventurePlan / 世界设定里取本阶段的素材：同一套机制，换主题照样能跑 */
   function exWorldFacts(ph) {
@@ -25827,6 +25920,19 @@ ${qzScopeText()}
     const e = exEnsure(), c = exCase(), ph = EX_PHASES[Math.min(e.phase, EX_PHASES.length - 1)];
     const src = c ? c.phases[Math.min(e.phase, c.phases.length - 1)] : null;
     const facts = c && src ? src.facts : exWorldFacts(ph);
+    const st = exFactState(e);
+    const factLines = st.spec
+      ? st.items.map((x, i) => `  ${i + 1}. 【${x.label}】${x.value}${x.effect ? "（发生了什么：" + x.effect + "）" : ""}`).join("\n")
+      : "（这个世界没有程序签发的结构化事实，按孩子自己写下的设定表达即可）";
+    const signedLines = st.changes.length
+      ? st.changes.map((x) => `  - 第 ${x.round} 轮由程序签发：${x.text}；发生了什么：${x.effect}`).join("\n")
+      : "  - 还没有（本轮之前没有任何条件被改变）";
+    const proposalLines = st.proposals.length
+      ? st.proposals.slice(-4).map((x) => `  - 第 ${x.round} 轮${x.from === "kid" ? "孩子" : "AI"}提出：${x.text}`).join("\n")
+      : "  - 还没有";
+    const twistLines = st.spec
+      ? st.twists.map((x) => `  - ${x.id}：${x.text}（${x.effect}）`).join("\n")
+      : "（无）";
     const recent = e.log.slice(-5).map((x) => `  ${x.role === "kid" ? "孩子" : "AI"}：${String(x.text || "").slice(0, 220)}`).join("\n");
     const asked = e.log.filter((x) => x.role === "ai").slice(-6).map((x) => String(x.text || "").slice(0, 100)).join("\n  - ");
     let diff = "";
@@ -25841,7 +25947,16 @@ ${qzScopeText()}
 【第几轮】第 ${e.round + 1} 轮${e.round === 0 ? "（首轮：还没有孩子的回答，feedback 留空）" : ""}
 ${c ? "【这次探索的身份】" + c.role + "\n【标准案例背景】" + c.setting : "【这是一个由孩子参与创造的世界】"}
 
-【本阶段程序把住的事实与情境（必须用上；不许改数字、不许新增条件、不许隐藏信息）】
+【程序把住的已确定事实（每轮全量注入；不许改数字、不许增删条件、不许隐藏信息）】
+${factLines}
+【只允许使用这些「数字+单位」组合】${st.spec ? st.units.join(" / ") + "；出现其它带单位的数字、或把已有数字挪到别的单位上，一律算没接好" : "（这个世界不设数字白名单）"}
+【经确认才允许改变的事实（目前已被程序签发，共 ${st.changes.length} 条）】
+${signedLines}
+【孩子或 AI 提出、但还没被确认的新方案（不是事实，不能当条件用来问下一题）】
+${proposalLines}
+【允许签发的条件变化白名单（只有第 4 阶段可以选一条，把 id 填进 factRef；不填就表示本轮没有任何条件变化）】
+${twistLines}
+【本阶段该用的情境素材（从上面的事实里挑，不许另编条件）】
 ${facts}
 
 ${c && src ? "【本阶段建议的那个核心问题（可以换成自己的话问，但目标不能变）】\n" + src.ask + "\n【内部知识要点，绝不念给孩子】\n" + src.key + "\n【反馈时要注意】\n" + src.check : "【本阶段程序校验要点】问题要有明确目标、有足够背景，落在一个真实可考的知识点或需要权衡的真实判断上；不写成脱离世界的课本练习题。"}
@@ -25867,7 +25982,7 @@ ${scope}
     const clean = (x, n) => String(x == null ? "" : x).replace(/```[\s\S]*?```/g, "").replace(/^\s*[:：]\s*/, "").trim().slice(0, n || 500);
     const q = clean(o.question, 300), fb = clean(o.feedback, 400), scene = clean(o.scene, 260);
     const kind = clean(o.kind, 20), why = clean(o.why, 200), key = clean(o.key, 600);
-    const signal = clean(o.signal, 20), next = clean(o.next, 20);
+    const signal = clean(o.signal, 20), next = clean(o.next, 20), factRef = clean(o.factRef, 40);
     if (q.length < 12 || q.length > 260) return null;
     if (!/[?？]|请你|你会|你能|说说|想想|怎么|如何|为什么|哪一个|排一个/.test(q)) return null;
     if (/正确答案|答案是|选 [ABCD]|^[ABCD][.、．]|\n[ABCD][.、．]|你觉得呢|然后呢|```|\{|^\s*#/m.test(q)) return null;
@@ -25879,7 +25994,7 @@ ${scope}
     if (first) { if (fb.length > 8) return null; }
     else if (fb.length < 15) return null;
     return {
-      q, feedback: fb, scene, kind, why, key, signal, next,
+      q, feedback: fb, scene, kind, why, key, signal, next, factRef,
       subject: clean(o.subject, 20) || "综合",
       hint: clean(o.hint, 160) || "再看看程序给你的那些条件，哪一条是眼下最要紧的？",
       at: new Date().toISOString(), phase: (exEnsure() || {}).phase || 0
@@ -25946,11 +26061,29 @@ ${scope}
     fsWait(false);
     FS_BUSY = false; EX_BUSY = false;
     if (!FS || !exEnsure()) return false;
-    const obj = exNormalize(o, first);
+    let obj = exNormalize(o, first);
+    /* P1-a：事实表是程序权威。出现未签发的新数字/条件变化时不放行，拒绝并让 AI 重出一次；
+       仍不合规就如实降级，不用编好的话冒充，也不把冲突细节念给孩子。 */
+    let conflict = obj ? exFactConflict(obj, e) : "";
+    if (obj && conflict) {
+      cwApiLog("explore_round", ms, false, "事实校验未通过，重出一次：" + conflict);
+      EX_BUSY = true; FS_BUSY = true; fsWait(true);
+      const sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict +
+        "。请只用已确定事实、白名单数字与已签发变化重写，不要重复这个错误。";
+      const t1 = performance.now();
+      const o2 = await askJSON("interest", sys2, user, { maxTokens: 1400, temperature: 0.7, timeout: 6e4 });
+      const ms2 = performance.now() - t1;
+      fsWait(false); FS_BUSY = false; EX_BUSY = false;
+      cwApiLog("explore_round_reask", ms2, Boolean(o2), conflict);
+      const obj2 = exNormalize(o2, first);
+      const conflict2 = obj2 ? exFactConflict(obj2, e) : "";
+      if (obj2 && !conflict2) { obj = obj2; conflict = ""; }
+      else { conflict = conflict2 || conflict; obj = null; }
+    }
     if (!obj) {
       if (live) live.remove();
-      cwApiLog("explore_round", ms, false, "程序校验没接完整");
-      exDegrade(classifyFail() || "这一轮的内容没接完整", first);
+      cwApiLog("explore_round", ms, false, conflict ? "事实校验两次未通过：" + conflict : "程序校验没接完整");
+      exDegrade(conflict ? "AI 这一轮加了程序没有的条件" : (classifyFail() || "这一轮的内容没接完整"), first);
       return false;
     }
     if (live && first) live.remove();
@@ -25959,12 +26092,15 @@ ${scope}
       FS.turns.push({ role: "ai", text: obj.feedback, at: new Date().toISOString() });
       fsUpdateState(kidText, obj.feedback);
     }
+    const signed = obj.factRef && e.phase === 3 ? exSignChange(e, obj.factRef, obj) : null;
+    if (!first) exAddProposal(e, kidText, obj.signal);
     e.current = obj;
     e.round += 1;
     e.log.push({
       role: "ai", text: obj.q, scene: obj.scene, feedback: obj.feedback, kind: obj.kind,
       why: obj.why, key: obj.key, signal: obj.signal, next: obj.next,
-      subject: obj.subject, phase: e.phase, at: obj.at
+      subject: obj.subject, phase: e.phase, at: obj.at, round: e.round,
+      change: signed ? { id: signed.id, text: signed.text, effect: signed.effect } : null
     });
     exAdjust(e, obj);
     fsSave();
@@ -26106,6 +26242,8 @@ ${scope}
     phases: () => EX_PHASES.slice(),
     cases: () => Object.keys(EX_CASES),
     material: () => exMaterial(),
+    facts: () => exFactState(exEnsure() || { log: [], changes: [], proposals: [] }),
+    factConflict: (o) => exFactConflict(o || {}, exEnsure() || { log: [], changes: [], proposals: [] }),
     start: (f) => exStart(f === undefined ? true : f),
     run: (t, f) => exRun(t, Boolean(f)),
     resume: () => exResume(),
