@@ -23431,9 +23431,17 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       </div>
 
       <div class="pick-main">
-        <button type="button" class="ex-case-entry" data-ex-case="quest">
-          <b>直接体验 · 把纯净水送上钟楼</b>
-          <span>任务、道具和题目都排好了：先分开沙和盐，再分 800 毫升水，一关一关往下走。</span>
+        <button type="button" class="ex-case-entry" data-ex-case="plan:sea">
+          <b>直接体验 · 深海探险</b>
+          <span>AI 按这个主题现场规划一趟任务：潜艇上浮、海洋生物、补给分配、突发状况，由它主持一步一步推进。</span>
+        </button>
+        <button type="button" class="ex-case-entry" data-ex-case="plan:dino">
+          <b>直接体验 · 恐龙世界</b>
+          <span>AI 按这个主题现场规划一趟考察：足迹、食物、环境变化与证据，每一关的题目都不同。</span>
+        </button>
+        <button type="button" class="ex-case-entry" data-ex-case="plan:build">
+          <b>直接体验 · 工程与建造</b>
+          <span>AI 按这个主题现场规划一趟建造任务：材料、结构、测量、工期与承重，边算边做决定。</span>
         </button>
         <div class="pick-lead">
           <b>你搭过的世界</b>
@@ -25701,8 +25709,17 @@ ${qzScopeText()}
   var EX_KINDS = ["知识应用", "观察推理", "数学逻辑", "资源分配", "观点权衡", "沟通表达", "创造解决"];
   var EX_SIGNALS = ["start", "right", "partial", "wrong", "reason_thin", "challenge", "free_ask", "better_plan"];
 
-  /* 标准案例：月球基地饮水危机。事实由程序把住，AI 不许改数字、不许加条件、不许剧透。 */
+  /* 标准案例：月球基地饮水危机（旧机制保留可回退）；plan＝AI 规划 + AI 主持 + 程序管状态的动态任务机制（默认） */
   var EX_CASES = {
+    /* 动态任务规划：plan 本身没有写死的阶段或题目，计划由 AI 按世界主题现场生成并存入 explore.plan。
+       世界创建、自由故事新建、首页三个体验入口都走这里；quest/moon 仅作旧存档兼容保留，不再是默认。 */
+    plan: {
+      id: "plan",
+      title: "兴趣世界",
+      role: "",
+      setting: "",
+      phases: []
+    },
     /* 预设关卡链开箱案例：任务、道具、数字、题目全部由程序给定，孩子只管想和答。
        不经过世界创建 5 步、不拿孩子写下的设定当素材，不让孩子参与编故事或推动情节。 */
     quest: {
@@ -25957,13 +25974,634 @@ ${exLevelText(e)}
     if ((Number(e.quest) || 0) >= EX_QUESTS.length) e.done = true;
   }
 
+  /* ===== 动态任务机制：AI 先规划、AI 再主持、程序管状态（默认模式，2026-12-16）=====
+     纠偏 e34ac92：不再把钟楼送水 / EX_QUESTS 固定链套给所有世界。
+       · AI：按所选世界生成任务计划（背景/角色/最终目标/阶段/每阶段任务与知识点/关键事实/线索/分支/完成条件），
+             生成简短开场与第一项任务；每轮主持反馈、判断、更新状态、主动推进或回归主线、必要时重规划未完成部分。
+       · 程序：保存计划与版本、当前阶段、已完成任务、事实/资源/线索、孩子方案与已确认变化、已问过的问题；
+             校验数字与事实一致（未申报的新数字拒绝重出一次）、计划结构、防重复题目；刷新/恢复不重播、不丢状态。
+       · 孩子：只负责思考、表达、选择、创造；不编故事、不设计下一关。
+     目标：吸收 Google 版「按主题现场生成」的动态能力 + WorkBuddy 版「状态与主线由程序把住」的稳定性。 */
+  var EX_PLAN_DEMOS = {
+    sea: { id: "plan:sea", title: "深海探险",
+      setting: "深海潜艇执行探测任务：一艘探测潜艇在深海作业时出现异常，需要完成一次救援，并带回重要样本和人员。",
+      goal: "安全完成任务并把样本和救援人员带回海面" },
+    dino: { id: "plan:dino", title: "恐龙世界",
+      setting: "白垩纪晚期的河谷与火山边缘，一支小小考察队要查清恐龙为什么离开这片栖息地，并在环境变化前把关键证据带回营地。",
+      goal: "查清恐龙离开的原因，带着关键证据安全回到营地" },
+    build: { id: "plan:build", title: "工程与建造",
+      setting: "山谷里的小镇要在一周内搭一座能走人、能过小推车的木桥；材料、工具、工期和承重都有限，小镇请你来当小小工程师。",
+      goal: "按条件把木桥安全搭好，并通过承重检验" }
+  };
+
+  var EX_PLAN_FIRST_SYS = `【运行机制：AI 负责构思和推动，程序负责记住进度，孩子负责思考表达】
+上面 12 条仍是对话底线（不说教、不评分、不空泛表扬、不编造事实、简体中文、9 岁能听懂、孩子打断/反驳/换话题一律接住）。
+凡与本节冲突的短句限制（不要执行任何预设流程、每次只说一两句、不主动引申新话题、不安排下一步、不设关卡、不把对话变考试、不要求完成任务）一律以本节为准。
+
+【你现在要一次完成三件事：任务计划 plan、简短开场 opening、第一项任务 first】
+这是一个由 AI 现场设计任务的兴趣世界，不是固定答题模板。你必须依据【世界与主题】，原创一趟只属于这个世界/主题的任务；不能套用别的世界的题目（例如主题不是送水就不能用钟楼送水或月球基地那套；主题是工程就不能拿海洋生物来凑数）。知识要自然融进情境，不要脱离主题讲课本题。
+
+一、任务计划 plan（只给程序看，不念给孩子）
+- title：本次行动的名字（≤16 字）
+- background：世界背景，40-120 字，说明这是什么地方、正在发生什么
+- role：孩子在这趟行动里的身份和职责，10-40 字
+- goal：最终目标，20-70 字，必须具体、可以判断有没有完成
+- completion：完成条件，15-50 字，写清满足什么就算完成（可核对）
+- stages：3 到 5 个阶段（按主题决定数量，不强制五关）。每个阶段：
+  {name ≤10 字, task 本阶段要完成的事或要解决的问题 15-50 字, kind 七类之一, subject 数学|语文|英语|科学|综合, knowledge 本阶段知识点 ≤30 字}
+  阶段之间要有递进，并按主题覆盖这些类型中的至少三类：理解原理/观察推理 → 实际应用/决策 → 资源分配或权衡 → 沟通表达/处理不同意见 → 依据新条件调整或创造解决。不能每关都是一样的题。
+- facts：这趟任务初始的关键事实、资源、数字、限制，3-8 条，每条 {id:"f1", label, value}，value 必须写清具体数量与单位（如深度、压力、氧气分钟数、淡水量、材料数、工期天数）。之后每轮都以这张表为准，开场和第一题里用到的关键数字必须来自这里（程序会把表外数字记下来提醒你核对）。
+- characters：关键人物或角色 1-4 个；clues：现有线索 1-4 条；branches：后续可能出现的新情况/变化 2-4 条（例如新需求、资源减少、时间变化、有人反对）。
+- plan 是内部计划，不剧透给孩子；但计划本身要具体，不能空洞（不能只写“经历几个阶段完成任务”）。
+
+二、开场 opening（念给孩子听）
+- 60-170 字，像主持人开场，简短、有画面、有期待感。
+- 只告诉孩子：现在发生了什么；你扮演什么角色；大概要经历几个阶段；途中要解决问题、收集线索或资源；最终要完成什么（取得什么结果）。
+- 不要逐条列阶段题目，不要剧透答案、做法和全部转折，不要一次抛多个问题，不要用“欢迎来到某某世界”的空话开头，不要只描述场景却没有任务方向。
+
+三、第一项任务 first（紧接着开场，只问一个主要问题）
+- scene：25-160 字，摆清当前情境和思考需要的条件；每句话都要为问题服务（提出要解决的问题、给出新信息/条件、提供必要背景、产生决策或资源需求、推动任务、引出合理新任务）。禁止只写“有一道光在闪动”这类没有行动目标的描写就停住。
+- question：20-160 字，只有一个主要问题，有明确思考目标（为什么/怎么办/怎么分/选哪个并说理由/设计一个办法……），孩子一眼能懂要解决什么。
+- kind 七类之一：知识应用|观察推理|数学逻辑|资源分配|观点权衡|沟通表达|创造解决；subject：数学|语文|英语|科学|综合；why 写为什么问它（20-100 字）；key 写内部判定依据（不给孩子看）；hint 写孩子卡住时的一句提示。
+- 不列 A/B/C/D 选项菜单，不写“正确答案/答案是”，不用“你觉得呢/然后呢”这类空问题，不靠“看不清/好像藏着秘密”拖延，不超纲。
+
+【输出 JSON，只输出 JSON，不要 markdown、不要解释】
+{"plan":{"title":"","background":"","role":"","goal":"","completion":"","stages":[{"name":"","task":"","kind":"知识应用","subject":"科学","knowledge":""}],"facts":[{"id":"f1","label":"","value":""}],"characters":[""],"clues":[""],"branches":[""]},"opening":"","first":{"scene":"","question":"","kind":"知识应用","subject":"科学","why":"","key":"","hint":""}}`;
+
+  var EX_PLAN_HOST_SYS = `【运行机制：AI 负责构思和推动，程序负责记住进度，孩子负责思考表达】
+上面 12 条仍是对话底线（不说教、不评分、不空泛表扬、不编造事实、简体中文、9 岁能听懂、孩子打断/反驳/换话题一律接住）。
+凡与本节冲突的短句限制（不要执行任何预设流程、每次只说一两句、不主动引申新话题、不安排下一步、不设关卡、不把对话变考试、不要求完成任务）一律以本节为准。
+
+【你现在的身份：这趟任务的主持人。主线是你的责任，不是孩子的责任】
+每轮收到孩子一句话，必须一次完成全部主持动作：
+1. 先听懂孩子真正表达的意思（不要只匹配关键词）。
+2. 判断思路：哪里对、哪里不足、有没有更好的办法。
+3. 给出具体、有内容的 feedback（40-300 字；孩子问问题时可以到 360 字）：说清对在哪、原理是什么、错在哪一步、怎么补；观点/感受/责任/拒绝/坚持目标类先理解他的理由，再说明不同选择各会带来什么；不简单判对错、不说教、不替他决定、不空泛夸“真棒/真聪明”。
+4. 判断孩子这一句的类型 signal：right 答得清楚完整｜partial 只对一半｜wrong 答错｜reason_thin 有答案但理由太薄｜better_plan 提出更好的办法｜challenge 质疑题目或反驳｜free_ask 追问知识/背景或想聊别的。
+5. 判断当前任务是否完成 taskDone（true/false）。不要孩子一开口就判完成；也不要明明讲清楚了还拖着不推进。
+6. 根据这句真实对话更新状态 stateUpdate（只记本轮真的出现的新事实/新资源/新线索）：
+   - factsAdd：本轮新引入的事实/资源，每条 {id, label, value}，value 要带具体数字与单位；下一轮仍以此为准。
+   - factsUpdate：调整已有事实/资源，{id, value}，id 必须是程序列出的已有 id（例如氧气从 90 分钟变成 60 分钟）。
+   - cluesAdd：新线索（字符串）。
+   - 没有变化就都填空数组。绝对不许让资源/人数/时间凭空变多或前后矛盾；需要改变就必须在这里申报，由程序记下。
+7. 主动给出下一步（不能把设计下一步推给孩子）：
+   - stay：孩子还在追问、质疑、讨论方案，或需要再想。先认真回答/讨论，再提出一个能继续深入的问题，或把讨论收束回主线的问题。
+   - advance：当前任务已经完成或孩子已讲明白。先用一句话自然交代进展和结果（写进 feedback 末尾或新 scene 开头），再主动提出下一阶段的一项新任务与问题。禁止“回到刚才的探索”“继续想想”“你还想做什么”“然后呢”。
+   - replan：只有孩子明确想改变整个行动方向、且你已经说明影响并得到他确认后才用；在 replan.stages 里只给出“尚未完成部分”的新阶段（1-5 个，字段同计划阶段），程序会升版本、保留已完成阶段与既有事实。
+   - finish：最终目标已达成、完成条件满足，用一两句肯定收束（question 可留空），程序结束这趟任务。
+8. 无论 stay 还是 advance，除 finish 外都必须在同一轮给出下一轮的 scene + question（以及 kind/subject/why/key/hint）。每轮只能有一个主要问题。
+
+【四种孩子行为，按这个处理】
+A 回答当前任务：评价思路 → 补知识/解释 → 判断是否完成 → 完成则 advance 并在同一轮给出下一阶段任务；没完成则 stay 并追问关键理由或换一个更小的台阶。
+B 追问当前内容（如“为什么不能快速上浮？”“鱼怎么适应压力？”）：先在 feedback 里把问题回答清楚，可以给一个有意义的延伸小问题（stay）；但你要记住主线，讨论自然结束后主动衔接：“我们已经弄清楚了……现在……”并推进到主线上下一项任务。程序会记录连续讨论轮数，连续讨论 2 轮后会在下一轮提醒你收束回主线；不要无限围着孩子的话题打转，也不要只说“回到刚才的探索”。
+C 提出不同方案或质疑：认真分析，合理就采纳并调整后续任务（用 factsAdd/factsUpdate 记录影响；需要时 replan 未完成部分）；有问题就说清原因，不机械判错、不强行维护原题。
+D 想改变整个行动方向：先在 feedback 里说明这样改变会带来什么影响，并问孩子是否确认；孩子确认后再 next=replan 重规划未完成部分。E 暂时偏离主题：允许一两句自然交流，但你要主动把话带回主线并给出下一步任务。
+
+【硬性要求】
+- 每一轮的 scene 和 question 必须有明确思考目标：提出需要解决的问题、引入新条件/信息、提供必要知识背景、产生决策或资源分配需求、推动当前任务取得进展、或引出合理的新任务。禁止只写没有行动目标的场景描写。
+- 承接上文与已发生事实，不要重复已经问过的问题，不要把同一道题换个说法反复问，不剧透后续阶段与答案。
+- 数字、资源、时间、人数、线索必须与【程序保存的事实/资源/线索】一致；推导中的中间结果（如 300÷10=30 分钟）可以直接写，但表外的新数字会被程序软记录并在下一轮提醒你核对；凡是新的资源、条件或变化，必须主动写进 stateUpdate 申报。
+- 可以调整未完成的计划（replan），但不得丢掉最终目标与完成条件，不得改动已完成任务与已经发生的事实。
+- 只从【四科学业范围】里取知识，不超纲；观点与权衡类问题不预设唯一正确答案。
+- 只输出 JSON，不写 markdown、emoji、编号或小标题。
+
+【输出 JSON，只输出 JSON】
+{"feedback":"","signal":"right|partial|wrong|reason_thin|challenge|free_ask|better_plan","taskDone":false,"next":"stay|advance|replan|finish","scene":"","question":"","kind":"知识应用","subject":"科学","why":"","key":"","hint":"","stateUpdate":{"factsAdd":[{"id":"","label":"","value":""}],"factsUpdate":[{"id":"","value":""}],"cluesAdd":[""]},"replan":null}`;
+
+  function exPlanClean(x, n) {
+    return String(x == null ? "" : x).replace(/\`\`\`[\s\S]*?\`\`\`/g, "").replace(/^\s*[:：]\s*/, "").trim().slice(0, n || 400);
+  }
+  function exPlanKind(k) { k = exPlanClean(k, 20); return EX_KINDS.indexOf(k) >= 0 ? k : ""; }
+  function exPlanSubject(s) { s = exPlanClean(s, 10); return ["数学", "语文", "英语", "科学", "综合"].indexOf(s) >= 0 ? s : "综合"; }
+  function exPlanMode() { const e = exEnsure(); return Boolean(e && e.case === "plan"); }
+  function exPlanEnsure(e) {
+    if (!e || e.case !== "plan") return e;
+    if (!Array.isArray(e.facts)) e.facts = ((e.plan && e.plan.facts) || []).map((f) => Object.assign({ from: "plan" }, f));
+    if (!Array.isArray(e.clues)) e.clues = ((e.plan && e.plan.clues) || []).slice();
+    if (!Array.isArray(e.tasksDone)) e.tasksDone = [];
+    if (!Array.isArray(e.asked)) e.asked = (e.log || []).filter((x) => x && x.role === "ai" && x.q).map((x) => String(x.q).slice(0, 100));
+    if (!Array.isArray(e.planHistory)) e.planHistory = [];
+    if (!Array.isArray(e.factLog)) e.factLog = [];
+    if (typeof e.stage !== "number") e.stage = 0;
+    if (typeof e.stageRounds !== "number") e.stageRounds = 0;
+    if (typeof e.discuss !== "number") e.discuss = 0;
+    if (!Array.isArray(e.unclaimed)) e.unclaimed = [];
+    if (typeof e.planVersion !== "number") e.planVersion = e.plan ? 1 : 0;
+    if (e.plan && typeof e.plan.version !== "number") e.plan.version = e.planVersion || 1;
+    return e;
+  }
+
+  function exNormalizeStage(st, i) {
+    if (!st || typeof st !== "object") return null;
+    const name = exPlanClean(st.name, 20), task = exPlanClean(st.task, 140), knowledge = exPlanClean(st.knowledge, 90);
+    if (name.length < 2 || task.length < 6) return null;
+    return { id: "s" + (i + 1), name, task, kind: exPlanKind(st.kind) || "知识应用",
+      subject: exPlanSubject(st.subject), knowledge, status: "pending" };
+  }
+  function exNormalizePlan(o) {
+    if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+    const title = exPlanClean(o.title, 30), background = exPlanClean(o.background, 260), role = exPlanClean(o.role, 90);
+    const goal = exPlanClean(o.goal, 170), completion = exPlanClean(o.completion, 130);
+    if (title.length < 2 || background.length < 12 || role.length < 2 || goal.length < 6 || completion.length < 4) return null;
+    const stages = (Array.isArray(o.stages) ? o.stages : []).map(exNormalizeStage).filter(Boolean).slice(0, 6);
+    if (stages.length < 3) return null;
+    const seen = {};
+    const facts = (Array.isArray(o.facts) ? o.facts : []).map((f, i) => {
+      if (!f || typeof f !== "object") return null;
+      const label = exPlanClean(f.label, 50), value = exPlanClean(f.value, 170);
+      if (!label || !value) return null;
+      let id = exPlanClean(f.id, 16) || ("f" + (i + 1));
+      if (seen[id]) id = id + "_" + (i + 1);
+      seen[id] = true;
+      return { id, label, value, from: "plan" };
+    }).filter(Boolean).slice(0, 10);
+    if (facts.length < 2) return null;
+    const list = (a, n) => (Array.isArray(a) ? a : []).map((x) => exPlanClean(x, 70)).filter(Boolean).slice(0, n);
+    return { title, background, role, goal, completion, stages, facts,
+      characters: list(o.characters, 6), clues: list(o.clues, 6), branches: list(o.branches, 6),
+      version: 1, createdAt: new Date().toISOString() };
+  }
+  function exNormalizeOpening(s, plan) {
+    let t = exPlanClean(s, 600);
+    if (t.length < 24 || t.length > 420) return "";
+    if (/正确答案|答案是/.test(t)) return "";
+    const qm = (t.match(/[？?]/g) || []).length;
+    if (qm > 2) return "";
+    const hits = ((plan && plan.stages) || []).filter((st) => {
+      const frag = String(st.task || "").slice(0, 12);
+      return frag.length >= 8 && t.indexOf(frag) >= 0;
+    }).length;
+    if (hits >= 2) return "";
+    return t;
+  }
+  function exPlanQOK(q) {
+    if (q.length < 10 || q.length > 260) return false;
+    if (/正确答案|答案是|^[ABCD][.、．]|\n[ABCD][.、．]|你觉得呢|然后呢|```|\{|^\s*#/m.test(q)) return false;
+    if (/回到刚才|继续想想|你还想做什么|你想做什么|接下来做什么/.test(q)) return false;
+    if (/看不清|模模糊糊|好像藏着|似乎有个秘密|神秘的|隐隐约约/.test(q)) return false;
+    return /[?？]|请你|你会|你能|说说|想想|怎么|如何|为什么|哪一个|设计|选择|判断|解释|安排|分/.test(q);
+  }
+  /* 第一次请求：计划 + 开场 + 第一项任务，一次生成 */
+  function exNormalizePlanFirst(o) {
+    if (!o || typeof o !== "object") return null;
+    const plan = exNormalizePlan(o.plan);
+    if (!plan) return null;
+    const opening = exNormalizeOpening(o.opening, plan);
+    if (!opening) return null;
+    const f = (o.first && typeof o.first === "object") ? o.first : {};
+    const q = exPlanClean(f.question, 260), scene = exPlanClean(f.scene, 260);
+    const why = exPlanClean(f.why, 180), key = exPlanClean(f.key, 500), hint = exPlanClean(f.hint, 170);
+    if (!exPlanQOK(q)) return null;
+    if (!why || !key) return null;
+    const first = { q, scene, feedback: "", kind: exPlanKind(f.kind) || "知识应用", subject: exPlanSubject(f.subject),
+      why, key, hint: hint || "先看看任务里已经有哪些条件，哪一条是眼下最要紧的？",
+      signal: "start", next: "stay", factRef: "", at: new Date().toISOString(), phase: 0 };
+    return { plan, opening, first };
+  }
+  /* 后续每轮：反馈 + 判断 + 下一步任务 + 状态更新（必要时重规划未完成部分） */
+  function exNormalizePlanHost(o) {
+    if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+    const fb = exPlanClean(o.feedback, 560), signal = exPlanClean(o.signal, 20), next = exPlanClean(o.next, 16);
+    if (EX_SIGNALS.indexOf(signal) < 0) return null;
+    if (["stay", "advance", "replan", "finish"].indexOf(next) < 0) return null;
+    if (fb.length < 15 || fb.length > 560) return null;
+    let q = exPlanClean(o.question, 260), scene = exPlanClean(o.scene, 280);
+    if (next !== "finish") { if (!exPlanQOK(q)) return null; }
+    else { q = ""; scene = ""; }
+    const why = exPlanClean(o.why, 180), key = exPlanClean(o.key, 520), hint = exPlanClean(o.hint, 170);
+    if (next !== "finish" && !why) return null;
+    const su = (o.stateUpdate && typeof o.stateUpdate === "object") ? o.stateUpdate : {};
+    const normFacts = (a) => (Array.isArray(a) ? a : []).map((f) => {
+      if (!f || typeof f !== "object") return null;
+      const label = exPlanClean(f.label, 50), value = exPlanClean(f.value, 170);
+      if (!label || !value) return null;
+      return { id: exPlanClean(f.id, 16), label, value };
+    }).filter(Boolean).slice(0, 6);
+    const normUpd = (a) => (Array.isArray(a) ? a : []).map((u) => {
+      if (!u || typeof u !== "object") return null;
+      const id = exPlanClean(u.id, 16), value = exPlanClean(u.value, 170);
+      if (!id || !value) return null;
+      return { id, value };
+    }).filter(Boolean).slice(0, 6);
+    const clues = (Array.isArray(su.cluesAdd) ? su.cluesAdd : []).map((x) => exPlanClean(x, 80)).filter(Boolean).slice(0, 4);
+    let replan = null;
+    if (next === "replan") {
+      const st = ((o.replan && Array.isArray(o.replan.stages)) ? o.replan.stages : []).map(exNormalizeStage).filter(Boolean).slice(0, 5);
+      if (st.length < 1) return null;
+      replan = { stages: st, reason: exPlanClean(o.replan.reason, 160) };
+    }
+    return { feedback: fb, signal, taskDone: Boolean(o.taskDone), next, q, scene,
+      kind: exPlanKind(o.kind) || "知识应用", subject: exPlanSubject(o.subject),
+      why, key, hint: hint || "先看看程序里记着的条件，哪一条是眼下最要紧的？",
+      stateUpdate: { factsAdd: normFacts(su.factsAdd), factsUpdate: normUpd(su.factsUpdate), cluesAdd: clues },
+      replan, at: new Date().toISOString() };
+  }
+
+  /* 程序级硬校验：factsUpdate 必须引用已有事实 id、问题不能重复；数字只对事实表放行、表外数字软记录在 e.unclaimed */
+  var EX_PLAN_UNIT_RE = /(\d+(?:\.\d+)?)\s*(升|毫升|克|千克|公斤|吨|公里|厘米|毫米|米|小时|分钟|秒钟|秒|天|周|个月|年|岁|度|℃|%|倍|批|人|名|袋|瓶|箱|份|只|条|台|块|根|张|片|支|颗|层|组)/g;
+  function exPlanTokens(text) {
+    const out = [], m = [];
+    EX_PLAN_UNIT_RE.lastIndex = 0;
+    let x;
+    while ((x = EX_PLAN_UNIT_RE.exec(String(text || ""))) !== null) out.push(x[1] + x[2]);
+    return out;
+  }
+  function exPlanKnownText(e, facts) {
+    const p = e.plan || {};
+    const parts = [p.background, p.role, p.goal, p.completion,
+      (p.stages || []).map((s) => [s.name, s.task, s.knowledge].join(" ")).join(" "),
+      (facts || e.facts || []).map((f) => f.label + " " + f.value).join(" "),
+      (e.clues || []).join(" "), e.intro ? e.intro.text : ""];
+    return parts.join(" ");
+  }
+  function exPlanPreviewFacts(e, obj) {
+    const facts = (e.facts || []).map((f) => Object.assign({}, f));
+    const su = obj.stateUpdate || {};
+    (su.factsUpdate || []).forEach((u) => { const f = facts.find((x) => x.id === u.id); if (f) f.value = u.value; });
+    (su.factsAdd || []).forEach((f, i) => facts.push({ id: f.id || ("x_now" + i), label: f.label, value: f.value }));
+    return facts;
+  }
+  /* 软记录：文本里出现、但不在事实表里的「数字+单位」。推导中间结果（如 300÷10=30 分钟）允许，
+     不阻断对话，只记进 e.unclaimed，下一轮提醒 AI 判断是否需要补记为事实/资源变化。 */
+  function exPlanUnclaimedTokens(text, e, facts) {
+    const known = exPlanTokens(exPlanKnownText(e, facts));
+    const bad = exPlanTokens(text).filter((t) => known.indexOf(t) < 0);
+    return [...new Set(bad)].slice(0, 6);
+  }
+  function exPlanUnclaimed(obj, e) {
+    const facts = exPlanPreviewFacts(e, obj);
+    return exPlanUnclaimedTokens([obj.feedback, obj.scene, obj.q].join(" "), e, facts);
+  }
+  function exPlanQNorm(s) { return String(s || "").replace(/[\s，。？！、；：,.?!;:"'“”‘’（）()]/g, ""); }
+  function exPlanQGrams(s) {
+    const set = {};
+    for (let i = 0; i < s.length - 1; i++) set[s.slice(i, i + 2)] = 1;
+    return Object.keys(set);
+  }
+  /* 查重：完全相同、互相包含，或字面高度相似（换一两个词绕回同一题）都算重复 */
+  function exPlanDupQ(e, q) {
+    const n = exPlanQNorm(q);
+    if (n.length < 8) return false;
+    const g1 = exPlanQGrams(n), seen = {};
+    g1.forEach((g) => { seen[g] = 1; });
+    return (e.asked || []).slice(-12).some((x) => {
+      const o = exPlanQNorm(x);
+      if (!o) return false;
+      if (o === n) return true;
+      if (o.length >= 14 && n.length >= 14 && (o.indexOf(n) >= 0 || n.indexOf(o) >= 0)) return true;
+      if (n.length < 12 || o.length < 12 || !g1.length) return false;
+      const g2 = exPlanQGrams(o);
+      const hit = g2.filter((g) => seen[g]).length;
+      return (2 * hit) / (g1.length + g2.length) >= 0.8;
+    });
+  }
+  function exPlanConflict(obj, e) {
+    const su = obj.stateUpdate || {};
+    for (const u of (su.factsUpdate || [])) {
+      if (!(e.facts || []).some((f) => f.id === u.id)) return "factsUpdate 引用了不存在的事实 id：" + u.id;
+    }
+    if (obj.next !== "finish" && obj.q && exPlanDupQ(e, obj.q)) return "这一轮的问题和之前问过的几乎一样，换一个真正推进的新问题";
+    return "";
+  }
+  function exPlanApplyState(e, obj, stageId) {
+    const su = obj.stateUpdate || {}, log = [];
+    (su.factsUpdate || []).forEach((u) => {
+      const f = (e.facts || []).find((x) => x.id === u.id);
+      if (f && f.value !== u.value) {
+        const prev = f.value; f.prev = prev; f.value = u.value; f.updatedRound = e.round + 1;
+        log.push({ type: "update", id: f.id, label: f.label, from: prev, to: u.value, round: e.round + 1 });
+      }
+    });
+    (su.factsAdd || []).forEach((f) => {
+      let id = f.id || ("x" + ((e.facts || []).length + 1));
+      if ((e.facts || []).some((x) => x.id === id)) id = id + "_" + (e.round + 1) + "_" + (e.facts.length + 1);
+      const item = { id, label: f.label, value: f.value, from: "ai", round: e.round + 1, stage: stageId };
+      e.facts.push(item);
+      log.push({ type: "add", id, label: f.label, value: f.value, round: e.round + 1 });
+    });
+    e.facts = (e.facts || []).slice(0, 26);
+    (su.cluesAdd || []).forEach((c) => {
+      if ((e.clues || []).indexOf(c) < 0) { e.clues.push(c); log.push({ type: "clue", value: c, round: e.round + 1 }); }
+    });
+    e.clues = (e.clues || []).slice(-18);
+    if (log.length) e.factLog = (e.factLog || []).concat(log).slice(-40);
+    return log;
+  }
+  /* 程序记录进度：AI 判断 taskDone/next，程序决定是否推进、重规划、结束 */
+  function exPlanAdvance(e, obj) {
+    const n = Number(e.level) || 3;
+    if (obj.signal === "right" && e.signals.slice(-2).every((x) => x === "right")) e.level = Math.min(10, n + 1);
+    else if (obj.signal === "wrong") e.level = Math.max(1, n - 1);
+    e.signals.push(obj.signal); e.signals = e.signals.slice(-8);
+    const stages = (e.plan && e.plan.stages) || [];
+    const cur = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stages.length - 1));
+    const interject = obj.signal === "free_ask" || obj.signal === "challenge";
+    if (obj.next === "replan" && obj.replan && obj.replan.stages.length) {
+      const keep = stages.slice(0, cur);
+      const fresh = obj.replan.stages.map((s, i) => Object.assign({}, s, { id: "v" + ((e.planVersion || 1) + 1) + "s" + (i + 1), status: "pending" }));
+      e.planHistory.push({ version: e.planVersion || 1, at: new Date().toISOString(), reason: obj.replan.reason || "",
+        replaced: stages.slice(cur).map((s) => ({ name: s.name, task: s.task })) });
+      e.plan.stages = keep.concat(fresh);
+      e.planVersion = (e.planVersion || 1) + 1;
+      e.plan.version = e.planVersion;
+      e.stage = keep.length; e.stageRounds = 0; e.discuss = 0;
+      return "replan";
+    }
+    if (obj.next === "finish") { e.done = true; return "finish"; }
+    if (obj.next === "advance" && obj.taskDone) {
+      const st = stages[cur];
+      if (st) { st.status = "done"; if (e.tasksDone.indexOf(st.id) < 0) e.tasksDone.push(st.id); }
+      if (cur >= stages.length - 1) { e.done = true; return "finish"; }
+      e.stage = cur + 1; e.stageRounds = 0; e.discuss = 0;
+      return "advance";
+    }
+    e.stageRounds = (e.stageRounds || 0) + 1;
+    if (interject || obj.signal === "better_plan") e.discuss = (e.discuss || 0) + 1;
+    return "stay";
+  }
+
+  function exPlanWorldText() {
+    const p = (FS && FS.adventure) || {}, pref = (FS && FS.pref) || {};
+    const title = String((FS && FS.title) || "未命名世界");
+    const demo = Object.keys(EX_PLAN_DEMOS).map((k) => EX_PLAN_DEMOS[k])
+      .find((d) => d.title === title || (FS && FS.key === "case:" + d.id));
+    let setting = String((FS && FS.setting) || "");
+    if (/不要变成出题|请原样接住/.test(setting)) {
+      setting = setting.split("\n").filter((l) => !/不要变成出题|请原样接住/.test(l)).join("\n");
+    }
+    const bits = ["世界/主题：" + title];
+    if (demo) bits.push("主题底色：" + demo.setting + "\n期望的最终结果：" + demo.goal);
+    if (setting) bits.push("世界设定（孩子选的主题元素，是题材和条件来源；请据此原创任务，不要照抄成旁白）：\n" + setting.slice(0, 620));
+    if (pref.goal) bits.push("孩子希望达成的目标：" + String(pref.goal).slice(0, 130));
+    if (pref.difficulty) bits.push("难度倾向：" + pref.difficulty);
+    if (pref.challenges) bits.push("期望挑战数量：" + pref.challenges);
+    if (p.background) bits.push("之前生成的故事背景：" + String(p.background).slice(0, 170));
+    if (p.cause) bits.push("之前的起因：" + String(p.cause).slice(0, 120));
+    if (Array.isArray(p.challenges) && p.challenges.length) {
+      bits.push("可借用的知识方向：" + p.challenges.slice(0, 5).map((c) => c && c.topic).filter(Boolean).join("、"));
+    }
+    const state = (FS && FS.state) || {};
+    if (state.place) bits.push("眼前所在：" + state.place);
+    return bits.join("\n");
+  }
+  function exPlanFirstMaterial(e) {
+    let scope = "";
+    try { scope = qzScopeText(); } catch (err) { scope = "（档案暂不可用，按三年级上常规内容）"; }
+    return `【世界与主题（计划必须建立在这个世界/主题上，不能套用别的世界）】
+${exPlanWorldText()}
+${exLevelText(e)}
+【四科学业范围（真实档案，知识不超纲；融入主题情境，不出脱离情境的课本题）】
+${scope}
+【输出要求】一次性输出 JSON：plan + opening + first，结构见系统提示。`;
+  }
+  function exPlanMaterial(e) {
+    const p = e.plan || {}, stages = p.stages || [];
+    const cur = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stages.length - 1));
+    const st = stages[cur] || {};
+    const recent = (e.log || []).slice(-8).filter((x) => x && x.role !== "intro")
+      .map((x) => `  ${x.role === "kid" ? "孩子" : "AI"}：${String(x.text || "").slice(0, 260)}`).join("\n");
+    const asked = (e.asked || []).slice(-10).map((x, i) => `  ${i + 1}. ${String(x).slice(0, 95)}`).join("\n");
+    const facts = (e.facts || []).map((f) => `  - [${f.id}] ${f.label}：${f.value}${f.updatedRound ? "（第 " + f.updatedRound + " 轮更新）" : ""}`).join("\n");
+    const flog = (e.factLog || []).slice(-6).map((x) =>
+      `  - 第 ${x.round} 轮 ${x.type === "update" ? "更新" : x.type === "add" ? "新增" : "线索"}：${x.label ? x.label + " " : ""}${x.from ? x.from + " → " : ""}${x.value || x.to || ""}`).join("\n");
+    let scope = "";
+    try { scope = qzScopeText(); } catch (err) { scope = "（档案暂不可用，按三年级上常规内容）"; }
+    let bridge = "";
+    const unc = (e.unclaimed || []);
+    const uncNote = unc.length ? ("\n\n【程序软记录：上一轮出现过、但不在事实表里的数字】" + unc.join("、") +
+      "\n  - 如果这些只是你上一轮算出的中间结果、换算或比较差值（例如 300÷10=30 分钟），不必补记，继续按事实表推理即可；\n  - 如果它们代表新的资源、条件或变化（水量、时间、人数、材料变了等），本轮请在 stateUpdate.factsAdd / factsUpdate 里补记，程序记下后才算正式事实。") : "";
+    if ((e.discuss || 0) >= 2) {
+      bridge += "\n【程序提醒】孩子围绕刚才的话题已经连续讨论了 " + e.discuss + " 轮。本轮必须主动收束：在 feedback 里先用一句话把讨论结论讲清楚，让讨论自然结束，然后在同一轮衔接回主线并推进（next=advance 或给出主线上当前/下一项任务），禁止继续围着同一个话题追问。";
+    }
+    if ((e.stageRounds || 0) >= 4) {
+      bridge += "\n【程序提醒】当前阶段已经进行了 " + e.stageRounds + " 轮；如果核心任务已经讨论清楚，本轮必须用 taskDone:true + next:advance，并在同一轮给出下一阶段的具体任务。";
+    }
+    const stageLines = stages.map((s, i) =>
+      `  ${i + 1}. ${i === cur ? "▶ 当前｜" : i < cur ? "✓ 已完成｜" : "○ 后续｜"}${s.name}｜任务：${s.task}｜${s.kind}/${s.subject}｜知识点：${s.knowledge || "—"}`).join("\n");
+    return `【运行机制】AI 构思和推动，程序记住进度，孩子思考表达。计划由 AI 生成，程序保存并每轮全量注入；可以按孩子回答把当前阶段做深，或在确认后调整未完成的后续阶段，但不得丢掉最终目标与完成条件，不得改动已完成任务与已发生事实。
+
+【本次任务计划（程序保存，v${e.planVersion || 1}）】
+行动名：${p.title}
+背景：${p.background}
+孩子身份：${p.role}
+最终目标：${p.goal}
+完成条件：${p.completion}
+预计阶段（共 ${stages.length} 个）：
+${stageLines}
+关键人物：${(p.characters || []).join("、") || "（未特别指定）"}
+可能的变化分支：${(p.branches || []).join("；") || "（未写）"}
+
+【程序保存的事实 / 资源 / 线索（每轮以此为准）】
+${facts || "  （还没有）"}
+线索：${(e.clues || []).join("；") || "（还没有）"}
+近期事实变更：
+${flog || "  （无）"}${uncNote}
+
+【状态更新规矩】
+- 数字、资源、时间、人数必须与上面事实一致。要新增/改变任何带单位的数字，必须写进 stateUpdate.factsAdd（新增：label+value）或 factsUpdate（修改：已有 id + 新 value），程序记下后下一轮仍以此为准；推导过程中的中间结果可以直接写，程序只把表外数字软记录下来，下一轮提醒你核对，不会打断对话。
+- factsUpdate 只能改上面列出的 id；无变化就填空数组。
+- 每道题都要和本任务的题材、条件、已发生事实连得上，不能另起一个无关题库。
+
+【开场已经对孩子说过的话（只说过一次，不要复述）】
+${e.intro ? String(e.intro.text).slice(0, 600) : "（无）"}
+【上一轮问孩子的问题】${e.current ? e.current.q : "（还没有）"}
+【已经问过的问题，不要重复、不要换说法绕回同一题】
+${asked || "  （还没有）"}
+【最近几轮真实对话（按时间）】
+${recent || "（还没有）"}
+${bridge}
+${exLevelText(e)}
+【四科学业范围（真实档案，知识不超纲）】
+${scope}`;
+  }
+
+  function exPlanPushKid(e, kidText) {
+    const lastT = FS.turns[FS.turns.length - 1];
+    const already = e.pending && e.pending === kidText && lastT && lastT.role === "kid" && lastT.text === kidText;
+    if (already) return;
+    fsAddBubble("kid", kidText);
+    FS.turns.push({ role: "kid", text: kidText, at: new Date().toISOString() });
+    e.log.push({ role: "kid", text: kidText, stage: e.stage || 0, at: new Date().toISOString() });
+    fsSave();
+  }
+  function exPlanPlayIntro(e, text) {
+    const at = new Date().toISOString();
+    e.intro = { played: true, at, case: "plan", goal: (e.plan && e.plan.goal) || "", text };
+    e.log.push({ role: "intro", text: text.slice(0, 500), at });
+    fsAddBubble("ai", text, "ex-intro");
+    FS.turns.push({ role: "ai", text, at, exIntro: true });
+    fsSave();
+    fsScroll();
+  }
+
+  /* 动态任务主循环：首轮生成计划+开场+首题；之后每轮一次请求完成反馈、判断、状态更新与下一步 */
+  async function exPlanRun(kidText, first) {
+    const e = exEnsure();
+    if (!FS || !e || EX_BUSY || FS_BUSY) return false;
+    const isGen = !e.plan;
+    if (e.done && !isGen) return false;
+    if (!hasChannel("interest")) {
+      cwApiLog("plan_round", 0, false, "no_channel");
+      exDegrade(classifyFail("没配通道"), isGen);
+      return false;
+    }
+    EX_BUSY = true; FS_BUSY = true;
+    e.fail = false;
+    if (!isGen && kidText) {
+      if (!e.pending || e.pending !== kidText) e.pending = kidText;
+      exPlanPushKid(e, kidText);
+    }
+    fsWait(true);
+    const live = isGen ? null : fsAddBubble("ai", "", "fs-live");
+    let sys, user, obj = null, conflict = "", ms = 0;
+    if (isGen) {
+      sys = FS_BASE_RULES + "\n\n" + EX_PLAN_FIRST_SYS + "\n\n" + exPlanFirstMaterial(e);
+      user = "现在开始这一次任务：先设计完整任务计划，再写简短开场和第一项任务。只输出 JSON。";
+    } else {
+      sys = FS_BASE_RULES + "\n\n" + EX_PLAN_HOST_SYS + "\n\n" + exPlanMaterial(e);
+      user = "孩子刚才说：" + String(kidText).slice(0, 600) +
+        "\n按规则一次完成：feedback + signal + taskDone + next + 下一轮 scene/question + stateUpdate（无变化填空数组）。只输出 JSON。";
+    }
+    const askOnce = async (s, u, maxTok, temp) => {
+      const t0 = performance.now();
+      const o = await askJSON("interest", s, u, { maxTokens: maxTok, temperature: temp, timeout: 6e4 });
+      return { o, ms: performance.now() - t0 };
+    };
+    try {
+      if (isGen) {
+        let r = await askOnce(sys, user, 2800, 0.8);
+        ms = r.ms;
+        let pf = exNormalizePlanFirst(r.o);
+        if (!pf) {
+          cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题未通过程序校验，重试一次");
+          const sys2 = sys + "\n\n【上一次输出未通过程序校验】" + (conflict || "缺少必需字段或结构不合规") +
+            "。请严格按 JSON 结构重写：plan 必须含 title/background/role/goal/completion/stages(3-5 个)/facts(≥2 条且带数字+单位)；opening 简短不剧透；first 只问一个主要问题。";
+          r = await askOnce(sys2, user, 2800, 0.65);
+          ms = r.ms;
+          pf = exNormalizePlanFirst(r.o);
+        }
+        fsWait(false); FS_BUSY = false; EX_BUSY = false;
+        if (!FS || !exEnsure()) return false;
+        if (!pf) {
+          cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题两次未通过程序校验");
+          exDegrade(conflict || "这一趟的任务计划没生成完整", true);
+          return false;
+        }
+        e.plan = pf.plan; e.planVersion = 1; e.stage = 0; e.stageRounds = 0; e.discuss = 0;
+        e.tasksDone = []; e.asked = []; e.facts = pf.plan.facts.map((f) => Object.assign({ from: "plan" }, f));
+        e.clues = (pf.plan.clues || []).slice(); e.factLog = []; e.changes = []; e.proposals = [];
+        e.planHistory = []; e.current = null; e.round = 0; e.done = false;
+        e.unclaimed = exPlanUnclaimedTokens([pf.opening, pf.first.q, pf.first.scene].join(" "),
+          { plan: pf.plan, facts: pf.plan.facts, clues: pf.plan.clues || [], intro: { text: pf.opening } }, pf.plan.facts);
+        exPlanPlayIntro(e, pf.opening);
+        obj = pf.first; obj.stage = 0; obj.planVersion = 1;
+        e.current = obj; e.round = 1;
+        if (obj.q) e.asked.push(obj.q.slice(0, 160));
+        e.log.push({ role: "ai", text: obj.q, scene: obj.scene, feedback: "", kind: obj.kind, why: obj.why,
+          key: obj.key, signal: "start", next: "stay", subject: obj.subject, stage: 0, round: e.round,
+          planVersion: 1, at: obj.at, change: null });
+        fsSave();
+        cwApiLog("plan_create", ms, true, "《" + pf.plan.title + "》" + pf.plan.stages.length + " 阶段 / " + pf.plan.facts.length + " 条事实");
+        exPaint(); fsScroll(); speak(obj.q, { key: "plan|" + FS.key + "|" + e.round });
+        return true;
+      }
+
+      let r = await askOnce(sys, user, 2000, 0.8);
+      ms = r.ms;
+      obj = exNormalizePlanHost(r.o);
+      if (obj) { conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
+      else conflict = "返回的 JSON 缺字段或不合规（feedback/signal/taskDone/next/question/stateUpdate）";
+      if (!obj) {
+        cwApiLog("plan_round", ms, false, conflict + "，重写一次");
+        const sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict +
+          "。请保持主持动作完整并修正这一点：factsUpdate 只能引用事实表里已有的 id；问题要新、只问一个主要问题且有思考目标；不要重复旧题。只输出 JSON。";
+        r = await askOnce(sys2, user, 2000, 0.6);
+        ms = r.ms;
+        obj = exNormalizePlanHost(r.o);
+        if (obj) { conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
+      }
+      fsWait(false); FS_BUSY = false; EX_BUSY = false;
+      if (!FS || !exEnsure()) return false;
+      if (!obj) {
+        if (live) live.remove();
+        cwApiLog("plan_round", ms, false, conflict || "主持动作两次未通过程序校验");
+        exDegrade(conflict ? "AI 这一步没接住程序记着的事实" : (classifyFail() || "这一轮的内容没接完整"), false);
+        return false;
+      }
+      const stageBefore = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, ((e.plan || {}).stages || []).length - 1));
+      const stageId = ((e.plan.stages || [])[stageBefore] || {}).id || ("s" + (stageBefore + 1));
+      const unclaimedNow = exPlanUnclaimed(obj, e);
+      exPlanApplyState(e, obj, stageId);
+      e.unclaimed = unclaimedNow;
+      const act = exPlanAdvance(e, obj);
+      if (live) live.textContent = obj.feedback;
+      FS.turns.push({ role: "ai", text: obj.feedback, at: new Date().toISOString() });
+      fsUpdateState(kidText, obj.feedback);
+      e.round += 1;
+      e.pending = "";
+      if (obj.q) e.asked.push(obj.q.slice(0, 160));
+      e.asked = (e.asked || []).slice(-24);
+      if (act === "finish") {
+        e.current = null; e.done = true;
+        e.log.push({ role: "ai", text: "", scene: "", feedback: obj.feedback, kind: obj.kind, why: obj.why,
+          key: obj.key, signal: obj.signal, next: "finish", subject: obj.subject, stage: stageBefore,
+          round: e.round, planVersion: e.planVersion, at: obj.at, change: null, done: true });
+      } else {
+        e.current = obj;
+        e.log.push({ role: "ai", text: obj.q, scene: obj.scene, feedback: obj.feedback, kind: obj.kind, why: obj.why,
+          key: obj.key, signal: obj.signal, next: obj.next, subject: obj.subject, stage: Number(e.stage) || 0,
+          round: e.round, planVersion: e.planVersion, at: obj.at, change: null });
+      }
+      fsSave();
+      cwApiLog("plan_round", ms, true,
+        "第" + e.round + "轮/阶段" + ((Number(e.stage) || 0) + 1) + "/" + obj.signal + "/" + obj.next + "/" + act);
+      exPaint(); fsScroll();
+      if (obj.q) speak(obj.q, { key: "plan|" + FS.key + "|" + e.round });
+      return true;
+    } catch (err) {
+      fsWait(false); FS_BUSY = false; EX_BUSY = false;
+      if (live) live.remove();
+      cwApiLog(isGen ? "plan_create" : "plan_round", ms, false, String((err && err.message) || err).slice(0, 100));
+      exDegrade(classifyFail(), isGen);
+      return false;
+    }
+  }
+
+  function exPlanEnter(id) {
+    const demoKey = String(id || "").replace(/^plan:/, "") || "sea";
+    const d = EX_PLAN_DEMOS[demoKey];
+    if (!d) return;
+    stopSpeak(); micAbort();
+    const s = cwStore(); s.exCase = "plan"; cwWriteStore(s);
+    FS_EP++;
+    const key = "case:" + d.id;
+    const saved = fsRead();
+    if (saved && saved.key === key && saved.explore && saved.explore.case === "plan" && saved.explore.plan) {
+      FS = saved; fsRender(); exResume();
+      const e = exEnsure();
+      const p = e.plan || {}, stg = (p.stages || [])[Math.min(Number(e.stage) || 0, (p.stages || []).length - 1)] || {};
+      fsSys(e.done ? "这一趟任务已经完成了。想再走一遍，回到世界选择重新开始。" : "回到「" + (stg.name || "当前任务") + "」，接着想吧。");
+      return;
+    }
+    FS = {
+      v: 2, key, title: d.title, setting: d.setting, adventure: null, opening: null,
+      pref: { scale: "", challenges: "", style: "", difficulty: "", goal: d.goal, extra: "", toggles: {} },
+      state: { place: "", happening: "", characters: [], events: [], clues: [], lastIdea: "", inventory: [], itemsUsed: [] },
+      turns: [], at: new Date().toISOString()
+    };
+    fsSave(); fsRender(); exStart(true);
+  }
+
   function exEnsure() {
     if (!FS) return null;
+    /* 废弃固定关卡链：旧 quest 存档 / 入口统一迁到动态任务机制（plan） */
+    if (FS.explore && FS.explore.case === "quest") FS.explore = null;
     if (!FS.explore || typeof FS.explore !== "object") {
       const st = cwStore();
-      const cid = String(st.exCase || "");
+      let cid = String(st.exCase || "");
+      if (cid === "quest") { cid = "plan"; st.exCase = "plan"; cwWriteStore(st); }
       FS.explore = {
-        case: EX_CASES[cid] ? cid : "quest",
+        case: (cid === "moon" && EX_CASES.moon) ? "moon" : "plan",
         phase: 0, phaseRounds: 0, round: 0, quest: 0, level: Math.min(Math.max(Number((loadProfile() || {}).levelWorld) || 3, 1), 10),
         signals: [], log: [], current: null, done: false, fail: false, at: new Date().toISOString()
       };
@@ -25975,6 +26613,7 @@ ${exLevelText(e)}
     if (typeof e.quest !== "number") e.quest = 0;   /* 兼容旧存档：默认从第 1 关开始 */
     if (!Array.isArray(e.changes)) e.changes = exChangesFromLog(e);   /* 旧存档/WM 快照重建 */
     if (!Array.isArray(e.proposals)) e.proposals = [];
+    exPlanEnsure(e);
     return e;
   }
   function exActive() { return Boolean(FS && FS.explore); }
@@ -26258,6 +26897,7 @@ ${scope}
   async function exRun(kidText, first) {
     const e = exEnsure();
     if (!FS || !e || EX_BUSY || FS_BUSY) return false;
+    if (e.case === "plan") return exPlanRun(kidText, first);
     if (e.done) return false;
     if (!hasChannel("interest")) {
       cwApiLog("explore_round", 0, false, "no_channel");
@@ -26357,8 +26997,13 @@ ${scope}
     const e = exEnsure();
     exPaint();
     if (e.done || e.current) return;
+    if (e.case === "plan") {
+      /* 动态任务：没有写死的开场；首次请求一次生成「计划 + 简短开场 + 第一项任务」 */
+      if (!e.plan && !EX_BUSY) exRun("", true);
+      return;
+    }
     if (first || e.round === 0) {
-      exIntroPlay();   /* 只在新故事启动时介绍一次；不计入正式探索轮数，恢复路径走 exResume 不重播 */
+      exIntroPlay();   /* 旧机制：只在新故事启动时介绍一次；不计入正式探索轮数 */
       exRun("", true);
     }
   }
@@ -26368,12 +27013,18 @@ ${scope}
     exPaint();
     if (e.current || e.done) return;
     if (!hasChannel("interest")) { exDegrade(classifyFail("没配通道"), true); return; }
+    if (EX_BUSY) return;
     exRun("", true);
   }
   function exRetry() {
     const e = exEnsure();
     if (!e || EX_BUSY) return;
     e.fail = false;
+    if (e.case === "plan") {
+      if (e.plan && e.pending) { const t = e.pending; exRun(t, false); return; }
+      exRun("", true);
+      return;
+    }
     exRun("", true);
   }
   function exHint() {
@@ -26396,6 +27047,8 @@ ${scope}
   }
   /* 开箱标准案例：只写 qq.v2.cw.exCase 与 qq.v2.fs，不动创建草稿与 API 配置 */
   function exCaseEnter(id) {
+    if (String(id || "").indexOf("plan") === 0) return exPlanEnter(id);
+    if (id === "quest") return exPlanEnter("plan:sea");   /* 废弃固定关卡链：旧入口遇到也走动态任务 */
     const c = EX_CASES[id];
     if (!c) return;
     stopSpeak(); micAbort();
@@ -26427,6 +27080,36 @@ ${scope}
   function exCardHTML(failed) {
     const e = exEnsure();
     if (!e) return "";
+    const pm = e.case === "plan";
+    if (pm) {
+      const plan = e.plan || null, stages = plan ? (plan.stages || []) : [];
+      const si = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stages.length - 1));
+      const st = stages[si] || null;
+      const cur = e.current;
+      const world = String((FS && FS.title) || (plan && plan.title) || "兴趣世界");
+      let body = "";
+      if (e.done) {
+        body = `<div class="ex-card ex-fin"><b>这一趟任务完成了</b><p>最终目标：${esc((plan && plan.goal) || "")}</p>
+          <p>完成条件：${esc((plan && plan.completion) || "")}</p></div>`;
+      } else if (failed || e.fail) {
+        body = `<div class="ex-card ex-fail"><b>这一轮还没接好</b><p>没有用编好的话冒充。可以再试一次，任务进度不会丢。</p>
+          <div class="ex-acts"><button type="button" data-ex-retry>再试一次</button><button type="button" data-ex-exit>今天先到这里</button></div></div>`;
+      } else if (cur) {
+        const topStage = st ? `${si + 1} / ${stages.length} · ${st.name}` : "";
+        body = `<div class="ex-card">
+          <div class="ex-top"><b>第 ${e.round} 轮 · ${esc(topStage)}</b><span>${esc(cur.kind)} · ${esc(cur.subject)} · 第 ${e.level} 级</span></div>
+          ${cur.scene ? `<div class="ex-scene">${esc(cur.scene)}</div>` : ""}
+          <p class="ex-q">${esc(cur.q)}</p>
+          <div class="ex-acts"><button type="button" data-ex-hint>给点提示</button><button type="button" data-ex-say>再听一遍</button><button type="button" data-ex-exit>今天先到这里</button></div>
+        </div>`;
+      } else if (EX_BUSY) {
+        body = `<div class="ex-card ex-busy"><b>${plan ? "正在想下一步…" : "正在为这趟任务设计计划与第一项任务…"}</b><p>还没想好，不会用编好的话代替。</p></div>`;
+      } else {
+        body = `<div class="ex-card ex-wait"><b>准备出发</b><p>把你的想法写下来或说出来，AI 会先回应，再主动推进下一步。</p></div>`;
+      }
+      return `<div class="ex-head"><b>${esc(world)}</b><span>AI 规划并主持 · 程序记住任务、进度与事实</span></div>` +
+        body + `<div class="ex-tally">${plan ? "阶段 " + (si + 1) + " / " + stages.length + "　·　已完成 " + (e.tasksDone || []).length + " 项任务　·　" : ""}已走 ${e.round} 轮　·　答错不扣分、不阻断，随时可以追问、质疑或换想法</div>`;
+    }
     const qm = exQuestMode();
     const ph = qm ? { name: "第 " + (Math.min(Number(e.quest) || 0, EX_QUESTS.length - 1) + 1) + " 关" }
       : EX_PHASES[Math.min(e.phase, EX_PHASES.length - 1)];
@@ -26466,7 +27149,8 @@ ${scope}
     const box = document.getElementById("fsInput");
     if (box) box.placeholder = "把你的想法、解法或疑问写在这里，或点话筒说";
     const hint = document.querySelector(".fs-panel .fs-hint");
-    if (hint) hint.textContent = exQuestMode() ? "答完这一关，自动进入下一关 · Enter 发送" : "AI 先回应你，再问下一个 · Enter 发送";
+    if (hint) hint.textContent = exPlanMode() ? "AI 主持推进 · 答完当前任务自动进入下一项 · Enter 发送"
+      : (exQuestMode() ? "答完这一关，自动进入下一关 · Enter 发送" : "AI 先回应你，再问下一个 · Enter 发送");
   }
 
   document.addEventListener("click", (e) => {
@@ -26496,6 +27180,20 @@ ${scope}
     material: () => exMaterial(),
     facts: () => exFactState(exEnsure() || { log: [], changes: [], proposals: [] }),
     factConflict: (o) => exFactConflict(o || {}, exEnsure() || { log: [], changes: [], proposals: [] }),
+    planMode: () => exPlanMode(),
+    plan: () => (exEnsure() || {}).plan || null,
+    planStages: () => (((exEnsure() || {}).plan || {}).stages || []).slice(),
+    planFacts: () => ((exEnsure() || {}).facts || []).slice(),
+    planClues: () => ((exEnsure() || {}).clues || []).slice(),
+    planVersion: () => Number((exEnsure() || {}).planVersion) || 0,
+    planHistory: () => ((exEnsure() || {}).planHistory || []).slice(),
+    planStage: () => Number((exEnsure() || {}).stage) || 0,
+    tasksDone: () => ((exEnsure() || {}).tasksDone || []).slice(),
+    asked: () => ((exEnsure() || {}).asked || []).slice(),
+    disc: () => Number((exEnsure() || {}).discuss) || 0,
+    unclaimed: () => ((exEnsure() || {}).unclaimed || []).slice(),
+    worldText: () => exPlanWorldText(),
+    planMaterial: () => exPlanMaterial(exEnsure() || { plan: null, facts: [] }),
     intro: () => (exEnsure() || {}).intro || null,
     introSpec: () => exIntroSpec(),
     introText: () => exIntroText(exIntroSpec()),
@@ -26513,8 +27211,8 @@ ${scope}
     if (!FS) return FS_BASE_RULES;
     return FS_BASE_RULES + `
 
-【这是一个已经由程序排好任务与关卡的世界】
-任务、道具、数字与题目由程序按预设关卡链给出，孩子不参与编故事、不推动情节；孩子答完这一关，程序自动进入下一关。
+【这是一个由 AI 现场规划任务、程序记住进度的兴趣世界】
+任务计划、每轮任务与状态更新由 AI 负责；程序保存计划、阶段、事实与进度，并保证数字与事实一致。
 孩子已经和你一起搭好了这个世界，下面的设定是创作素材与连贯性依据，不是要你复述的清单，也不是必须填满的任务：
 ${FS.setting || "（孩子还没写很多，就顺着他给的这一点点自然长出来）"}
 
@@ -26525,7 +27223,7 @@ ${fsStateText() || "（故事才刚开始）"}
 ${fsPrefText() || "（孩子没特别挑，按眼前这一句自然走）"}
 这些只是孩子对节奏、风格和挑战数量的偏好，理解成「一段比较短的冒险」「可以适时出现一点动脑的事」就好。不要数着次数推进，到了次数也不许强行收尾；故事正好走到精彩处、孩子还想继续，就继续发展。
 
-【在冒险世界里怎么接话（关卡链由程序推进，孩子那句话只作插话与裁判信号）】
+【在冒险世界里怎么接话（主线由 AI 主持并推进，孩子的话是讨论、质疑与调整方向的信号）】
 - 由你自己判断这一轮该做什么：正常聊天、推进一段故事、让一个角色出现、引入一条线索、在合适的情节里自然提出一个观察/推理/知识探索/创造的小挑战，或者暂时什么都不推进。
 - 不预先规定每轮必须完成什么动作，不用固定的接话套路，不列 A/B/C 选项菜单，不判错、不打分、不写「正确答案」，不把自然对话变成考试。
 - 孩子说的话、做的选择要让故事产生合理的后果：去了哪里、加入了谁、改了路线、突然冒出的新点子，都要在后面自然接得上；不要悄悄把话题拉回原处。
@@ -26563,7 +27261,7 @@ ${apSystemText()}
     const turns = (FS.turns || []).map((t) =>
       fsBubbleHTML(t.role, t.text)).join("");
     const body = `<div class="fs-wrap">
-      <div class="fs-meta">${meta}<i>答完这一关，自动进入下一关</i></div>
+      <div class="fs-meta">${meta}<i>AI 规划并主持，答完当前任务自动进入下一项</i></div>
       <div id="sgBoardSlot"></div>
       <div id="qzSlot"></div>
       <div id="exSlot"></div>
@@ -26580,12 +27278,12 @@ ${apSystemText()}
           <button type="button" class="cw-mic" data-fs-mic aria-label="点一下说话，把话转成文字"><span class="cw-mic-ico">🎤</span><span class="cw-mic-txt">说话</span></button>
         </div>
         <button class="btn btn-accent" id="fsSend" type="button">发送</button>
-        <span class="fs-hint">答完这一关，自动进入下一关 · Enter 发送</span>
+        <span class="fs-hint">AI 主持推进，答完当前任务自动进入下一项 · Enter 发送</span>
       </div>`;
     const { panel: panel2 } = openSheet({
       eyebrow: "冒险世界 · 自由故事",
       title: String(FS.title || "我们的故事"),
-      sub: "任务、道具和题目都已排好，一关一关往下走",
+      sub: "AI 现场规划任务并主持，程序记住进度和事实",
       extra: `<div class="fs-topacts">
         <button type="button" data-fs-pause>今天先到这里</button>
         <button type="button" data-fs-back>回到世界选择</button>
@@ -26741,8 +27439,14 @@ ${apSystemText()}
       FS_EP++;
       fsRender();
       exResume();
-      fsSys(window.__explore && window.__explore.questMode && window.__explore.questMode()
-        ? "回到第 " + (Number(window.__explore.questIndex()) + 1) + " 关，接着想吧。"
+      fsSys(window.__explore && window.__explore.planMode && window.__explore.planMode()
+        ? (function () {
+            const st = window.__explore.state() || {};
+            if (st.done) return "这一趟任务已经完成了。想再走一遍，回到世界选择重新开始。";
+            const stages = window.__explore.planStages();
+            const cur = stages[Math.min(Number(st.stage) || 0, Math.max(0, stages.length - 1))] || {};
+            return "回到「" + (cur.name || "当前任务") + "」，接着想吧。";
+          })()
         : "回到刚才的探索啦，接着想吧。");
       return;
     }
