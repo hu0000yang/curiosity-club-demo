@@ -26156,16 +26156,10 @@ ${exLevelText(e)}
   function exThemeCustom(name, setting) {
     const t = String(name || "").trim().slice(0, 24);
     if (t.length < 2) return false;
-    const b = {
-      domain: "与「" + t + "」相关的可观察现象与条件", basics: ["先看清眼前有哪些条件和限制"],
-      extensions: ["新信息出现时怎么修正判断"], understand: "围绕这个主题把条件理清、做出有理由的判断或方案",
-      prereq: "先把已知条件和最终目标说清", later: "中途可能出现的新条件或不同意见",
-      activities: ["phenomenon", "apply", "weigh", "express", "revise"],
-      difficulty: "答得清楚完整就加一步新条件；讲不清就先回到已知条件，给一个小台阶"
-    };
+    /* UD-1.1 / UD-1.0 C.1：自定义主题不再用通用占位蓝图——蓝图由模型在首轮现场生成并由程序校验结构 */
     const custom = { id: "custom:" + t, name: t, tag: "我自己想的主题",
       background: String(setting || "").trim().slice(0, 160) || ("一个关于「" + t + "」的世界，正等着有人认真看一看、想一想。"),
-      goal: "把这趟探索里遇到的问题查明白，给出一个能说清理由的办法", blueprint: b, custom: true };
+      goal: "把这趟探索里遇到的问题查明白，给出一个能说清理由的办法", blueprint: null, custom: true };
     exThemeEnterCustom(custom);
     return true;
   }
@@ -26483,7 +26477,7 @@ factsAdd：本轮新出现的事实，最多6条，每条含id/label/value/num/u
   · kind从以下选：数量/时间/距离/人数/资源总量/消耗速率/资源变化/任务时限/计算前提
   · kind为 人数/资源总量/消耗速率/资源变化 时必须填 entity（如「氧气@救援艇」「艇员@潜艇」）
   · 只要scene或question使用了本轮新增且不属于已有事实修改的新条件数字，factsAdd就不能为空
-factsUpdate：已有事实的修改，最多6条，只能引用已有id；改单位必须同步改num（等值换算）；无则填[]
+factsUpdate：已有事实的修改，最多6条，只能引用已有id；非资源类事实等值换算时改单位必须同步改num，人数/资源总量/消耗速率/资源变化类事实不得改单位（只能改num/value并写why，换算写在feedback里）；无则填[]
   · 格式：{"id":"f1","value":"","num":0,"unit":"","why":""}
   · 已有事实的数值发生变化时，value、num和unit必须同步保持一致
   · 不得把含义不同的新条件覆盖到已有id上；新条件应使用factsAdd
@@ -26709,6 +26703,12 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       if (EX_RESOURCE_KINDS.indexOf(f.kind) >= 0 && !f.entity)
         return exPlanErr("事实 " + f.id + "（" + f.label + "）kind 为「" + f.kind + "」，必须填 entity 标明属于哪个对象（如 氧气@潜艇）");
     }
+    /* UD-1.1 第三批 C.5.2：同一实体、同一类别的数量事实单位必须一致（拦住「半天 / 12 分钟」类混用） */
+    for (const f of facts) {
+      if (!f.entity || !f.unit || EX_RESOURCE_KINDS.indexOf(f.kind) < 0) continue;
+      const other = facts.find((x) => x.id !== f.id && x.entity === f.entity && x.kind === f.kind && EX_RESOURCE_KINDS.indexOf(x.kind) >= 0 && x.unit && x.unit !== f.unit);
+      if (other) return exPlanErr("事实 " + f.id + "（" + f.label + "）与 " + other.id + "（" + other.label + "）属于同一对象「" + f.entity + "」且类别相同，但单位不一致（" + f.unit + " / " + other.unit + "）；同一对象的同类数量必须用同一单位");
+    }
     const list = (a, n) => (Array.isArray(a) ? a : []).map((x) => exPlanClean(x, 90)).filter(Boolean).slice(0, n);
     return { title, background, role, situation, goal, completion,
       constraints: list(o.constraints, 6), stages, facts,
@@ -26764,8 +26764,8 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     /* UD-1.1 修正2：第一题必须标明对应的完成条件 id，且落在第一阶段映射范围内 */
     const cids = exPlanIdList(f.completionIds, 2);
     const stage0 = plan.stages[0] || { completionIds: [] };
-    if (!cids.length) return { conflict: "第一题缺少 completionIds：必须标明这道题能证明 plan.completion 里的哪些 id（落在当前阶段 completionIds 范围内）" };
-    for (const id of cids) if (stage0.completionIds.indexOf(id) < 0) return { conflict: "第一题的 completionIds（" + id + "）不在第一阶段映射的 completionIds（" + stage0.completionIds.join("、") + "）范围内" };
+    if (!cids.length) return { conflict: "第一题缺少 completionIds：必须标明这道题能证明 plan.completion 里的哪些 id，且必须取自第一阶段 completionIds（" + (stage0.completionIds.join("、") || "空") + "）" };
+    for (const id of cids) if (stage0.completionIds.indexOf(id) < 0) return { conflict: "第一题的 completionIds（" + id + "）不在第一阶段映射的 completionIds（" + stage0.completionIds.join("、") + "）范围内。二选一修正：①把 first.completionIds 改成第一阶段已有的 id（" + (stage0.completionIds.join("、") || "先给第一阶段写 completionIds") + "）；②如果第一题确实能证明 " + id + "，就把 plan.stages[0].completionIds 改成包含 " + id + "（其余阶段映射保持不变）" };
     const first = { q, scene, feedback: "", kind: exPlanKind(f.kind) || "知识应用", subject: exPlanSubject(f.subject),
       why, key, hint: hint || "先看看任务里已经有哪些条件，哪一条是眼下最要紧的？",
       judgeType: EX_JUDGE_TYPES.indexOf(exPlanClean(f.judgeType, 20)) >= 0 ? exPlanClean(f.judgeType, 20) : "factual",
@@ -26796,7 +26796,7 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       if (!id || !value) return null;
       const p = exPlanParseNum(value);
       return { id, value, num: exPlanClean(u.num, 24) || p.num, unit: exPlanClean(u.unit, 16) || p.unit,
-        why: exPlanClean(u.why, 120) };
+        entity: exPlanClean(u.entity, 24), why: exPlanClean(u.why, 120) };
     }).filter(Boolean).slice(0, 6);
     const clues = (Array.isArray(su.cluesAdd) ? su.cluesAdd : []).map((x) => exPlanClean(x, 90)).filter(Boolean).slice(0, 4);
     let replan = null;
@@ -26897,6 +26897,16 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       return (2 * hit) / (g1.length + g2.length) >= 0.8;
     });
   }
+  /* UD-1.1 第三批 C.5.2：同一实体（entity）且同一资源类别（人数/资源总量/消耗速率/资源变化）的事实，单位必须一致；
+     返回与之冲突的已有事实（无冲突返回 null）。等值换算不改单位、只改 num，并在 feedback 里说明。
+     只查资源类：非资源类（数量/距离/时间…）同一对象下可能有不同含义的量（如「木桩数 根」与「每根承重 千克」），
+     且 kind 缺失时会落回默认「数量」，不能据此判成同类。 */
+  function exPlanUnitClash(facts, item, selfId) {
+    const ent = String((item && item.entity) || "").trim(), kind = String((item && item.kind) || "").trim(), unit = String((item && item.unit) || "").trim();
+    if (!ent || !kind || !unit || EX_RESOURCE_KINDS.indexOf(kind) < 0) return null;
+    return (facts || []).find((f) => f && f.id !== selfId && String(f.entity || "").trim() === ent &&
+      String(f.kind || "").trim() === kind && f.unit && f.unit !== unit) || null;
+  }
   function exPlanConflict(obj, e) {
     const su = obj.stateUpdate || {};
     for (const u of (su.factsUpdate || [])) {
@@ -26912,15 +26922,26 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     }
     if (covered.length && String(obj.completionEvidence || "").trim().length < 6)
       return "申报 completionCovered 必须同时写 completionEvidence：引用孩子本轮原话里能证明该条件的关键内容";
-    /* UD-1.1 资源/人数类事实：新增必须带 entity，修改必须写 why */
+    /* UD-1.1 资源/人数类事实：新增必须带 entity，修改必须写 why；第三批：不得改 entity/unit，同实体同类别单位一致 */
     for (const f of (su.factsAdd || [])) {
       if (EX_RESOURCE_KINDS.indexOf(f.kind) >= 0 && !f.entity)
         return "factsAdd 新增 " + f.id + "（" + f.label + "）kind 为「" + f.kind + "」，必须填 entity 标明属于哪个对象（如 氧气@潜艇）";
+      const clashA = exPlanUnitClash(e.facts, f, f.id);
+      if (clashA) return "factsAdd 新增 " + f.id + "（" + f.label + "）与已有事实 " + clashA.id + "（" + clashA.label + "）属于同一对象「" + f.entity + "」且类别相同，但单位不一致（" + f.unit + " / " + clashA.unit + "）；同一对象的同类数量必须用同一单位";
     }
     for (const u of (su.factsUpdate || [])) {
       const old = (e.facts || []).find((f) => f.id === u.id);
       if (old && EX_RESOURCE_KINDS.indexOf(old.kind) >= 0 && !String(u.why || "").trim())
         return "factsUpdate 修改 " + u.id + "（" + old.label + "，" + old.kind + "）必须写 why 说明为什么发生变化";
+      if (old && EX_RESOURCE_KINDS.indexOf(old.kind) >= 0 && u.entity && old.entity && u.entity !== old.entity)
+        return "factsUpdate 修改 " + u.id + "（" + old.label + "，" + old.kind + "）不得改换 entity（" + old.entity + "→" + u.entity + "）；属于别的对象请用 factsAdd 新增一条";
+      if (old && EX_RESOURCE_KINDS.indexOf(old.kind) >= 0 && u.unit && old.unit && u.unit !== old.unit)
+        return "factsUpdate 修改 " + u.id + "（" + old.label + "，" + old.kind + "）不得改单位（" + old.unit + "→" + u.unit + "）；资源/人数类事实的计量单位必须保持一致，等值换算请写在 feedback 里";
+      if (old && u.unit) {
+        const merged = { id: old.id, label: old.label, entity: u.entity || old.entity, kind: old.kind, unit: u.unit || old.unit };
+        const clashU = exPlanUnitClash(e.facts, merged, old.id);
+        if (clashU) return "factsUpdate 修改 " + u.id + "（" + old.label + "）后单位（" + merged.unit + "）与同一对象「" + merged.entity + "」同类别事实 " + clashU.id + "（" + clashU.label + "，" + clashU.unit + "）不一致；同一对象的同类数量必须用同一单位";
+      }
     }
     if (obj.next === "finish") {
       const led = e.completion || [];
@@ -27101,7 +27122,7 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     return exThemeById(id) || null;
   }
   function exBlueprintText(bp) {
-    if (!bp) return "（本主题未预置蓝图，请按四科学业范围自选 3-6 类活动并写清每阶段三要素）";
+    if (!bp) return "【本主题是孩子自己输入的主题，没有预置蓝图】请在输出顶层额外生成 blueprint 对象：domain / basics[] / extensions[] / understand / prereq / later / activities（从 phenomenon→apply→allocate→weigh→express→revise 中按顺序选至少 3 类）/ difficulty。程序会按这个蓝图校验计划（活动顺序、阶段三要素、thinkingOp/priorLink/completionIds）；缺 blueprint 或结构不合规，整份计划会被拒绝重写。";
     return `【本主题教学蓝图（程序预置，是本次探索的教学约束，不是提示词装饰）】
 主要知识领域：${bp.domain}
 适合孩子的基础知识：${(bp.basics || []).join("；")}
@@ -27157,7 +27178,7 @@ ${scope}
       .map((x) => `  ${x.role === "kid" ? "孩子" : "AI"}：${String(x.text || "").slice(0, 280)}`).join("\n");
     const asked = (e.asked || []).slice(-10).map((x, i) => `  ${i + 1}. ${String(x).slice(0, 110)}`).join("\n");
     const facts = (e.facts || []).map((f) =>
-      `  - [${f.id}] ${f.label}：${f.value}${f.num ? "（num=" + f.num + "，unit=" + f.unit + "）" : ""}｜类型：${f.kind || "数量"}${f.updatedRound ? "｜第 " + f.updatedRound + " 轮更新" : ""}`).join("\n");
+      `  - [${f.id}] ${f.label}：${f.value}${f.num ? "（num=" + f.num + "，unit=" + f.unit + "）" : ""}｜类型：${f.kind || "数量"}${f.entity ? "｜归属：" + f.entity : ""}${f.updatedRound ? "｜第 " + f.updatedRound + " 轮更新" : ""}`).join("\n");
     const flog = (e.factLog || []).slice(-6).map((x) =>
       `  - 第 ${x.round} 轮 ${x.type === "update" ? "更新" : x.type === "add" ? "新增" : "线索"}：${x.label ? x.label + " " : ""}${x.from ? x.from + " → " : ""}${x.value || x.to || ""}`).join("\n");
     let scope = "";
@@ -27223,7 +27244,7 @@ ${led || "  （无）"}
 
 【状态更新规矩】
 - 条件数字必须来自上面事实表，或写进 stateUpdate.factsAdd / factsUpdate 申报（含 num/unit/kind）；feedback 里当场算出的中间结果可以直接写，程序会软记录核对，不会打断对话。
-- factsUpdate 只能改上面列出的 id，且单位必须一致；无变化填空数组。
+- factsUpdate 只能改上面列出的 id，且单位必须一致；人数/资源总量/消耗速率/资源变化类事实修改必须写 why，且不得改 entity 或 unit（等值换算写在 feedback 里）；同一归属对象（entity）同类事实必须用同一单位；无变化填空数组。
 - 每道题都要和本任务的题材、条件、已发生事实连得上，不能另起一个无关题库。
 - 孩子质疑题目时先检查题目本身；条件不足就承认并补全，不要把模型错误算成孩子答错。
 
