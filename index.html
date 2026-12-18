@@ -26903,6 +26903,30 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       if (!(e.facts || []).some((f) => f.id === u.id)) return "factsUpdate 引用了不存在的事实 id：" + u.id;
     }
     if (obj.next !== "finish" && obj.q && exPlanDupQ(e, obj.q)) return "这一轮的问题和之前问过的几乎一样，换一个真正推进的新问题";
+    /* UD-1.1 修正2：完成条件申报范围与证据；finish 必须台账全绿 */
+    const curIdx = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, ((e.plan || {}).stages || []).length - 1));
+    const allowedC = exPlanAllowedCompletion(e, curIdx, obj);
+    const covered = Array.isArray(obj.completionCovered) ? obj.completionCovered : [];
+    for (const id of covered) {
+      if (allowedC.indexOf(id) < 0) return "completionCovered 里的 " + id + " 不在本轮可证明的完成条件范围内（本轮可证明：" + (allowedC.join("、") || "无") + "）；只能申报当前问题/阶段映射的条件";
+    }
+    if (covered.length && String(obj.completionEvidence || "").trim().length < 6)
+      return "申报 completionCovered 必须同时写 completionEvidence：引用孩子本轮原话里能证明该条件的关键内容";
+    /* UD-1.1 资源/人数类事实：新增必须带 entity，修改必须写 why */
+    for (const f of (su.factsAdd || [])) {
+      if (EX_RESOURCE_KINDS.indexOf(f.kind) >= 0 && !f.entity)
+        return "factsAdd 新增 " + f.id + "（" + f.label + "）kind 为「" + f.kind + "」，必须填 entity 标明属于哪个对象（如 氧气@潜艇）";
+    }
+    for (const u of (su.factsUpdate || [])) {
+      const old = (e.facts || []).find((f) => f.id === u.id);
+      if (old && EX_RESOURCE_KINDS.indexOf(old.kind) >= 0 && !String(u.why || "").trim())
+        return "factsUpdate 修改 " + u.id + "（" + old.label + "，" + old.kind + "）必须写 why 说明为什么发生变化";
+    }
+    if (obj.next === "finish") {
+      const led = e.completion || [];
+      const miss = led.filter((c) => !c.proven);
+      if (!led.length || miss.length) return "完成条件台账还没全绿，不能宣布完成：" + (miss.length ? miss.map((c) => c.id + "「" + c.text + "」").join("、") : "台账为空") + "。请继续出题让孩子证明（只有 demonstrated + 证据才算证明）";
+    }
     if (obj.next !== "finish") {
       const numeric = exPlanNumericCheck(obj, e);
       if (numeric) return numeric;
@@ -26922,6 +26946,14 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       const confirmed = pc && (pc.answered === "yes" || obj.confirmAnswer === "yes");
       if (!confirmed) return "还没有得到孩子对改变方向的明确确认；请先用 confirm 问一次，等孩子确认后再 replan";
       if (!obj.replan || !obj.replan.stages.length) return "replan 必须给出尚未完成部分的新阶段";
+      const cids = ((e.plan && e.plan.completion) || []).map((c) => c.id);
+      const rep = {};
+      for (const s of obj.replan.stages) for (const id of (s.completionIds || [])) {
+        if (cids.indexOf(id) < 0) return "replan 新阶段的 completionIds 含不存在的完成条件 id：" + id;
+        rep[id] = 1;
+      }
+      const missR = (e.completion || []).filter((c) => !c.proven && !rep[c.id]).map((c) => c.id);
+      if (missR.length) return "replan 的新阶段没有覆盖尚未证明的完成条件：" + missR.join("、") + "；新的阶段仍需让这些条件可以被证明";
     }
     return "";
   }
@@ -26967,6 +26999,31 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     e.understanding = (e.understanding || []).concat([{ round: e.round + 1, stage: cur,
       type: obj.judge.type, status: obj.judge.status, signal: obj.signal,
       overlap: Math.round(ovNow * 100) / 100, guard: e.childGuardNote || "" }]).slice(-40);
+    /* UD-1.1 修正2：完成条件台账推进。
+       只有 demonstrated + 申报的 id 属于本轮可证明范围 + 证据与孩子本轮原话有实际文本关联，才记为「已证明」；
+       with_hint / attempted / unresolved_but_continue 只记为「已触及」。程序不判断语义真伪，只核验链路。 */
+    {
+      const led = e.completion || [];
+      const covered = Array.isArray(obj.completionCovered) ? obj.completionCovered : [];
+      const ev = String(obj.completionEvidence || "").trim();
+      const evN = exPlanQNorm(ev), kidN = exPlanQNorm(kidLastText);
+      let evOK = false;
+      if (ev.length >= 6 && kidN.length >= 2 && evN.length >= 4) {
+        const kg = exPlanGrams(kidN);
+        evOK = kg.some((g) => evN.indexOf(g) >= 0);
+      }
+      const allowedC = exPlanAllowedCompletion(e, cur, obj);
+      covered.forEach((id) => {
+        const c = led.find((x) => x.id === id);
+        if (!c) return;
+        c.touched = true;
+        const rec = { round: e.round + 1, status: obj.judge.status, evidence: ev.slice(0, 200), proven: false, guard: e.childGuardNote || "" };
+        if (obj.judge.status === "demonstrated" && allowedC.indexOf(id) >= 0 && evOK) {
+          c.proven = true; c.coveredBy = (c.coveredBy || []).concat([e.round + 1]).slice(-6); rec.proven = true;
+        }
+        c.evidence = (c.evidence || []).concat([rec]).slice(-8);
+      });
+    }
     const progressed = ["demonstrated", "with_hint"].indexOf(obj.judge.status) >= 0;
     /* 确认回合：AI 裁判孩子是否明确同意。只有 yes 算同意；no 恢复原题；含糊或追问不算同意。
        确认期间暂停主任务计数，兜底不替换确认题（第一轮审核 §5）。 */
@@ -26994,7 +27051,13 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       e.pendingConfirm = null;
       return "replan";
     }
-    if (obj.next === "finish") { e.done = true; e.noProgress = 0; return "finish"; }
+    if (obj.next === "finish") {
+      /* UD-1.1 修正2：done 门禁二次守卫——台账不全绿绝不置 done（exPlanConflict 已先拦截，这里是最后一道程序闸） */
+      const ledNow = e.completion || [];
+      const allProven = ledNow.length > 0 && ledNow.every((c) => c.proven);
+      if (!allProven) { e.stageRounds = (e.stageRounds || 0) + 1; return "stay"; }
+      e.done = true; e.noProgress = 0; return "finish";
+    }
     if (obj.next === "advance" && progressed) {
       const st = stages[cur];
       if (st) { st.status = "done"; if (e.tasksDone.indexOf(st.id) < 0) e.tasksDone.push(st.id); }
@@ -27061,12 +27124,30 @@ ${exLevelText(e)}
 ${scope}
 【输出要求】一次性输出 JSON：plan（含每阶段 knowledgeGoal/actionProduct/advanceBasis/activity、结构化 facts）+ opening + first，结构见系统提示。`;
   }
-  function exPlanAllowedCompletion(e, cur) {
+  function exPlanAllowedCompletion(e, cur, obj) {
     const stages = (e.plan && e.plan.stages) || [];
     const c = e.current;
-    if (c && Array.isArray(c.completionIds) && c.completionIds.length) return c.completionIds.slice();
-    const st = stages[cur || 0] || {};
-    return Array.isArray(st.completionIds) ? st.completionIds.slice() : [];
+    let ids = (c && Array.isArray(c.completionIds) && c.completionIds.length) ? c.completionIds.slice()
+      : (((stages[cur || 0] || {}).completionIds || []).slice());
+    /* 本轮 next=advance 时给出的下一题属于下一阶段，其 completionIds 允许落在下一阶段映射范围内 */
+    if (obj && obj.next === "advance") {
+      const nx = stages[(cur || 0) + 1];
+      if (nx && Array.isArray(nx.completionIds)) nx.completionIds.forEach((id) => { if (ids.indexOf(id) < 0) ids.push(id); });
+    }
+    return ids;
+  }
+  /* UD-1.1 修正3：儿童输入完整性守卫——只提示风险，不做判定、不拦截、不否定短回答。
+     返回风险描述字符串（空串=未发现风险），由材料提示给 AI 结合上下文决定怎么接。 */
+  function exPlanChildGuard(kidText, e) {
+    const t = String(kidText || "").replace(/\s+/g, "");
+    if (!t) return "";
+    const kids = ((e && e.log) || []).filter((x) => x && x.role === "kid");
+    const prevText = kids.length >= 2 ? String(kids[kids.length - 2].text || "").replace(/\s+/g, "") : "";
+    const why = [];
+    if (t.length < 4) why.push("过短（少于4个字）");
+    if (prevText && t === prevText) why.push("与上一轮输入逐字重复");
+    if (/^[^\u4e00-\u9fa5A-Za-z0-9]+$/.test(t) || /(.)\1{4,}/.test(t)) why.push("疑似乱码或重复字符");
+    return why.length ? ("疑似不完整：" + why.join("、")) : "";
   }
   function exPlanMaterial(e) {
     const p = e.plan || {}, stages = p.stages || [];
@@ -27206,6 +27287,8 @@ ${scope}`;
       sys = FS_BASE_RULES + "\n\n" + EX_PLAN_FIRST_SYS + "\n\n" + exPlanFirstMaterial(e);
       user = "现在开始这一次任务：先按教学蓝图设计完整内部计划，再写简短开场和第一项任务。只输出 JSON。";
     } else {
+      /* UD-1.1 修正3：每轮先算儿童输入完整性守卫（只写提示，不判定、不拦截） */
+      e.childGuardNote = exPlanChildGuard(kidText, e);
       sys = FS_BASE_RULES + "\n\n" + EX_PLAN_HOST_SYS + "\n\n" + exPlanMaterial(e);
       user = "孩子刚才说：" + String(kidText).slice(0, 600) +
         "\n按规则一次完成：feedback + signal + judge + next + 下一轮 scene/question + stateUpdate（无变化填空数组）；需要改变主要方向时先用 confirm。只输出 JSON。";
@@ -27215,9 +27298,17 @@ ${scope}`;
       const o = await askJSON("interest", s, u, { maxTokens: maxTok, temperature: temp, timeout: 6e4 });
       return { o, ms: performance.now() - t0 };
     };
+    /* 异常恢复：空响应/无法解析通常是传输层中断。先原样重发一次（不把它当成模型答错、不消耗"拒因重写"机会）；
+       两次都空则抛出，由外层进入状态 B（保留进度、可点「再试一次」）。 */
+    const askNet = async (s, u, maxTok, temp) => {
+      let r = await askOnce(s, u, maxTok, temp);
+      if (!r.o) r = await askOnce(s, u, maxTok, temp);
+      if (!r.o) throw new Error("EMPTY_RESPONSE");
+      return r;
+    };
     try {
       if (isGen) {
-        let r = await askOnce(sys, user, 3400, 0.8);
+        let r = await askNet(sys, user, 3400, 0.8);
         ms = r.ms;
         const isCustom = !!(t && t.custom);
         let pf = exNormalizePlanFirst(r.o, t && t.blueprint, isCustom);
@@ -27226,7 +27317,7 @@ ${scope}`;
           cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题未通过程序校验，重试一次");
           const sys2 = sys + "\n\n【上一次输出未通过程序校验】" + (conflict || "缺少必需字段或结构不合规") +
             "。请严格按 JSON 结构重写：plan 含 title/background/role/situation/goal/completion(1—4 条带唯一 id 的数组，如 [{\"id\":\"c1\",\"text\":\"...\"}])/constraints/stages(3-6 个，每个含 knowledgeGoal/actionProduct/advanceBasis/activity/thinkingOp/priorLink/completionIds，相邻阶段 thinkingOp 不得相同)/facts(≥2 条带 num/unit/kind，人数/资源总量/消耗速率/资源变化类必须带 entity)/unknowns/resources/clues/variations/branchReturn；所有 completion 的 id 至少被一个阶段覆盖；opening 简短不剧透；first 只问一个主要问题，条件数字必须来自 facts，并带 completionIds（属于第一阶段映射范围）。" + (isCustom ? "本主题是自定义主题：顶层还必须输出合法的 blueprint 对象。" : "");
-          r = await askOnce(sys2, user, 3400, 0.65);
+          r = await askNet(sys2, user, 3400, 0.65);
           ms = r.ms;
           pf = exNormalizePlanFirst(r.o, t && t.blueprint, isCustom);
           if (pf && pf.conflict) { conflict = pf.conflict; pf = null; }
@@ -27262,7 +27353,7 @@ ${scope}`;
         return true;
       }
 
-      let r = await askOnce(sys, user, 2400, 0.8);
+      let r = await askNet(sys, user, 2400, 0.8);
       ms = r.ms;
       obj = exNormalizePlanHost(r.o, e);
       if (obj) { conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
@@ -27271,7 +27362,7 @@ ${scope}`;
         cwApiLog("plan_round", ms, false, conflict + "，重写一次");
         const sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict +
           "。被拒后的重写规则：①把冲突里点名的数字从 scene/question 中彻底删掉，或先写进 stateUpdate.factsAdd（含 label/value/num/unit/kind）再在题面使用；②feedback 里算出的中间结果必须写出数字，程序才记作可引用来源；③单位一致；④问题要新、只问一个主要问题且有思考目标——若被拒原因是「问题几乎一样」，不要换说法重复上一题，要换成当前阶段还没完成的另一个推进点（新决定/新信息/新计算/新方案），并在 why 写清它和上一题的不同；⑤改变方向要先确认；⑥completionCovered 只能填材料【本轮可证明的完成条件】里的 id 并附 completionEvidence，不确定就留空。只输出 JSON。";
-        r = await askOnce(sys2, user, 2400, 0.6);
+        r = await askNet(sys2, user, 2400, 0.6);
         ms = r.ms;
         obj = exNormalizePlanHost(r.o, e);
         if (obj) { conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
@@ -27299,6 +27390,15 @@ ${scope}`;
       /* confirm 优先：想改变主要方向时，把确认问题作为当前题问孩子，不直接重规划 */
       let curQ = obj.q;
       if (obj.confirm && e.pendingConfirm && !e.pendingConfirm.answered) curQ = obj.confirm.question;
+      /* UD-1.1 修正2：主线状态（程序维护，随 FS.explore 持久化，刷新可恢复待答问题） */
+      {
+        const stg = ((e.plan && e.plan.stages) || []);
+        const si = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stg.length - 1));
+        const sid = (stg[si] || {}).id || ("s" + (si + 1));
+        const prevMl = e.mainline || {};
+        const nextQ = act === "finish" ? "" : ((obj.confirm && e.pendingConfirm && !e.pendingConfirm.answered) ? obj.confirm.question : (curQ || obj.q || ""));
+        e.mainline = { stageId: sid, sinceRound: prevMl.stageId === sid ? (prevMl.sinceRound || e.round) : e.round, pendingQuestion: nextQ };
+      }
       if (curQ) e.asked.push(curQ.slice(0, 160));
       e.asked = (e.asked || []).slice(-24);
       if (act === "finish") {
