@@ -26882,12 +26882,13 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
   }
   function exPlanQNorm(s) { return String(s || "").replace(/[\s，。？！、；：,.?!;:"'“”‘’（）()]/g, ""); }
   function exPlanQGrams(s) { const set = {}; for (let i = 0; i < s.length - 1; i++) set[s.slice(i, i + 2)] = 1; return Object.keys(set); }
+  /* 返回与 q 几乎一样的已问过的问题原文（没有重复返回空串），用于拒因里点明该避开哪一题 */
   function exPlanDupQ(e, q) {
     const n = exPlanQNorm(q);
-    if (n.length < 8) return false;
+    if (n.length < 8) return "";
     const g1 = exPlanQGrams(n), seen = {};
     g1.forEach((g) => { seen[g] = 1; });
-    return (e.asked || []).slice(-12).some((x) => {
+    return (e.asked || []).slice(-12).find((x) => {
       const o = exPlanQNorm(x);
       if (!o) return false;
       if (o === n) return true;
@@ -26895,7 +26896,7 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       if (n.length < 12 || o.length < 12 || !g1.length) return false;
       const g2 = exPlanQGrams(o), hit = g2.filter((g) => seen[g]).length;
       return (2 * hit) / (g1.length + g2.length) >= 0.8;
-    });
+    }) || "";
   }
   /* UD-1.1 第三批 C.5.2：同一实体（entity）且同一资源类别（人数/资源总量/消耗速率/资源变化）的事实，单位必须一致；
      返回与之冲突的已有事实（无冲突返回 null）。等值换算不改单位、只改 num，并在 feedback 里说明。
@@ -26912,7 +26913,10 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     for (const u of (su.factsUpdate || [])) {
       if (!(e.facts || []).some((f) => f.id === u.id)) return "factsUpdate 引用了不存在的事实 id：" + u.id;
     }
-    if (obj.next !== "finish" && obj.q && exPlanDupQ(e, obj.q)) return "这一轮的问题和之前问过的几乎一样，换一个真正推进的新问题";
+    if (obj.next !== "finish" && obj.q) {
+      const dup = exPlanDupQ(e, obj.q);
+      if (dup) return "这一轮的问题和之前问过的几乎一样（问过：「" + String(dup).slice(0, 64) + "」），换一个真正推进的新问题：换角度或换下一个还没证明的完成条件，不要只改几个字";
+    }
     /* UD-1.1 修正2：完成条件申报范围与证据；finish 必须台账全绿 */
     const curIdx = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, ((e.plan || {}).stages || []).length - 1));
     const allowedC = exPlanAllowedCompletion(e, curIdx, obj);
@@ -27145,17 +27149,31 @@ ${exLevelText(e)}
 ${scope}
 【输出要求】一次性输出 JSON：plan（含每阶段 knowledgeGoal/actionProduct/advanceBasis/activity、结构化 facts）+ opening + first，结构见系统提示。`;
   }
+  /* UD-1.1 修正2：本轮允许申报的 completion id 范围。
+     = 当前题（首题）的 completionIds + 当前阶段映射 + 已经到达过的阶段里尚未证明的条件（允许回头补证，
+       避免阶段推进后某个条件再也无法证明）+ next=advance 时并入下一阶段映射。
+     未来阶段的 id 仍不允许提前申报。 */
   function exPlanAllowedCompletion(e, cur, obj) {
     const stages = (e.plan && e.plan.stages) || [];
+    const out = [];
+    const add = (id) => { if (id && out.indexOf(id) < 0) out.push(id); };
     const c = e.current;
-    let ids = (c && Array.isArray(c.completionIds) && c.completionIds.length) ? c.completionIds.slice()
-      : (((stages[cur || 0] || {}).completionIds || []).slice());
+    if (c && Array.isArray(c.completionIds)) c.completionIds.forEach(add);
+    const ci = Math.max(0, Number(cur) || 0);
+    for (let i = 0; i <= Math.min(ci, stages.length - 1); i++) {
+      const st = stages[i] || {};
+      (st.completionIds || []).forEach((id) => {
+        const led = (e.completion || []).find((x) => x.id === id);
+        if (i === ci || !led || !led.proven) add(id);
+      });
+    }
     /* 本轮 next=advance 时给出的下一题属于下一阶段，其 completionIds 允许落在下一阶段映射范围内 */
     if (obj && obj.next === "advance") {
-      const nx = stages[(cur || 0) + 1];
-      if (nx && Array.isArray(nx.completionIds)) nx.completionIds.forEach((id) => { if (ids.indexOf(id) < 0) ids.push(id); });
+      const nx = stages[ci + 1];
+      if (nx && Array.isArray(nx.completionIds)) nx.completionIds.forEach(add);
     }
-    return ids;
+    if (!out.length) (((stages[ci] || {}).completionIds) || []).forEach(add);
+    return out;
   }
   /* UD-1.1 修正3：儿童输入完整性守卫——只提示风险，不做判定、不拦截、不否定短回答。
      返回风险描述字符串（空串=未发现风险），由材料提示给 AI 结合上下文决定怎么接。 */
@@ -27458,6 +27476,21 @@ ${scope}`;
     fsSave(); exPaint();
   }
 
+  /* ===== UD-1.1 第 4 批（F.2）：失败态分类展示 =====
+     只把 classifyFail 产出的文案归类，决定标题、说明与按钮顺序；不改 classifyFail 字节。
+     原则：不管哪一类失败，都保留当前主题与已有进度，重试不清空；分类只帮孩子/家长知道下一步点哪里。 */
+  function exFailKind(why) {
+    const w = String(why || "");
+    if (/API认证失败|401|403|密钥/.test(w)) return { kind: "auth", title: "密钥没通过，已保留当前主题和进度", tip: "点「检查通道配置」重新填一次密钥（地址和模型是固定的，只填密钥），填好会直接接着当前主题继续。", cfgFirst: true };
+    if (/模型名称错误|模型名/.test(w)) return { kind: "model", title: "模型名没被平台接受，已保留当前主题和进度", tip: "本页面固定使用 deepseek-chat；点「检查通道配置」可查看当前固定值，再点「再试一次」。", cfgFirst: true };
+    if (/API地址错误|地址不对|地址连不上/.test(w)) return { kind: "addr", title: "通道地址连不上，已保留当前主题和进度", tip: "本页面固定使用 https://api.deepseek.com/v1；先确认这台设备能正常上网，再点「再试一次」。", cfgFirst: true };
+    if (/超时|限流|429/.test(w)) return { kind: "timeout", title: "这次等太久没回来，已保留当前主题和进度", tip: "稍等几秒再点「再试一次」，刚才说的话和已有进度都还在。", cfgFirst: false };
+    if (/返回内容为空|返回空内容/.test(w)) return { kind: "empty", title: "这次没有拿到内容，已保留当前主题和进度", tip: "点「再试一次」原样重发；不会用编好的话代替。", cfgFirst: false };
+    if (/JSON|格式/.test(w)) return { kind: "json", title: "这次内容没接完整，已保留当前主题和进度", tip: "点「再试一次」重新生成这一轮；已完成的阶段和事实不会丢。", cfgFirst: false };
+    if (/网络连接失败|跨域|网络|HTTP\s*5\d\d/.test(w)) return { kind: "net", title: "网络断了一下，已保留当前主题和进度", tip: "先确认网络正常，再点「再试一次」；程序会先原样重发一次，不会重复推进进度。", cfgFirst: false };
+    if (/AI 这一步没接住|程序记着的事实|没通过程序核对/.test(w)) return { kind: "check", title: "AI 这一步没通过程序核对，已保留当前主题和进度", tip: "点「再试一次」让 AI 重答这一轮；程序记着的事实、阶段和完成台账都不会变。", cfgFirst: false };
+    return { kind: "other", title: "请求没成功，已保留当前主题和进度", tip: "点「再试一次」；若反复失败，可点「检查通道配置」。", cfgFirst: false };
+  }
   /* ===== 统一主题入口（任务书三）与首次配置状态 A/B/C（任务书四）===== */
   function exThemePickerHTML() {
     const ids = exThemeBatchIds();
@@ -28072,9 +28105,11 @@ ${scope}
         body = `<div class="ex-card ex-fin"><b>这一趟任务完成了</b><p>最终目标：${esc((plan && plan.goal) || "")}</p>
           <p>完成条件：${esc((plan && plan.completion) || "")}</p></div>`;
       } else if (failed || e.fail) {
-        body = `<div class="ex-card ex-fail"><b>请求没成功，已保留当前主题和进度</b>
+        const fk = exFailKind(e.failWhy);
+        body = `<div class="ex-card ex-fail" data-ex-fail-kind="${fk.kind}"><b>${esc(fk.title)}</b>
           <p>${esc(e.failWhy || "这一轮没能接上，没有用编好的话冒充。")}</p>
-          <div class="ex-acts"><button type="button" data-ex-retry>再试一次</button><button type="button" data-ex-cfg-check>检查通道配置</button><button type="button" data-ex-exit>今天先到这里</button></div></div>`;
+          <p class="ex-fail-tip">${esc(fk.tip)}</p>
+          <div class="ex-acts">${fk.cfgFirst ? `<button type="button" data-ex-cfg-check>检查通道配置</button><button type="button" data-ex-retry>再试一次</button>` : `<button type="button" data-ex-retry>再试一次</button><button type="button" data-ex-cfg-check>检查通道配置</button>`}<button type="button" data-ex-exit>今天先到这里</button></div></div>`;
       } else if (cur) {
         const topStage = st ? `${si + 1} / ${stages.length} · ${st.name}` : "";
         const actName = st && st.activity ? (EX_ACTS[st.activity] || "") : "";
@@ -28219,6 +28254,8 @@ ${scope}
     blueprint: () => ((exActiveTheme() || {}).blueprint) || (((exEnsure() || {}).plan || {}).blueprint) || null,
     numericCheck: (o) => exPlanNumericCheck(o || {}, exEnsure() || { facts: [], asked: [], plan: null }),
     normalizeHost: (o) => exNormalizePlanHost(o, exEnsure() || { facts: [], asked: [], plan: null }),
+    failKind: (w) => exFailKind(w || ""),
+    caseEnter: (id) => exCaseEnter(id),
     intro: () => (exEnsure() || {}).intro || null,
     introSpec: () => exIntroSpec(),
     introText: () => exIntroText(exIntroSpec()),
