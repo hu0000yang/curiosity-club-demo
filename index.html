@@ -26338,6 +26338,8 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     if (!Array.isArray(e.signals)) e.signals = [];
     if (!Array.isArray(e.log)) e.log = [];
     if (!Array.isArray(e.unclaimed)) e.unclaimed = [];
+    if (!Array.isArray(e.events)) e.events = [];
+    if (!Array.isArray(e.hintLog)) e.hintLog = [];
     if (typeof e.stage !== "number") e.stage = 0;
     if (typeof e.stageRounds !== "number") e.stageRounds = 0;
     if (typeof e.noProgress !== "number") e.noProgress = 0;
@@ -26372,6 +26374,7 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       e.plan.completion.forEach((c) => { if (!e.completion.some((x) => x.id === c.id)) e.completion.push(mkLed(c)); });
     }
     e.completion.forEach((c) => { if (!c.productType) c.productType = "report"; if (!Array.isArray(c.acceptedEvidenceIds)) c.acceptedEvidenceIds = []; if (!c.proofStatus) c.proofStatus = c.proven ? "proven" : "none"; });
+    exRecoverPlanState(e);
     return e;
   }
   /* ===== UD-1.2：计划/任务/证据字段契约与严格校验（第1批）=====
@@ -26429,8 +26432,8 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
   function exNormalizeStage(st, i, allowed, bp, baseIdx) {
     const abs = (Number(baseIdx) || 0) + i;
     if (!st || typeof st !== "object" || Array.isArray(st)) { EX_PLAN_LAST_ERR = "不是对象"; return null; }
-    const name = exPlanClean(st.name, 20), task = exPlanClean(st.task, 160), knowledge = exPlanClean(st.knowledge, 90);
-    const kg = exPlanClean(st.knowledgeGoal, 160), ap = exPlanClean(st.actionProduct, 160), ab = exPlanClean(st.advanceBasis, 160);
+    const name = exPlanClean(st.name || st.title, 20), task = exPlanClean(st.task, 160), knowledge = exPlanClean(st.knowledge, 90);
+    const kg = exPlanClean(st.knowledgeGoal, 160), ap = exPlanClean(st.actionProduct, 160), ab = exPlanClean(st.advanceBasis || st.advancedBasis, 160);
     if (name.length < 2 || task.length < 6) { EX_PLAN_LAST_ERR = "name/task 缺失或过短"; return null; }
     if (kg.length < 6 || ap.length < 6 || ab.length < 6) { EX_PLAN_LAST_ERR = "缺少 knowledgeGoal/actionProduct/advanceBasis（各≥6字）"; return null; }
     const activity = exPlanAct(st.activity);
@@ -26447,9 +26450,10 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     if (!completionIds) { EX_PLAN_LAST_ERR = "completionIds 必须是 1—2 个合法且不重复的 id"; return null; }
     const productType = exPlanClean(st.productType, 20);
     if (EX_PRODUCT_TYPES.indexOf(productType) < 0) { EX_PLAN_LAST_ERR = "productType 不合法（" + (productType || "空") + "）"; return null; }
-    if (!Array.isArray(st.usesStageIds)) { EX_PLAN_LAST_ERR = "usesStageIds 缺失（数组）"; return null; }
+    const usesRaw = Array.isArray(st.usesStageIds) ? st.usesStageIds : (Array.isArray(st.usesPrev) ? st.usesPrev : null);
+    if (!Array.isArray(usesRaw)) { EX_PLAN_LAST_ERR = "usesStageIds 缺失（数组）"; return null; }
     const uses = [];
-    for (const x of st.usesStageIds) {
+    for (const x of usesRaw) {
       const u = exPlanClean(x, 12);
       if (!/^s\d+$/.test(u)) { EX_PLAN_LAST_ERR = "usesStageIds 含非法引用：" + u; return null; }
       if (uses.indexOf(u) < 0) uses.push(u);
@@ -26458,9 +26462,11 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     }
     if (abs === 0 && uses.length) { EX_PLAN_LAST_ERR = "第一阶段 usesStageIds 必须为空"; return null; }
     if (abs > 0 && !uses.length) { EX_PLAN_LAST_ERR = "usesStageIds 缺失：必须引用至少一个已安排的前序阶段（如 s" + abs + "）"; return null; }
-    if (!Array.isArray(st.knowledgeIds)) { EX_PLAN_LAST_ERR = "knowledgeIds 缺失（数组）"; return null; }
+    let kRaw = st.knowledgeIds;
+    if (!Array.isArray(kRaw) && typeof st.knowledgeNode === "string" && st.knowledgeNode.trim()) kRaw = [st.knowledgeNode.trim()];
+    if (!Array.isArray(kRaw)) { EX_PLAN_LAST_ERR = "knowledgeIds 缺失（数组）"; return null; }
     const kids = [];
-    for (const x of st.knowledgeIds) {
+    for (const x of kRaw) {
       const k = exPlanClean(x, 12);
       if (!EX_ID_RE.test(k)) { EX_PLAN_LAST_ERR = "knowledgeIds 含非法 id：" + k; return null; }
       if (kids.indexOf(k) < 0) kids.push(k);
@@ -26849,7 +26855,10 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     const keyTok = exPlanTokens(obj.key || "");
     if (asks && keyTok.length) {
       const fbTok = exPlanTokens(fb);
-      const leak = keyTok.filter((t) => known.indexOf(t) < 0 && fbTok.indexOf(t) >= 0);
+      /* 孩子本轮刚说出的结果、以及已接纳的成果里出现过的数，feedback 复述它们不算泄露“下一题答案” */
+      const lastKid = ((e && e.log) || []).filter((x) => x && x.role === "kid").slice(-1)[0];
+      const saidTok = exPlanTokens(lastKid ? lastKid.text : "").concat(((e && e.products) || []).reduce((a, p2) => a.concat(exPlanTokens(p2 && p2.text)), []));
+      const leak = keyTok.filter((t) => known.indexOf(t) < 0 && saidTok.indexOf(t) < 0 && fbTok.indexOf(t) >= 0);
       if (leak.length) return "ANSWER_LEAK: feedback 已经直接写出了本题要孩子算出的结果（" + leak.join("、") + "）；请只回应孩子已说的内容，把这一步结果留给孩子自己得出";
     }
     return "";
@@ -26928,8 +26937,13 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     let q = exPlanClean(o.question, 280), scene = exPlanClean(o.scene, 320);
     const why = exPlanClean(o.why, 220), key = exPlanClean(o.key, 700), hint = exPlanClean(o.hint, 200);
     const noTask = ["finish", "pause", "stop", "topic_change"].indexOf(next) >= 0;
+    /* 方向确认回合：按 D.2，模型用 confirm 提出候选并把确认问题放在 confirm.question，question/scene 留空、mode=confirm（或 keepCurrent） */
+    const cfRaw = (o.confirm && typeof o.confirm === "object" && !Array.isArray(o.confirm)) ? o.confirm : null;
+    const confirmOnly = !!(cfRaw && !noTask && !q && !scene && (mode === "confirm" || keepCurrent || exPlanClean(o.intent, 20) === "direction_change"));
     if (noTask) {
       if (q || scene) return exPlanErr("NON_TASK_HAS_QUESTION: next=" + next + " 时不能附带新问题，scene/question 必须为空字符串");
+      q = ""; scene = "";
+    } else if (confirmOnly) {
       q = ""; scene = "";
     } else if (keepCurrent) {
       if (q || scene) return exPlanErr("TASK_SHAPE_INVALID: keepCurrent=true 表示保留原任务，scene/question 必须为空字符串");
@@ -26938,7 +26952,7 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       if (!exPlanQOK(q)) return exPlanErr("TASK_SHAPE_INVALID: question 不合规（10—280字、须有明确提问、不得含禁用短语或重复套话）");
       if (scene.length < 12) return exPlanErr("TASK_SHAPE_INVALID: scene 过短（≥12字）");
     }
-    const formal = !noTask && !keepCurrent;
+    const formal = !noTask && !confirmOnly && !keepCurrent;
     if (formal && !why) return exPlanErr("TASK_SHAPE_INVALID: 缺少 why（为什么问、答案用来做什么决定）");
     const cidsN = exPlanIdListStrict(o.completionIds == null ? [] : o.completionIds, formal ? 1 : 0, 2);
     if (!cidsN) return exPlanErr("TASK_MAPPING_INVALID: completionIds 必须是 " + (formal ? "1—2 个" : "空") + " 个合法且不重复的 id（新任务必须标明它服务于哪些完成条件）");
@@ -27040,7 +27054,7 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
         const it = o.evidenceItems[i];
         if (!it || typeof it !== "object" || Array.isArray(it)) return exPlanErr("EVIDENCE_INVALID: evidenceItems[" + i + "] 不是对象");
         const cid = exPlanClean(it.completionId, 12), quote = exPlanClean(it.quote, 300), rel = exPlanClean(it.relation, 200), pt = exPlanClean(it.productType, 20);
-        const fr = exPlanIdListStrict(it.factRefs == null ? [] : it.factRefs, 0, 6);
+        const fr = exPlanIdListStrict(it.factRefs == null ? [] : it.factRefs, 0, 8);
         if (!EX_COMPLETION_ID_RE.test(cid) || !quote || !rel || !fr) return exPlanErr("EVIDENCE_INVALID: evidenceItems[" + i + "] 需含 completionId/quote（逐字摘录）/relation（为何支持）/factRefs（合法 id 数组）");
         if (EX_PRODUCT_TYPES.indexOf(pt) < 0) return exPlanErr("EVIDENCE_INVALID: evidenceItems[" + i + "].productType 不合法（" + (pt || "空") + "）");
         evidenceItems.push({ completionId: cid, quote, relation: rel, productType: pt, factRefs: fr });
@@ -27049,8 +27063,8 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     let product = null;
     if (o.product && typeof o.product === "object" && !Array.isArray(o.product)) {
       const pt = exPlanClean(o.product.type, 20), tx = exPlanClean(o.product.text, 300);
-      const fr = exPlanIdListStrict(o.product.factRefs == null ? [] : o.product.factRefs, 0, 6);
-      if (!fr) return exPlanErr("PRODUCT_INVALID: product.factRefs 必须是 0—6 个合法 id 数组");
+      const fr = exPlanIdListStrict(o.product.factRefs == null ? [] : o.product.factRefs, 0, 8);
+      if (!fr) return exPlanErr("PRODUCT_INVALID: product.factRefs 必须是 0—8 个合法 id 数组");
       if (tx) {
         if (EX_PRODUCT_TYPES.indexOf(pt) < 0) return exPlanErr("ENUM_INVALID: product.type 不合法（" + (pt || "空") + "）");
         product = { type: pt, text: tx, factRefs: fr };
@@ -27059,8 +27073,8 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     let proposal = null;
     if (o.proposal && typeof o.proposal === "object" && !Array.isArray(o.proposal)) {
       const tx = exPlanClean(o.proposal.text, 300), im = exPlanClean(o.proposal.impact, 200);
-      const fr = exPlanIdListStrict(o.proposal.factRefs == null ? [] : o.proposal.factRefs, 0, 6);
-      if (!fr) return exPlanErr("PROPOSAL_INVALID: proposal.factRefs 必须是 0—6 个合法 id 数组");
+      const fr = exPlanIdListStrict(o.proposal.factRefs == null ? [] : o.proposal.factRefs, 0, 12);
+      if (!fr) return exPlanErr("PROPOSAL_INVALID: proposal.factRefs 必须是 0—12 个合法且不重复的事实 id 数组（最多列 12 个）");
       if (tx) proposal = { text: tx, impact: im, factRefs: fr };
     }
     const touched = exPlanIdListStrict(o.completionTouched == null ? [] : o.completionTouched, 0, 4);
@@ -27071,9 +27085,10 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       if (!rp || typeof rp !== "object" || Array.isArray(rp)) return exPlanErr("REPLAN_INVALID: next=replan 必须给出 replan 对象 {proposalId, reason, stages}");
       const pid = exPlanClean(rp.proposalId, 24);
       if (!pid) return exPlanErr("REPLAN_INVALID: replan 缺少 proposalId（只能提交孩子已确认的那个候选，不能自行替换候选）");
-      if (!Array.isArray(rp.stages) || rp.stages.length < 1 || rp.stages.length > 5) return exPlanErr("REPLAN_INVALID: replan.stages 必须是 1—5 个新阶段（现在 " + (Array.isArray(rp.stages) ? rp.stages.length + " 个" : "不是数组") + "）");
+      if (!Array.isArray(rp.stages) || rp.stages.length < 1 || rp.stages.length > 6) return exPlanErr("REPLAN_INVALID: replan.stages 必须是 1—6 个新阶段（现在 " + (Array.isArray(rp.stages) ? rp.stages.length + " 个" : "不是数组") + "）；只替换尚未完成的部分，不要重复已完成阶段");
       const allowed = ((e.plan && e.plan.blueprint) || {}).activities || EX_ACT_KEYS;
       const baseIdx = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, ((e.plan && e.plan.stages) || []).length - 1));
+      if (baseIdx + rp.stages.length > 6) return exPlanErr("REPLAN_INVALID: 重规划后总阶段数不能超过 6（已完成 " + baseIdx + " 个 + 新阶段 " + rp.stages.length + " 个）；请合并或删减新阶段，不要重复已完成阶段");
       const st = [];
       for (let i = 0; i < rp.stages.length; i++) {
         EX_PLAN_LAST_ERR = "";
@@ -27084,13 +27099,14 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       replan = { proposalId: pid, stages: st, reason: exPlanClean(rp.reason, 180) };
     }
     let confirm = null;
-    const cf = (o.confirm && typeof o.confirm === "object" && !Array.isArray(o.confirm)) ? o.confirm : null;
+    const cf = cfRaw;
     if (cf && (exPlanClean(cf.question, 220) || (Array.isArray(cf.proposedStages) && cf.proposedStages.length))) {
       const cq = exPlanClean(cf.question, 220);
       if (cq.length < 8) return exPlanErr("CONFIRM_INVALID: confirm.question 至少 8 字");
-      if (!Array.isArray(cf.proposedStages) || !cf.proposedStages.length || cf.proposedStages.length > 5) return exPlanErr("CONFIRM_INVALID: confirm 必须给出 1—5 个 proposedStages（候选阶段，结构与 stages 相同）");
+      if (!Array.isArray(cf.proposedStages) || !cf.proposedStages.length || cf.proposedStages.length > 6) return exPlanErr("CONFIRM_INVALID: confirm 必须给出 1—6 个 proposedStages（候选阶段，结构与 stages 相同；现在 " + (Array.isArray(cf.proposedStages) ? cf.proposedStages.length + " 个" : "不是数组") + "）；只替换尚未完成的部分，不要重复已完成阶段");
       const allowed = ((e.plan && e.plan.blueprint) || {}).activities || EX_ACT_KEYS;
       const baseIdx = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, ((e.plan && e.plan.stages) || []).length - 1));
+      if (baseIdx + cf.proposedStages.length > 6) return exPlanErr("CONFIRM_INVALID: 候选阶段与已完成阶段合计不能超过 6 个（已完成 " + baseIdx + " 个 + 候选 " + cf.proposedStages.length + " 个）；请合并或删减候选阶段，不要重复已完成阶段");
       const ps = [];
       for (let i = 0; i < cf.proposedStages.length; i++) {
         EX_PLAN_LAST_ERR = "";
@@ -27200,6 +27216,8 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
   }
   function exPlanConflict(obj, e) {
     const su = obj.stateUpdate || {};
+    const lastLog = (e.log || []).slice(-1)[0];
+    const kidText = lastLog && lastLog.role === "kid" ? String(lastLog.text || "") : "";
     for (const u of (su.factsUpdate || [])) {
       if (!(e.facts || []).some((f) => f.id === u.id)) return "FACT_INVALID: factsUpdate 引用了不存在的事实 id：" + u.id;
     }
@@ -27209,23 +27227,28 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     if (formal) {
       const dup = exPlanDupQ(e, obj.q);
       if (dup) return "NO_NEW_ACTION: 这一轮的问题和之前问过的几乎一样（问过：「" + String(dup).slice(0, 64) + "」）；上一轮已解决或已触及该任务时，请使用已有结果作决定，或提供新的必要条件；不要换说法重复同一题";
-      const nxIdx = obj.next === "advance" ? Math.min(curIdx + 1, Math.max(0, stages.length - 1)) : curIdx;
-      const mapErr = exValidateTaskMapping(obj, e, nxIdx, obj.next === "advance" ? "advance" : (obj.mode || "main"));
-      if (mapErr) return mapErr;
-      const fp = exTaskFingerprint({ stageId: (stages[nxIdx] || {}).id || "", targetProduct: obj.targetProduct, thinkingOp: obj.thinkingOp, factRefs: obj.factRefs, decision: obj.decision, remainingNeed: obj.remainingNeed });
-      const prev = (e.taskLog || []).slice(-6).find((x) => x && x.answered && x.fp === fp);
-      if (prev) return "NO_NEW_ACTION: 上一轮已解决「" + (prev.targetProduct || "该任务") + "」，不能把目标、条件、用途和剩余要求都没变的同一任务再出一次；请使用这个结果作决定，或提供新的必要条件";
+      const isReplanTurn = obj.next === "replan" && !!obj.replan;
+      if (!isReplanTurn) {
+        const nxIdx = obj.next === "advance" ? Math.min(curIdx + 1, Math.max(0, stages.length - 1)) : curIdx;
+        const mapErr = exValidateTaskMapping(obj, e, nxIdx, obj.next === "advance" ? "advance" : (obj.mode || "main"));
+        if (mapErr) return mapErr;
+        const fp = exTaskFingerprint({ stageId: (stages[nxIdx] || {}).id || "", targetProduct: obj.targetProduct, thinkingOp: obj.thinkingOp, factRefs: obj.factRefs, decision: obj.decision, remainingNeed: obj.remainingNeed });
+        const prev = (e.taskLog || []).slice(-6).find((x) => x && x.answered && x.fp === fp);
+        if (prev) return "NO_NEW_ACTION: 上一轮已解决「" + (prev.targetProduct || "该任务") + "」，不能把目标、条件、用途和剩余要求都没变的同一任务再出一次；请使用这个结果作决定，或提供新的必要条件";
+      }
       const leak = exCheckAnswerLeak(obj, e);
       if (leak) return leak;
     }
-    /* 完成条件申报范围（第1批沿用现有范围；第2批收紧为「仅本轮原题能证明的 id」） */
-    const allowedC = exPlanAllowedCompletion(e, curIdx, obj);
+    /* 完成证明范围：仅本轮原题能证明的 id（exPlanProofIds），不再扩大 */
+    const proof = exPlanProofIds(e);
     const covered = Array.isArray(obj.completionCovered) ? obj.completionCovered : [];
-    for (const id of covered) {
-      if (allowedC.indexOf(id) < 0) return "completionCovered 里的 " + id + " 不在本轮可证明的完成条件范围内（本轮可证明：" + (allowedC.join("、") || "无") + "）；只能申报当前问题/阶段映射的条件";
+    const evV = exValidateEvidence(e, obj, kidText);
+    if (!evV.ok) return evV.err;
+    for (const id of (Array.isArray(obj.completionTouched) ? obj.completionTouched : [])) {
+      if (!exPlanTouchAllowed(e, id, curIdx)) { const stc = ((stages[curIdx] || {}).completionIds || []).join("、") || "无"; return "EVIDENCE_INVALID: completionTouched 里的 " + id + " 既不是当前待答任务的条件，也不属于当前阶段（" + stc + "）"; }
     }
-    if (covered.length && String(obj.completionEvidence || "").trim().length < 6)
-      return "申报 completionCovered 必须同时写 completionEvidence：引用孩子本轮原话里能证明该条件的关键内容";
+    const trErr = exValidateTransition(e, obj, kidText);
+    if (trErr) return trErr;
     for (const f of (su.factsAdd || [])) {
       if (EX_RESOURCE_KINDS.indexOf(f.kind) >= 0 && !f.entity)
         return "factsAdd 新增 " + f.id + "（" + f.label + "）kind 为「" + f.kind + "」，必须填 entity 标明属于哪个对象（如 氧气@潜艇）";
@@ -27247,9 +27270,15 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       }
     }
     if (obj.next === "finish") {
-      const led = e.completion || [];
+      if (e.pendingConfirm) return "CONFIRM_INVALID: 有待确认的方向变更时不能宣布完成";
+      if ((e.branchStack || []).length) return "FINISH_INVALID: 还有支线任务没有回到主线（branchStack 非空），不能宣布完成；请先把孩子带回主线任务";
+      const pj = exPlanProjectCompletion(e, obj, kidText);
+      const led = pj.led || [];
       const miss = led.filter((c) => !c.proven);
-      if (!led.length || miss.length) return "完成条件台账还没全绿，不能宣布完成：" + (miss.length ? miss.map((c) => c.id + "「" + c.text + "」").join("、") : "台账为空") + "。请继续出题让孩子证明（只有 demonstrated + 证据才算证明）";
+      if (!led.length || miss.length) return "完成条件台账还没全绿，不能宣布完成：" + (miss.length ? miss.map((c) => c.id + "「" + c.text + "」").join("、") : "台账为空") + "。请继续出题让孩子证明（只有 demonstrated + 逐字证据才算证明）";
+      const outs = (e.plan && e.plan.outcomes) || [];
+      const oMiss = outs.filter((o) => !(o.completionIds || []).length || !o.completionIds.every((id) => { const c = led.find((x) => x.id === id); return !!(c && c.proven); }));
+      if (oMiss.length) return "FINISH_INVALID: 还有承诺的成果没有对应已证明的完成条件：" + oMiss.map((o) => o.id).join("、") + "；不能提前收尾";
     }
     if (obj.next !== "finish" && !["pause", "stop", "topic_change"].includes(obj.next)) {
       const numeric = exPlanNumericCheck(obj, e);
@@ -27259,13 +27288,20 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       if (needsCompute && obj.why && !/用于|用来|决定|判断|选择|安排|出发|够不够|能不能|所以|因此|据此|有用|影响|取舍|权衡|安全|来不及|超|省|留|余量|考虑|才能|直接|关系到|压不坏|带回来|要不要|选|定|知道|明白|够|前提/.test(obj.why))
         return "DECISION_MISSING: 这道题要算出带单位的结果，但 why 没写清算出的结果在这趟任务里用来做什么决定；请明确该结果影响的具体行动";
     }
+    if (obj.confirm) {
+      if (e.pendingConfirm) return "CONFIRM_INVALID: 已经有一版待确认的候选（" + (e.pendingConfirm.proposalId || "") + "），不能同时再提新候选；等孩子回答后再提交";
+      if (obj.next === "replan") return "CONFIRM_INVALID: 新方向要先提出候选并等孩子确认，不能在提出候选的同一轮直接 replan";
+    }
     if (obj.next === "replan") {
       const pc = e.pendingConfirm;
-      const confirmed = pc && (pc.answered === "yes" || obj.confirmAnswer === "yes");
-      if (!confirmed) return "还没有得到孩子对改变方向的明确确认；请先用 confirm 问一次，等孩子确认后再 replan";
-      if (pc && pc.proposalId && obj.replan && obj.replan.proposalId && obj.replan.proposalId !== pc.proposalId)
-        return "REPLAN_INVALID: replan.proposalId（" + obj.replan.proposalId + "）与待确认候选（" + pc.proposalId + "）不一致；只能提交孩子已经确认的那个候选";
-      if (!obj.replan || !obj.replan.stages.length) return "replan 必须给出尚未完成部分的新阶段";
+      if (!pc || pc.answered !== "yes") return "CONFIRM_INVALID: 还没有得到孩子对改变方向的明确确认（只有孩子点「试试新方向」或明确说同意才算）；请先用 confirm 提出候选并等孩子选择";
+      if (!obj.replan || !obj.replan.stages.length) return "REPLAN_INVALID: replan 必须给出尚未完成部分的新阶段";
+      if (obj.replan.proposalId !== pc.proposalId)
+        return "REPLAN_INVALID: replan.proposalId（" + obj.replan.proposalId + "）与孩子确认的候选（" + pc.proposalId + "）不一致；只能提交孩子已经确认的那一版候选";
+      /* 只授权孩子确认过的那一版候选：replan.stages 仍需结构合法并覆盖未证明条件，但真正提交的新阶段
+         一律取自 pendingConfirm.proposedStages（见 exPlanAdvance）；模型改写的版本不会进入计划，想改只能另提 confirm。 */
+      const dg = exPlanDigest({ basePlanVersion: pc.basePlanVersion, stages: obj.replan.stages });
+      obj.replan.stagesMatched = (dg === pc.candidateDigest);
       const cids = ((e.plan && e.plan.completion) || []).map((c) => c.id);
       const rep = {};
       for (const s of obj.replan.stages) for (const id of (s.completionIds || [])) {
@@ -27274,132 +27310,441 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       }
       const missR = (e.completion || []).filter((c) => !c.proven && !rep[c.id]).map((c) => c.id);
       if (missR.length) return "replan 的新阶段没有覆盖尚未证明的完成条件：" + missR.join("、") + "；新的阶段仍需让这些条件可以被证明";
+      /* replan 回合同时给出新阶段的第一道正式任务：completionIds 取自新阶段第一段映射，factRefs 合法 */
+      if (obj.keepCurrent || !obj.q) return "REPLAN_INVALID: replan 回合请同时给出新阶段的第一道正式任务（question/scene/why/key/hint/completionIds 等齐全，next=replan、mode=main）";
+      const ns0 = ((pc.proposedStages || [])[0]) || obj.replan.stages[0] || {};
+      const al0 = ns0.completionIds || [];
+      const ids0 = obj.completionIds || [];
+      if (!ids0.length || !ids0.every((id) => al0.indexOf(id) >= 0))
+        return "REPLAN_INVALID: replan 回合的新任务 completionIds（" + (ids0.join("、") || "空") + "）必须取自新阶段第一段映射的完成条件（" + (al0.join("、") || "空") + "）";
+      const pvFacts = exPlanPreviewFacts(e, obj);
+      for (const r of (obj.factRefs || [])) if (!pvFacts.some((f) => f.id === r)) return "TASK_MAPPING_INVALID: 新任务 factRefs 引用了不存在的事实 id：" + r;
     }
     return "";
   }
-  function exPlanApplyState(e, obj, stageId) {
+  function exPlanQuoteNorm(s) {
+    let t = String(s || "");
+    t = t.replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, " ");
+    t = t.replace(/[“”‘’]/g, '"').replace(/[，。？！、；：,.\?!;:"'（）()《》〈〉【】\[\]…—\-·~～]/g, "");
+    return t.replace(/\s+/g, "").toLowerCase();
+  }
+  function exPlanHasWrapper(s) {
+    return /孩子刚才说|按规则一次完成|程序记录|系统提示|【程序|（程序/.test(String(s || ""));
+  }
+  function exPlanDigest(o) {
+    let s = "";
+    try { s = JSON.stringify(o); } catch (err) { s = String(o); }
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = (((h * 33) >>> 0) ^ s.charCodeAt(i)) >>> 0;
+    return "d" + h.toString(36) + "_" + s.length;
+  }
+  /* 本轮原题能证明什么：仅当前待答任务的 completionIds；确认题/无任务/阶段或版本不一致一律为空 */
+  function exPlanProofIds(e) {
+    const q = e && e.current;
+    if (!q || q.mode === "confirm") return [];
+    const stages = (e.plan && e.plan.stages) || [];
+    const si = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stages.length - 1));
+    const sid = (stages[si] || {}).id || ("s" + (si + 1));
+    if (q.stageId && q.stageId !== sid) return [];
+    if (Number(q.planVersion || 1) !== Number(e.planVersion || 1)) return [];
+    return Array.isArray(q.completionIds) ? q.completionIds.slice() : [];
+  }
+  /* 下一题可出题范围：目标阶段映射的完成条件 + 已到达阶段里尚未证明的条件（可出补证任务） */
+  function exPlanNextTaskIds(e, idx) {
+    const stages = (e.plan && e.plan.stages) || [];
+    const out = [];
+    const add = (id) => { if (id && out.indexOf(id) < 0) out.push(id); };
+    if (idx < 0 || idx >= stages.length) return out;
+    (stages[idx].completionIds || []).forEach(add);
+    for (let i = 0; i < idx; i++) (stages[i].completionIds || []).forEach((id) => {
+      const c = (e.completion || []).find((x) => x.id === id);
+      if (!c || !c.proven) add(id);
+    });
+    return out;
+  }
+  function exPlanTouchAllowed(e, id, curIdx) {
+    const stages = (e.plan && e.plan.stages) || [];
+    const st = stages[Math.min(Math.max(0, Number(curIdx) || 0), Math.max(0, stages.length - 1))] || {};
+    return exPlanProofIds(e).indexOf(id) >= 0 || (st.completionIds || []).indexOf(id) >= 0;
+  }
+  /* 逐条证据核验：引文必须逐字来自孩子本轮输入；状态、范围、产物类型、事实引用、提示限制逐项检查 */
+  function exValidateEvidence(e, obj, kidText) {
+    const proof = exPlanProofIds(e);
+    const cur = e.current || {};
+    const hintUsed = !!cur.hintUsed;
+    const covered = Array.isArray(obj.completionCovered) ? obj.completionCovered : [];
+    const items = [];
+    const intent = obj.intent || "answer";
+    if (covered.length) {
+      if (["answer", "mixed"].indexOf(intent) < 0) return { ok: false, err: "TRANSITION_INVALID: intent=" + intent + " 不是对当前任务的回答，不能申报 completionCovered；追问/质疑/提议/确认/暂停不更新主线完成状态", items: [] };
+      if (cur.mode === "confirm" || !proof.length) return { ok: false, err: "EVIDENCE_INVALID: 当前没有可证明的正式任务（确认题/无待答任务），不能申报 completionCovered", items: [] };
+      if (obj.judge.status !== "demonstrated" || obj.judge.resolved !== true)
+        return { ok: false, err: "EVIDENCE_INVALID: 只有 judge.status=demonstrated 且 judge.resolved=true 才能申报完成证明（当前 " + obj.judge.status + " / resolved=" + (obj.judge.resolved === true) + "）", items: [] };
+      if (hintUsed) return { ok: false, err: "EVIDENCE_INVALID: 本题已用过提示（hintUsed=true），借助提示的完成只能记 with_hint 并标记已触及，不能证明 completion；请在后续自然迁移任务中取得独立证据", items: [] };
+    }
+    for (const id of covered) {
+      if (proof.indexOf(id) < 0) return { ok: false, err: "EVIDENCE_INVALID: completionCovered 里的 " + id + " 不是当前待答任务的 completionIds（" + (proof.join("、") || "无") + "）；不能用下一阶段、下一题或已结束任务的条件来证明本轮回答", items: [] };
+      const cond = (e.completion || []).find((c) => c.id === id);
+      if (!cond) return { ok: false, err: "EVIDENCE_INVALID: 完成条件 " + id + " 不在台账里", items: [] };
+      const it = (obj.evidenceItems || []).find((x) => x.completionId === id);
+      if (!it) return { ok: false, err: "EVIDENCE_INVALID: completionCovered 里的 " + id + " 缺少对应的 evidenceItems（逐字 quote / relation / productType / factRefs）", items: [] };
+      if (exPlanHasWrapper(it.quote)) return { ok: false, err: "EVIDENCE_INVALID: evidenceItems[" + id + "].quote 含程序包装文字，必须逐字摘自孩子本轮输入", items: [] };
+      const qN = exPlanQuoteNorm(it.quote), kN = exPlanQuoteNorm(kidText);
+      if (!qN || qN.length < 2 || !kN || kN.indexOf(qN) < 0)
+        return { ok: false, err: "EVIDENCE_INVALID: evidenceItems[" + id + "].quote「" + String(it.quote).slice(0, 24) + "」不是孩子本轮输入里的逐字内容（quote 必须原样摘自孩子这句话，不得改写）", items: [] };
+      if (it.productType !== cond.productType)
+        return { ok: false, err: "EVIDENCE_INVALID: evidenceItems[" + id + "].productType（" + it.productType + "）与完成条件 " + id + " 要求的产物类型（" + (cond.productType || "—") + "）不一致", items: [] };
+      const badRef = (it.factRefs || []).find((r) => !(e.facts || []).some((f) => f.id === r && f.active !== false));
+      if (badRef) return { ok: false, err: "EVIDENCE_INVALID: evidenceItems[" + id + "].factRefs 引用了不存在的事实 " + badRef, items: [] };
+      if (cond.productType && cond.productType !== "observation" && qN.length < 4)
+        return { ok: false, err: "EVIDENCE_INVALID: " + id + " 需要「" + cond.productType + "」类产物，引文过短（" + qN.length + " 字），不能证明该条件；短选择可以接纳为行动决定，但不能替代解释/推理/决策类条件", items: [] };
+      items.push({ completionId: id, quote: it.quote, relation: it.relation, productType: it.productType, factRefs: it.factRefs });
+    }
+    return { ok: true, err: "", items };
+  }
+  /* 行为与推进校验：追问/质疑/提议/确认不能冒充完成任务；advance 需要真实回答且已解决 */
+  function exValidateTransition(e, obj, kidText) {
+    const cur = e.current || {};
+    const intent = obj.intent || "answer";
+    const next = obj.next;
+    if (["pause", "stop", "topic_change"].indexOf(next) >= 0) return "";
+    if (e.pendingConfirm && e.pendingConfirm.answered !== "yes") {
+      if (next === "replan" || next === "advance" || next === "finish")
+        return "CONFIRM_INVALID: 方向变更还没得到孩子明确确认，不能 " + next + "；请等孩子选择「试试新方向」或「按原计划继续」";
+      if (obj.confirm) return "CONFIRM_INVALID: 已经有一版待确认的候选，不能同时再提新候选";
+      const su = obj.stateUpdate || {};
+      if ((su.factsAdd || []).length || (su.factsUpdate || []).length || (su.cluesAdd || []).length || (su.events || []).length || (su.derivations || []).length)
+        return "CONFIRM_INVALID: 等待孩子确认的回合不更新事实、线索或推导（stateUpdate 各项请留空），确认后再提交";
+      return "";
+    }
+    if (e.pendingConfirm && e.pendingConfirm.answered === "yes") {
+      if (next !== "replan" && next !== "pause" && next !== "stop" && next !== "topic_change")
+        return "REPLAN_INVALID: 孩子已经同意候选 " + (e.pendingConfirm.proposalId || "") + "，请用 next=replan 并带同一个 proposalId 提交重规划（或按孩子新意愿暂停/停止）";
+      return "";
+    }
+    if (["followup", "challenge", "alternative", "direction_change", "confirmation"].indexOf(intent) >= 0) {
+      if (next === "advance" || next === "finish")
+        return "TRANSITION_INVALID: intent=" + intent + " 是追问/质疑/提议/确认，不是完成当前任务，不能 " + next + "；接住孩子后请保持原任务（keepCurrent=true）或给出补证任务";
+      if (next === "replan") return "REPLAN_INVALID: 只有孩子明确同意候选后才能 replan；新方向请先用 confirm 提出候选";
+    }
+    if (next === "advance") {
+      if (["answer", "mixed"].indexOf(intent) < 0) return "TRANSITION_INVALID: next=advance 需要 intent=answer 或 mixed（当前 " + intent + "）";
+      if (!(obj.judge.resolved === true && (obj.judge.status === "demonstrated" || obj.judge.status === "with_hint")))
+        return "TRANSITION_INVALID: next=advance 需要 judge.resolved=true 且 status 为 demonstrated 或 with_hint（当前 " + obj.judge.status + " / resolved=" + (obj.judge.resolved === true) + "）；with_hint 可以推进阶段但不能证明 completion";
+    }
+    if (next === "finish") {
+      if (obj.q || obj.scene) return "NON_TASK_HAS_QUESTION: 声称 finish 时不能同时带下一道问题（question/scene 必须为空）";
+      if (["answer", "mixed"].indexOf(intent) < 0 || obj.judge.resolved !== true)
+        return "FINISH_INVALID: 收尾回合必须是对最后一题的明确回答（intent=answer/mixed 且 judge.resolved=true），不能用追问或未解决的回答结束";
+    }
+    return "";
+  }
+  /* 孩子对方向变更的明确选择：按钮事件是直接授权；自然语言只接受明确同意/拒绝，含糊不升级为同意 */
+  function exPlanConfirmVerdict(e, obj, kidText) {
+    const pc = e.pendingConfirm;
+    if (!pc) return "";
+    if (pc.answered === "yes") return "yes";
+    if (pc.answered === "no") return "no";
+    const t = String(kidText || "").replace(/\s+/g, "");
+    if (!t) return "";
+    const yesRe = /试试新方向|按新方向|就按这个新|同意|换个方向|换一个方向|按新的来|可以试|就这么办|就按这个来|听你的/;
+    const noRe = /按原计划|继续原计划|不要换|不用换|别换|还是按原来|不改了|不同意|继续原来|就按原来|先不换|算了/;
+    const y = yesRe.test(t), n = noRe.test(t);
+    if (y && !n) return "yes";
+    if (n && !y) return "no";
+    if (y && n) return "";
+    const ca = obj && obj.confirmAnswer;
+    if (/^(好|好的|可以|行|嗯|嗯嗯|要|试试|试吧|同意)[！!。.~～]*$/.test(t) && ca === "yes") return "yes";
+    if (/^(不|不要|不用|不行|不好|算了)[！!。.~～]*$/.test(t) && ca === "no") return "no";
+    return "";
+  }
+  /* 候选状态：所有本轮修改先落在草稿上，校验通过后一次性提交 */
+  function exPlanBuildDraft(e) {
+    const stages = (e.plan && e.plan.stages) || [];
+    const d = {
+      round: Number(e.round) || 0,
+      stage: Number(e.stage) || 0, planVersion: Number(e.planVersion) || 1,
+      completion: JSON.parse(JSON.stringify(e.completion || [])),
+      facts: JSON.parse(JSON.stringify(e.facts || [])),
+      clues: (e.clues || []).slice(), factLog: (e.factLog || []).slice(),
+      products: (e.products || []).slice(), derived: (e.derived || []).slice(), events: (e.events || []).slice(),
+      branchStack: (e.branchStack || []).slice(),
+      pendingConfirm: e.pendingConfirm ? JSON.parse(JSON.stringify(e.pendingConfirm)) : null,
+      mainline: e.mainline ? JSON.parse(JSON.stringify(e.mainline)) : null,
+      understanding: (e.understanding || []).slice(), taskLog: (e.taskLog || []).slice(),
+      signals: (e.signals || []).slice(), level: Number(e.level) || 3,
+      stages: JSON.parse(JSON.stringify(stages)),
+      planHistory: (e.planHistory || []).slice(),
+      noProgress: Number(e.noProgress) || 0, stageRounds: Number(e.stageRounds) || 0,
+      awaitFinish: !!e.awaitFinish, pauseState: e.pauseState || "active",
+      outcomes: ((e.plan && e.plan.outcomes) || []).map((o) => ({ id: o.id, text: o.text, completionIds: (o.completionIds || []).slice() })),
+      pendingTask: null, unresolvedRequiredProducts: [], constraintIssues: [], done: false, setCurrent: false, current: null
+    };
+    return d;
+  }
+  /* 收尾门禁（程序伪代码落地）：全部完成条件已证明、承诺成果全部满足、无待确认、无支线、无未解决任务、不附带新问题 */
+  function exPlanCanFinish(d, obj) {
+    if (!d || !obj || obj.next !== "finish") return false;
+    const led = d.completion || [];
+    if (!led.length || !led.every((c) => c.proven)) return false;
+    const outs = d.outcomes || [];
+    if (!outs.length || !outs.every((o) => (o.completionIds || []).length > 0 && o.completionIds.every((id) => { const c = led.find((x) => x.id === id); return !!(c && c.proven); }))) return false;
+    if (d.pendingConfirm) return false;
+    if ((d.branchStack || []).length) return false;
+    if (d.pendingTask) return false;
+    if ((d.unresolvedRequiredProducts || []).length) return false;
+    if ((d.constraintIssues || []).length) return false;
+    if (obj.q || obj.scene) return false;
+    return true;
+  }
+  function exPlanValidateDraft(d, obj) {
+    if (!d || !obj) return "DRAFT_INVALID";
+    if (obj.next === "finish") {
+      if (!exPlanCanFinish(d, obj)) {
+        const miss = (d.completion || []).filter((c) => !c.proven).map((c) => c.id);
+        return "FINISH_INVALID: 还不能宣布完成（未证明：" + (miss.join("、") || "无") + "）；收尾要求全部完成条件已证明、承诺成果全部满足、无待确认方向、无未回到主线的支线";
+      }
+    }
+    return "";
+  }
+  function exPlanCommit(e, d) {
+    if (!d) return e;
+    ["facts", "clues", "factLog", "completion", "products", "branchStack", "pendingConfirm", "mainline", "understanding", "taskLog", "signals", "events", "derived"].forEach((k) => { if (d[k] !== undefined) e[k] = d[k]; });
+    if (typeof d.level === "number") e.level = d.level;
+    if (typeof d.stage === "number") e.stage = d.stage;
+    if (typeof d.stageRounds === "number") e.stageRounds = d.stageRounds;
+    if (typeof d.noProgress === "number") e.noProgress = d.noProgress;
+    if (typeof d.awaitFinish === "boolean") e.awaitFinish = d.awaitFinish;
+    if (typeof d.pauseState === "string") e.pauseState = d.pauseState;
+    if (typeof d.planVersion === "number") e.planVersion = d.planVersion;
+    if (d.planHistory) e.planHistory = d.planHistory;
+    if (d.stages && e.plan) e.plan.stages = d.stages;
+    if (e.plan) e.plan.version = e.planVersion || 1;
+    if (d.done) e.done = true;
+    if (d.setCurrent) e.current = d.current || null;
+    e.revision = (Number(e.revision) || 0) + 1;
+    return e;
+  }
+  /* 刷新/继续体验时的状态恢复：中断请求降级、确认态与主线对齐、旧台账补齐字段 */
+  function exRecoverPlanState(e) {
+    if (!e || e.case !== "plan") return e;
+    if (e.requestState === "generating") { e.requestState = "idle"; }
+    if (e.pendingConfirm) {
+      const pc = e.pendingConfirm;
+      if (!Array.isArray(pc.proposedStages)) pc.proposedStages = [];
+      if (pc.answered !== "yes" && pc.answered !== "no") pc.answered = "";
+      if (typeof pc.basePlanVersion !== "number") pc.basePlanVersion = Number(e.planVersion) || 1;
+      if (typeof pc.candidateDigest !== "string" || !pc.candidateDigest) pc.candidateDigest = exPlanDigest({ basePlanVersion: pc.basePlanVersion, stages: pc.proposedStages });
+      if (Number(pc.basePlanVersion) !== Number(e.planVersion || 1)) e.pendingConfirm = null;
+    }
+    if (!Array.isArray(e.branchStack)) e.branchStack = [];
+    if (!Array.isArray(e.events)) e.events = [];
+    if (!Array.isArray(e.products)) e.products = [];
+    if (!Array.isArray(e.hintLog)) e.hintLog = [];
+    (e.completion || []).forEach((c) => {
+      if (!Array.isArray(c.acceptedEvidenceIds)) c.acceptedEvidenceIds = [];
+      if (c.proven) c.proofStatus = "proven"; else if (c.proofStatus === "proven") c.proofStatus = "none";
+      if (!Array.isArray(c.evidence)) c.evidence = [];
+    });
+    if (e.current && e.current.mode === "confirm" && !e.pendingConfirm) {
+      const back = (e.mainline && e.mainline.pendingTask) || null;
+      e.current = back; if (e.mainline) e.mainline.suspended = false;
+    }
+    if (e.mainline && !e.mainline.pendingTask && e.current && e.current.mode !== "confirm") e.mainline.pendingTask = Object.assign({}, e.current);
+    return e;
+  }
+  function exPlanApplyState(t, obj, stageId, round) {
     const su = obj.stateUpdate || {}, log = [];
+    const r = (typeof round === "number") ? round : (Number(t.round) || 0);
     (su.factsUpdate || []).forEach((u) => {
-      const f = (e.facts || []).find((x) => x.id === u.id);
+      const f = (t.facts || []).find((x) => x.id === u.id);
       if (f && f.value !== u.value) {
         const prev = f.value; f.prev = prev; f.value = u.value;
         if (u.num) f.num = u.num; if (u.unit) f.unit = u.unit;
-        f.updatedRound = e.round + 1; f.revision = (Number(f.revision) || 1) + 1; f.source = "event";
-        log.push({ type: "update", id: f.id, label: f.label, from: prev, to: u.value, round: e.round + 1 });
+        f.updatedRound = r + 1; f.revision = (Number(f.revision) || 1) + 1; f.source = "event";
+        log.push({ type: "update", id: f.id, label: f.label, from: prev, to: u.value, round: r + 1 });
       }
     });
     (su.factsAdd || []).forEach((f) => {
-      const item = Object.assign({}, f, { from: "ai", round: e.round + 1, stage: stageId, source: "event", revision: 1, active: true });
-      e.facts.push(item);
-      log.push({ type: "add", id: item.id, label: f.label, value: f.value, round: e.round + 1 });
+      const item = Object.assign({}, f, { from: "ai", round: r + 1, stage: stageId, source: "event", revision: 1, active: true });
+      t.facts.push(item);
+      log.push({ type: "add", id: item.id, label: f.label, value: f.value, round: r + 1 });
     });
     /* 活跃事实不按数组位置丢弃（A20）：保留全部 active 事实，只清掉明确标为 inactive 的旧条目 */
-    e.facts = (e.facts || []).filter((f) => f && f.active !== false);
+    t.facts = (t.facts || []).filter((f) => f && f.active !== false);
     (su.cluesAdd || []).forEach((c) => {
-      if ((e.clues || []).indexOf(c) < 0) { e.clues.push(c); log.push({ type: "clue", value: c, round: e.round + 1 }); }
+      if ((t.clues || []).indexOf(c) < 0) { t.clues.push(c); log.push({ type: "clue", value: c, round: r + 1 }); }
     });
-    e.clues = (e.clues || []).slice(-20);
-    if (log.length) e.factLog = (e.factLog || []).concat(log).slice(-50);
+    t.clues = (t.clues || []).slice(-20);
+    if (Array.isArray(su.events) && su.events.length) t.events = (t.events || []).concat(su.events.map((v) => Object.assign({ round: r + 1 }, v))).slice(-30);
+    if (log.length) t.factLog = (t.factLog || []).concat(log).slice(-50);
     return log;
   }
-  /* 程序记录进度：AI 判断 judge/next/confirm，程序决定推进、重规划与结束（不覆盖已完成成果） */
+  /* 本轮候选台账（用于收尾门禁判断）：把本轮可接纳的证明投影到台账副本上 */
+  function exPlanProjectCompletion(e, obj, kidText) {
+    const led = JSON.parse(JSON.stringify(e.completion || []));
+    const ev = exValidateEvidence(e, obj, kidText);
+    const covered = Array.isArray(obj.completionCovered) ? obj.completionCovered : [];
+    if (ev.ok) covered.forEach((id) => { const c = led.find((x) => x.id === id); if (c) { c.proven = true; c.touched = true; c.proofStatus = "proven"; } });
+    (Array.isArray(obj.completionTouched) ? obj.completionTouched : []).forEach((id) => { const c = led.find((x) => x.id === id); if (c) c.touched = true; });
+    return { led, ev };
+  }
+  /* 程序记录进度：AI 判断 judge/intent/next/confirm，程序在候选草稿上校验后一次性提交 */
   function exPlanAdvance(e, obj) {
-    const n = Number(e.level) || 3;
-    if (obj.signal === "right" && e.signals.slice(-2).every((x) => x === "right")) e.level = Math.min(10, n + 1);
-    else if (obj.signal === "wrong") e.level = Math.max(1, n - 1);
-    e.signals.push(obj.signal); e.signals = e.signals.slice(-8);
+    const lastLog = (e.log || []).slice(-1)[0];
+    const kidText = lastLog && lastLog.role === "kid" ? String(lastLog.text || "") : "";
     const stages = (e.plan && e.plan.stages) || [];
-    const cur = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stages.length - 1));
-    const lastKidLog = (e.log || []).slice(-1)[0];
-    const kidLastText = lastKidLog && lastKidLog.role === "kid" ? String(lastKidLog.text || "") : "";
-    const ovNow = kidLastText ? exPlanSim(kidLastText, obj.feedback || "") : 0;
-    e.understanding = (e.understanding || []).concat([{ turnId: obj.turnId || "", round: e.round + 1, stage: cur,
-      intent: obj.intent || "answer", type: obj.judge.type, status: obj.judge.status, resolved: obj.judge.resolved === true,
-      signal: obj.signal, hintUsed: !!(e.current && e.current.hintUsed), overlap: Math.round(ovNow * 100) / 100,
-      guard: e.childGuardNote || "", source: "model_assessment" }]).slice(-40);
-    /* 记录本轮待答任务（第2批据此判断「已解答的同一任务不得重复出题」） */
-    if (e.current && e.current.fingerprint) {
-      e.taskLog = (e.taskLog || []).concat([{ taskId: e.current.taskId || "", fp: e.current.fingerprint,
-        targetProduct: e.current.targetProduct || "", round: e.round + 1, stageId: e.current.stageId || "",
-        answered: ["answer", "mixed", "confirmation"].indexOf(obj.intent) >= 0,
-        resolved: obj.judge.resolved === true, status: obj.judge.status }]).slice(-12);
+    const curIdx = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stages.length - 1));
+    const stageId = (stages[curIdx] || {}).id || ("s" + (curIdx + 1));
+    const cur = e.current || {};
+    const hintUsed = !!cur.hintUsed;
+    const intent = obj.intent || "answer";
+    const d = exPlanBuildDraft(e);
+    const isPauseStop = ["pause", "stop", "topic_change"].indexOf(obj.next) >= 0;
+    const ovNow = kidText ? exPlanSim(kidText, obj.feedback || "") : 0;
+    const evV = exValidateEvidence(e, obj, kidText);
+    const acceptedIds = evV.ok ? (obj.completionCovered || []).slice() : [];
+    /* 1. 理解记录与任务日志（程序记录模型评估，不自动改长期学习状态） */
+    d.understanding = (d.understanding || []).concat([{ turnId: obj.turnId || "", taskId: cur.taskId || "", stageId: cur.stageId || stageId, planVersion: Number(e.planVersion) || 1,
+      round: (Number(e.round) || 0) + 1, stage: curIdx, intent, type: obj.judge.type, status: obj.judge.status, resolved: obj.judge.resolved === true,
+      signal: obj.signal, hintUsed, evidenceIds: acceptedIds.slice(), overlap: Math.round(ovNow * 100) / 100, guard: e.childGuardNote || "", source: "model_assessment" }]).slice(-60);
+    if (cur && cur.fingerprint) {
+      d.taskLog = (d.taskLog || []).concat([{ taskId: cur.taskId || "", fp: cur.fingerprint, targetProduct: cur.targetProduct || "", round: (Number(e.round) || 0) + 1,
+        stageId: cur.stageId || stageId, intent, answered: ["answer", "mixed"].indexOf(intent) >= 0, resolved: obj.judge.resolved === true,
+        status: obj.judge.status, hintUsed }]).slice(-16);
     }
-    /* 孩子想暂停、停止或换话题：立即尊重，不推进、不记完成、不追加追问；done 保持 false */
-    if (obj.next === "pause" || obj.next === "stop" || obj.next === "topic_change") {
-      e.pauseState = obj.next === "pause" ? "paused" : "stopped";
+    /* 2. 暂停/停止/换话题：尊重孩子，不推进、不记完成、不更新事实与台账 */
+    if (isPauseStop) {
+      d.pauseState = obj.next === "pause" ? "paused" : "stopped";
+      d.stageRounds = (d.stageRounds || 0) + 1;
+      if (d.mainline) d.mainline.suspended = true;
+      exPlanCommit(e, d);
       return obj.next;
     }
-    /* UD-1.1 修正2：完成条件台账推进（第2批改为逐条证据核验）。 */
-    {
-      const led = e.completion || [];
-      const covered = Array.isArray(obj.completionCovered) ? obj.completionCovered : [];
-      const ev = String(obj.completionEvidence || "").trim();
-      const evN = exPlanQNorm(ev), kidN = exPlanQNorm(kidLastText);
-      let evOK = false;
-      if (ev.length >= 6 && kidN.length >= 2 && evN.length >= 4) {
-        const kg = exPlanGrams(kidN);
-        evOK = kg.some((g) => evN.indexOf(g) >= 0);
+    /* 3. 待确认回应：确认期间冻结台账、事实与主线；只有明确同意/拒绝才改变状态 */
+    if (e.pendingConfirm && e.pendingConfirm.answered !== "yes") {
+      const pc = d.pendingConfirm || {};
+      const verdict = exPlanConfirmVerdict(e, obj, kidText);
+      if (verdict === "yes") {
+        pc.answered = "yes"; pc.confirmedAt = new Date().toISOString(); pc.confirmedBy = pc.confirmedBy || "text";
+        d.pendingConfirm = pc;
+        exPlanCommit(e, d);
+        return "confirm";
       }
-      const allowedC = exPlanAllowedCompletion(e, cur, obj);
-      (Array.isArray(obj.completionTouched) ? obj.completionTouched : []).forEach((id) => {
-        const c = led.find((x) => x.id === id);
-        if (c) c.touched = true;
-      });
-      covered.forEach((id) => {
-        const c = led.find((x) => x.id === id);
-        if (!c) return;
-        c.touched = true;
-        const rec = { round: e.round + 1, status: obj.judge.status, evidence: ev.slice(0, 200), proven: false, guard: e.childGuardNote || "" };
-        if (obj.judge.status === "demonstrated" && allowedC.indexOf(id) >= 0 && evOK) {
-          c.proven = true; c.coveredBy = (c.coveredBy || []).concat([e.round + 1]).slice(-6); rec.proven = true; c.proofStatus = "proven";
-        }
-        c.evidence = (c.evidence || []).concat([rec]).slice(-8);
-      });
-    }
-    const progressed = ["demonstrated", "with_hint"].indexOf(obj.judge.status) >= 0;
-    if (e.pendingConfirm && !e.pendingConfirm.answered) {
-      if (obj.confirmAnswer === "yes") e.pendingConfirm.answered = "yes";
-      else if (obj.confirmAnswer === "no") e.pendingConfirm = null;
-      else { e.noProgress = 0; e.stageRounds = (e.stageRounds || 0) + 1; return "confirm"; }
-    }
-    if (obj.confirm && !e.pendingConfirm) {
-      e.pendingConfirm = { proposalId: obj.confirm.proposalId || "", reason: obj.confirm.reason, question: obj.confirm.question,
-        proposedStages: obj.confirm.proposedStages, originalQ: (e.current && e.current.q) || "",
-        at: new Date().toISOString(), answered: "" };
-      e.noProgress = 0; e.stageRounds = (e.stageRounds || 0) + 1;
+      if (verdict === "no") {
+        d.pendingConfirm = null;
+        e.proposals = (e.proposals || []).concat([{ proposalId: pc.proposalId || "", round: (Number(e.round) || 0) + 1, decision: "rejected", by: (pc.confirmedBy === "button" ? "button" : "text") }]).slice(-12);
+        const back = (pc.originalTask && typeof pc.originalTask === "object") ? pc.originalTask : ((d.mainline && d.mainline.pendingTask) || null);
+        d.current = back; d.setCurrent = true;
+        if (d.mainline) { d.mainline.suspended = false; d.mainline.returnReason = "孩子选择按原计划继续"; d.mainline.pendingTask = back || d.mainline.pendingTask || null; }
+        d.noProgress = 0;
+        exPlanCommit(e, d);
+        return "confirmKeep";
+      }
+      d.stageRounds = (d.stageRounds || 0) + 1;
+      exPlanCommit(e, d);
       return "confirm";
     }
-    if (obj.next === "replan" && obj.replan && obj.replan.stages.length && e.pendingConfirm && e.pendingConfirm.answered === "yes") {
-      const keep = stages.slice(0, cur);
-      const fresh = obj.replan.stages.map((s, i) => Object.assign({}, s, { id: "v" + ((e.planVersion || 1) + 1) + "s" + (i + 1), status: "pending" }));
-      e.planHistory.push({ version: e.planVersion || 1, at: new Date().toISOString(),
-        reason: obj.replan.reason || e.pendingConfirm.reason || "", confirmed: true, proposalId: obj.replan.proposalId || "",
-        replaced: stages.slice(cur).map((s) => ({ name: s.name, task: s.task })) });
-      e.plan.stages = keep.concat(fresh);
-      e.planVersion = (e.planVersion || 1) + 1; e.plan.version = e.planVersion;
-      e.stage = keep.length; e.stageRounds = 0; e.noProgress = 0;
-      e.pendingConfirm = null;
-      return "replan";
+    /* 4. 孩子同意后的重规划提交（只授权该 proposalId 与已确认候选） */
+    if (e.pendingConfirm && e.pendingConfirm.answered === "yes") {
+      const pc = d.pendingConfirm || {};
+      if (obj.next === "replan" && obj.replan && obj.replan.stages && obj.replan.stages.length) {
+        const keep = stages.slice(0, curIdx);
+        /* 新阶段只取自孩子确认的候选；模型 replan.stages 仅作结构校验与审计，不进入计划 */
+        const confirmed = (Array.isArray(pc.proposedStages) && pc.proposedStages.length) ? pc.proposedStages : obj.replan.stages;
+        const fresh = confirmed.map((s, i) => Object.assign({}, s, { id: "v" + ((Number(e.planVersion) || 1) + 1) + "s" + (i + 1), status: "pending" }));
+        d.planHistory = (d.planHistory || []).concat([{ version: Number(e.planVersion) || 1, at: new Date().toISOString(), reason: obj.replan.reason || pc.reason || "",
+          confirmed: true, confirmedBy: pc.confirmedBy || "text", proposalId: obj.replan.proposalId || pc.proposalId || "",
+          replanMatchedCandidate: obj.replan.stagesMatched === true, appliedStages: fresh.length,
+          replaced: stages.slice(curIdx).map((s) => ({ name: s.name, task: s.task })) }]).slice(-8);
+        d.stages = keep.concat(fresh);
+        d.planVersion = (Number(e.planVersion) || 1) + 1;
+        d.stage = keep.length; d.stageRounds = 0; d.noProgress = 0; d.pendingConfirm = null; d.awaitFinish = false;
+        e.proposals = (e.proposals || []).concat([{ proposalId: obj.replan.proposalId || pc.proposalId || "", round: (Number(e.round) || 0) + 1, decision: "accepted", planVersion: d.planVersion }]).slice(-12);
+        exPlanCommit(e, d);
+        return "replan";
+      }
+      d.stageRounds = (d.stageRounds || 0) + 1;
+      exPlanCommit(e, d);
+      return "confirm";
     }
+    /* 5. 新方向提议：保存完整候选（不改计划、不动台账），等孩子明确选择 */
+    if (obj.confirm && !e.pendingConfirm) {
+      const pid = obj.confirm.proposalId || ("p" + ((Number(e.round) || 0) + 1));
+      const cand = { proposalId: pid, basePlanVersion: Number(e.planVersion) || 1, reason: obj.confirm.reason || "", question: obj.confirm.question,
+        proposedStages: JSON.parse(JSON.stringify(obj.confirm.proposedStages || [])), originalTask: cur ? JSON.parse(JSON.stringify(cur)) : null,
+        originalMainline: d.mainline ? JSON.parse(JSON.stringify(d.mainline)) : null,
+        candidateDigest: exPlanDigest({ basePlanVersion: Number(e.planVersion) || 1, stages: obj.confirm.proposedStages || [] }),
+        createdRound: (Number(e.round) || 0) + 1, answered: "", confirmedBy: "" };
+      d.pendingConfirm = cand;
+      e.proposals = (e.proposals || []).concat([{ round: (Number(e.round) || 0) + 1, decision: "pending", proposalId: pid, basePlanVersion: cand.basePlanVersion, candidateDigest: cand.candidateDigest }]).slice(-12);
+      d.stageRounds = (d.stageRounds || 0) + 1; d.noProgress = 0;
+      exPlanCommit(e, d);
+      return "confirm";
+    }
+    /* 6. 常规回合：事实候选写入草稿 */
+    const stateLog = exPlanApplyState(d, obj, stageId, Number(e.round) || 0);
+    /* 7. 完成条件台账：只认本轮原题范围 + 逐条证据核验（conflict 已校验，这里双保险） */
+    (Array.isArray(obj.completionTouched) ? obj.completionTouched : []).forEach((id) => {
+      if (acceptedIds.indexOf(id) < 0 && exPlanTouchAllowed(e, id, curIdx)) { const c = d.completion.find((x) => x.id === id); if (c) c.touched = true; }
+    });
+    const evIds = [];
+    if (evV.ok && acceptedIds.length) {
+      acceptedIds.forEach((id) => {
+        const c = d.completion.find((x) => x.id === id); if (!c) return;
+        const it = (obj.evidenceItems || []).find((x) => x.completionId === id) || {};
+        const rec = { round: (Number(e.round) || 0) + 1, turnId: obj.turnId || "", taskId: cur.taskId || "", stageId: cur.stageId || stageId, planVersion: Number(e.planVersion) || 1,
+          status: obj.judge.status, evidence: String(it.quote || obj.completionEvidence || "").slice(0, 200), quote: String(it.quote || "").slice(0, 200),
+          relation: String(it.relation || "").slice(0, 200), quoteVerified: true, mappingVerified: true, constraintVerified: true,
+          modelJudgment: obj.judge.status + "/resolved=" + (obj.judge.resolved === true), accepted: true, proven: true, source: "model_assessment", guard: e.childGuardNote || "" };
+        c.touched = true; c.proven = true; c.proofStatus = "proven";
+        c.coveredBy = (c.coveredBy || []).concat([(Number(e.round) || 0) + 1]).slice(-6);
+        c.evidence = (c.evidence || []).concat([rec]).slice(-8);
+        const eid = "ev" + ((Number(e.round) || 0) + 1) + "_" + id;
+        c.acceptedEvidenceIds = (c.acceptedEvidenceIds || []).concat([eid]).slice(-8);
+        evIds.push(eid);
+      });
+    }
+    /* 8. 孩子行动产物（仅在 judge 认可且有内容时接纳；借助提示标记 assisted） */
+    if (obj.product && obj.product.text && ["answer", "mixed"].indexOf(intent) >= 0 && obj.judge.status !== "attempted" && obj.judge.status !== "unresolved_but_continue") {
+      d.products = (d.products || []).concat([{ id: "pr" + ((Number(e.round) || 0) + 1), taskId: cur.taskId || "", stageId: cur.stageId || stageId, type: obj.product.type,
+        text: String(obj.product.text).slice(0, 300), evidenceIds: evIds.slice(), factRefs: (obj.product.factRefs || []).slice(), assisted: hintUsed,
+        acceptedRound: (Number(e.round) || 0) + 1, planVersion: Number(e.planVersion) || 1 }]).slice(-20);
+    }
+    /* 9. 难度调整：需要最近足够数量的有效独立表现，空数组不触发；质疑/观点/确认/网络失败不作降级依据 */
+    const recentPerf = (d.understanding || []).slice(-4);
+    if (obj.signal === "right" && recentPerf.length >= 3) {
+      const last3 = recentPerf.slice(-3);
+      const indep = last3.every((x) => x.signal === "right" && x.status === "demonstrated" && x.resolved === true && !x.hintUsed
+        && ["answer", "mixed"].indexOf(x.intent) >= 0 && x.type !== "challenge" && x.type !== "opinion");
+      if (indep) d.level = Math.min(10, (Number(e.level) || 3) + 1);
+    } else if (obj.signal === "wrong" && ["answer", "mixed"].indexOf(intent) >= 0 && obj.judge.type !== "challenge" && obj.judge.type !== "opinion") {
+      d.level = Math.max(1, (Number(e.level) || 3) - 1);
+    }
+    d.signals = (d.signals || []).concat([obj.signal]).slice(-8);
+    /* 10. 进展与兜底计数：新解释/新方案/新线索/有内容的讨论算进展；8 轮只提示不推进 */
+    const progressed = obj.judge.resolved === true && (obj.judge.status === "demonstrated" || obj.judge.status === "with_hint") && ["answer", "mixed"].indexOf(intent) >= 0;
+    const hasNewInfo = (stateLog && stateLog.length > 0) || (obj.product && obj.product.text) || obj.proposal || ["followup", "challenge", "alternative"].indexOf(intent) >= 0;
+    if (progressed || hasNewInfo) d.noProgress = 0; else d.noProgress = (Number(e.noProgress) || 0) + 1;
+    /* 11. 推进 / 补证 / 收尾 */
     if (obj.next === "finish") {
-      const ledNow = e.completion || [];
-      const allProven = ledNow.length > 0 && ledNow.every((c) => c.proven);
-      if (!allProven) { e.stageRounds = (e.stageRounds || 0) + 1; return "stay"; }
-      e.done = true; e.noProgress = 0; return "finish";
+      d.pendingTask = null; d.constraintIssues = [];
+      const fv = exPlanValidateDraft(d, obj);
+      if (fv) { d.stageRounds = (d.stageRounds || 0) + 1; exPlanCommit(e, d); return "stay"; }
+      d.done = true; d.noProgress = 0;
+      exPlanCommit(e, d);
+      return "finish";
     }
     if (obj.next === "advance" && progressed) {
-      const st = stages[cur];
+      const st = d.stages ? d.stages[curIdx] : null;
       if (st) { st.status = "done"; if (e.tasksDone.indexOf(st.id) < 0) e.tasksDone.push(st.id); }
-      if (cur >= stages.length - 1) {
-        e.stageRounds = 0; e.noProgress = 0; e.awaitFinish = true;
-        return "stay";
-      }
-      e.stage = cur + 1; e.stageRounds = 0; e.noProgress = 0;
+      if (curIdx >= stages.length - 1) { d.stageRounds = 0; d.noProgress = 0; d.awaitFinish = true; exPlanCommit(e, d); return "stay"; }
+      d.stage = curIdx + 1; d.stageRounds = 0; d.awaitFinish = false;
+      exPlanCommit(e, d);
       return "advance";
     }
-    e.stageRounds = (e.stageRounds || 0) + 1;
-    if (!progressed && ["free_ask", "challenge", "better_plan"].indexOf(obj.signal) >= 0) e.discuss = (e.discuss || 0) + 1;
-    e.noProgress = progressed ? 0 : (e.noProgress || 0) + 1;
+    d.stageRounds = (d.stageRounds || 0) + 1;
+    exPlanCommit(e, d);
     return obj.keepCurrent ? "keep" : "stay";
   }
   function exPlanWorldText() {
@@ -27459,32 +27804,9 @@ ${exCheckersText()}
 【输出要求】一次性输出 JSON：plan（含 outcomes、completion[productType/requiredChecks]、每阶段 productType/usesStageIds/knowledgeIds/newDemand、结构化 facts）+ opening + first（含 mode/completionIds/targetProduct/factRefs/decision/thinkingOp/remainingNeed），结构见系统提示。`;
   }
   /* UD-1.1 修正2：本轮允许申报的 completion id 范围（第1批沿用；第2批替换为 exPlanProofIds/exPlanNextTaskIds 两个严格范围）。 */
+  /* 本轮可证明范围＝当前待答任务的 completionIds（保留旧函数名供材料/测试读取，不再扩大范围） */
   function exPlanAllowedCompletion(e, cur, obj) {
-    const stages = (e.plan && e.plan.stages) || [];
-    const out = [];
-    const add = (id) => { if (id && out.indexOf(id) < 0) out.push(id); };
-    const c = e.current;
-    if (c && Array.isArray(c.completionIds)) c.completionIds.forEach(add);
-    const ci = Math.max(0, Number(cur) || 0);
-    for (let i = 0; i <= Math.min(ci, stages.length - 1); i++) {
-      const st = stages[i] || {};
-      (st.completionIds || []).forEach((id) => {
-        const led = (e.completion || []).find((x) => x.id === id);
-        if (i === ci || !led || !led.proven) add(id);
-      });
-    }
-    if (obj && obj.next === "advance") {
-      const nx = stages[ci + 1];
-      if (nx && Array.isArray(nx.completionIds)) nx.completionIds.forEach(add);
-    }
-    if (!out.length) (((stages[ci] || {}).completionIds) || []).forEach(add);
-    return out;
-  }
-  /* 下一题可出题范围：某一阶段映射的完成条件（第2批起按 stay/advance/review 分别调用） */
-  function exPlanNextTaskIds(e, idx) {
-    const stages = (e.plan && e.plan.stages) || [];
-    const st = stages[idx];
-    return st && Array.isArray(st.completionIds) ? st.completionIds.slice() : [];
+    return exPlanProofIds(e);
   }
   /* UD-1.1 修正3：儿童输入完整性守卫——只提示风险，不做判定、不拦截、不否定短回答。
      返回风险描述字符串（空串=未发现风险），由材料提示给 AI 结合上下文决定怎么接。 */
@@ -27532,10 +27854,15 @@ ${exCheckersText()}
       bridge += "\n【收尾门禁（程序）】计划里所有阶段都已完成，但程序不会按阶段号自动宣布完成。请核对上面的【完成条件】：确实满足，本轮用 next=finish，并在 feedback 里说清最终做成了什么、依据是哪几项已确认事实；若还没满足，继续给出最后一项明确任务（question 不能空）。";
     }
     const pc = e.pendingConfirm;
+    const pcStages = pc ? JSON.stringify((pc.proposedStages || []).map((x) => ({ name: x.name, task: x.task, kind: x.kind, subject: x.subject, knowledge: x.knowledge || "", knowledgeGoal: x.knowledgeGoal, actionProduct: x.actionProduct, advanceBasis: x.advanceBasis, activity: x.activity, thinkingOp: x.thinkingOp, priorLink: x.priorLink || "", completionIds: x.completionIds || [], productType: x.productType, usesStageIds: x.usesStageIds || [], knowledgeIds: x.knowledgeIds || [], newDemand: x.newDemand || "" }))) : "";
     const pcNote = pc ? ("\n\n【待孩子确认的方向变更】候选编号：" + (pc.proposalId || "—") + "｜原因：" + (pc.reason || "") +
-      "｜确认问题：" + (pc.question || "") + "｜原任务：" + (pc.originalQ || "（无）") +
-      "｜当前状态：" + (pc.answered === "yes" ? "程序已记录孩子同意这一版候选，可用 next=replan 并带同一个 proposalId 提交（只授权这一版候选）" : "还没确认；请等孩子明确回答。confirmAnswer 只是你的建议分类，是否同意以程序记录为准；含糊或追问不算同意") +
-      "\n  确认期间主任务计数已暂停，兜底不会替换确认题；孩子拒绝则取消这版候选、恢复原题。") : "";
+      "｜确认问题：" + (pc.question || "") + "｜原任务：" + ((pc.originalTask && pc.originalTask.q) || "（无）") +
+      "｜当前状态：" + (pc.answered === "yes" ? "程序已记录孩子同意这一版候选，本轮必须 next=replan 并带同一个 proposalId 提交（只授权这一版候选）" : "还没确认；请等孩子明确回答。confirmAnswer 只是你的建议分类，是否同意以程序记录为准；含糊或追问不算同意") +
+      "\n  程序界面上孩子可直接点「试试新方向／按原计划继续」；点了「试试新方向」程序即记为已同意，你下一轮用 next=replan 带同一个 proposalId 提交；点了「按原计划继续」或孩子明确拒绝，程序会取消候选并恢复原题，你正常接住继续原任务即可。确认回合 stateUpdate 必须留空。" +
+      (pc.answered === "yes"
+        ? ("\n  已确认候选阶段（本轮 replan.stages 必须与下面这个数组逐字一致：同顺序、同字段、同取值，不得改写、增删字段或调整 completionIds；程序会比对候选摘要，改动任何一处都会被拒）：\n  " + pcStages +
+           "\n  replan 回合还必须同时给出新阶段第一道正式任务：next=replan、mode=main、replan.proposalId=\"" + (pc.proposalId || "") + "\"，新任务的 completionIds 只能取自新阶段第一段映射（" + (((pc.proposedStages || [])[0] || {}).completionIds || []).join("、") + "），question/scene/why/key/hint/targetProduct/decision/remainingNeed 齐全。")
+        : ("\n  当前待确认候选阶段（供你理解候选内容；不要另提新候选）：" + pcStages))) : "";
     const stageLines = stages.map((s, i) =>
       `  ${i + 1}. ${i === cur ? "▶ 当前｜" : i < cur ? "✓ 已完成｜" : "○ 后续｜"}${s.name}（${s.id}）｜任务：${s.task}｜${s.kind}/${s.subject}｜知识点：${s.knowledge || "—"}｜产物类型：${s.productType || "—"}\n      知识目标：${s.knowledgeGoal || "—"}｜行动产物：${s.actionProduct || "—"}｜进阶依据：${s.advanceBasis || "—"}｜活动：${s.activity}｜思考操作：${s.thinkingOp || "—"}｜用到前序阶段：${(s.usesStageIds || []).join("、") || "—"}｜知识节点：${(s.knowledgeIds || []).join("、") || "—"}\n      本阶段任务映射的完成条件：${(s.completionIds || []).join("、")}`).join("\n");
     const bp = p.blueprint || (exActiveTheme() || {}).blueprint;
@@ -27600,10 +27927,11 @@ ${derived || "  （无）"}
 
 【完成条件台账（程序维护：已安排＝计划里有阶段负责；已触及＝孩子讨论过；已证明＝孩子给出了足以支持该条件的理解证据）】
 ${led || "  （无）"}
-【本轮可证明的完成条件（completionCovered 只能从这里选；不得使用下一阶段或下一道题的条件）】${allowedIds.join("、") || "（无）"}
-【下一题可出题范围】stay/support/review 用当前阶段映射：${stayIds.join("、") || "（无）"}｜advance 用下一阶段映射：${nextIds.join("、") || "（无，已是最后阶段）"}｜confirm 只问是否同意候选
+【本轮可证明的完成条件（＝当前待答任务的 completionIds；completionCovered 只能从这里选，且每条都必须在 evidenceItems 里给出孩子本轮原话的逐字 quote、与条件一致的 productType、relation 和合法 factRefs）】${allowedIds.join("、") || "（无）"}
+【下一题可出题范围】stay/support/review：${stayIds.join("、") || "（无）"}（含已到达阶段里尚未证明的条件，可出补证任务；只有孩子实际回答了补证任务，该条件才进入之后的证明范围）｜advance 用下一阶段映射：${nextIds.join("、") || "（无，已是最后阶段）"}｜confirm 只问是否同意候选
 【主线状态（程序）】当前阶段：${st.name || "—"}（${st.id || "—"}）｜本阶段起始轮次：${ml.sinceRound || "—"}｜待答问题：${(e.current && e.current.q) || ml.pendingQuestion || "—"}
 
+【阶段对象字段（程序）】confirm.proposedStages / replan.stages 的每个阶段必须是与计划阶段同结构的完整对象：name（≥2字）、task（≥6字）、kind（七类之一）、subject（五科之一）、knowledge、knowledgeGoal（≥6字）、actionProduct（≥6字）、advanceBasis（≥6字）、activity（本主题蓝图活动）、thinkingOp（九类之一）、priorLink（非首阶段≥6字）、completionIds（1—2个）、productType（九类之一）、usesStageIds（数组；非首阶段非空且只引用排在前面的 s 编号）、knowledgeIds（数组；引用本主题蓝图节点）、newDemand（非首阶段≥4字）。缺字段、枚举写错或用近义名都会被拒。
 【状态更新规矩】
 - 关键条件数字必须来自上面事实表，或写进 stateUpdate.factsAdd / factsUpdate / events 申报，或来自已校验的 derivations；不能把计划文字、未知信息、可能线索、内部判据或 feedback 里随口出现的数字当来源。
 - factsUpdate 只能改上面列出的 id，且单位必须一致；人数/资源总量/消耗速率/资源变化类事实修改必须写 why，且不得改 entity 或 unit（等值换算写在 feedback 里）；同一归属对象（entity）同类事实必须用同一单位；无变化填空数组。
@@ -27739,7 +28067,7 @@ ${scope}`;
         return true;
       }
 
-      let r = await askNet(sys, user, 2400, 0.8);
+      let r = await askNet(sys, user, 4000, 0.8);
       ms = r.ms;
       obj = exNormalizePlanHost(r.o, e);
       if (obj) { obj.turnId = "t" + ((Number(e.round) || 0) + 1); conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
@@ -27747,8 +28075,8 @@ ${scope}`;
       if (!obj) {
         cwApiLog("plan_round", ms, false, conflict + "，重写一次");
         const sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict +
-          "。被拒后的重写规则：按拒因前缀逐条修正（PLAN_*/TASK_*/OUTCOME_MAP_INVALID/NO_NEW_ACTION/ANSWER_LEAK/NUMBER_SOURCE_INVALID/FACT_INVALID/EVENT_INVALID/DERIVATION_INVALID/EVIDENCE_INVALID/REPLAN_INVALID/CONFIRM_INVALID/NON_TASK_HAS_QUESTION 等）；只改被指出的问题，不要删掉其它必需字段；条件数字只能来自事实表、本轮申报或合法推导；新任务的 completionIds 只能取材料【下一题可出题范围】；completionCovered 只能取材料【本轮可证明的完成条件】并附逐字 quote，不确定就留空；finish/pause/stop/topic_change 不得附带新问题。只输出 JSON。";
-        r = await askNet(sys2, user, 2400, 0.6);
+          "。被拒后的重写规则：按拒因前缀逐条修正（PLAN_*/TASK_*/OUTCOME_MAP_INVALID/NO_NEW_ACTION/ANSWER_LEAK/NUMBER_SOURCE_INVALID/FACT_INVALID/EVENT_INVALID/DERIVATION_INVALID/EVIDENCE_INVALID/REPLAN_INVALID/CONFIRM_INVALID/NON_TASK_HAS_QUESTION 等；REPLAN_INVALID 时注意：若拒因是候选摘要不一致或缺少字段，replan.stages 必须把材料【待孩子确认的方向变更】里「已确认候选阶段」的数组原样复制（同顺序、同字段、同取值，字段名不得改写），且 replan 回合要同时给出新阶段的第一道正式任务、completionIds 取自新阶段第一段映射；CONFIRM_INVALID/REPLAN_INVALID 的 proposedStages/replan.stages 每个阶段必须与原计划阶段字段一致，逐项照下面模板输出，缺一项或枚举不对都会被拒：{'name':'阶段名','task':'阶段任务（≥6字）','kind':'知识应用','subject':'科学','knowledge':'本阶段知识','knowledgeGoal':'知识目标（≥6字）','actionProduct':'行动产物（≥6字）','advanceBasis':'进阶依据（≥6字）','activity':'phenomenon','thinkingOp':'认识现象','priorLink':'前序衔接（非首阶段≥6字）','completionIds':['c1'],'productType':'decision','usesStageIds':['s1'],'knowledgeIds':['k1'],'newDemand':'新增要求（非首阶段≥4字）'}；kind 只能取 知识应用/观点权衡/观察推理/…七类之一（不能写「数学逻辑」等），subject 只能取 数学/语文/英语/科学/综合，activity 只能取本主题蓝图活动，thinkingOp 只能取九类思考操作；只改被指出的问题，不要删掉其它必需字段；条件数字只能来自事实表、本轮申报或合法推导；新任务的 completionIds 只能取材料【下一题可出题范围】；completionCovered 只能取材料【本轮可证明的完成条件】并附逐字 quote，不确定就留空；finish/pause/stop/topic_change 不得附带新问题。只输出 JSON。";
+        r = await askNet(sys2, user, 4000, 0.6);
         ms = r.ms;
         obj = exNormalizePlanHost(r.o, e);
         if (obj) { obj.turnId = "t" + ((Number(e.round) || 0) + 1); conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
@@ -27764,12 +28092,14 @@ ${scope}`;
       const stageBefore = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, ((e.plan || {}).stages || []).length - 1));
       const stageId = ((e.plan.stages || [])[stageBefore] || {}).id || ("s" + (stageBefore + 1));
       const unclaimedNow = exPlanUnclaimed(obj, e);
-      exPlanApplyState(e, obj, stageId);
       e.unclaimed = unclaimedNow;
-      const newDer = (obj.stateUpdate && Array.isArray(obj.stateUpdate.derivations)) ? obj.stateUpdate.derivations : [];
-      e.derived = (e.derived || []).concat(unclaimedNow.map((tk) => ({ token: tk, round: e.round + 1, from: "feedback" })))
-        .concat(newDer.map((d) => Object.assign({ round: e.round + 1, verified: false, source: "model" }, d))).slice(-24);
+      /* UD-1.2 第2批：事实/台账/推进统一在候选草稿上校验后一次性提交；确认与暂停回合不应用 stateUpdate */
       const act = exPlanAdvance(e, obj);
+      const newDer = (obj.stateUpdate && Array.isArray(obj.stateUpdate.derivations)) ? obj.stateUpdate.derivations : [];
+      if (act !== "confirm" && act !== "confirmKeep") {
+        e.derived = (e.derived || []).concat(unclaimedNow.map((tk) => ({ token: tk, round: e.round + 1, from: "feedback" })))
+          .concat(newDer.map((d) => Object.assign({ round: e.round + 1, verified: false, source: "model" }, d))).slice(-24);
+      }
       if (live) live.textContent = obj.feedback;
       FS.turns.push({ role: "ai", text: obj.feedback, at: new Date().toISOString() });
       fsUpdateState(kidText, obj.feedback);
@@ -27777,14 +28107,12 @@ ${scope}`;
       e.pending = "";
       const prevCur = e.current || null;
       const isPauseStop = act === "pause" || act === "stop" || act === "topic_change";
-      const keepOld = isPauseStop || obj.keepCurrent === true || act === "keep";
+      const keepOld = isPauseStop || obj.keepCurrent === true || act === "keep" || act === "confirm";
+      const freshQ = !keepOld && act !== "confirmKeep";
       let curQ = obj.q;
       let nextTask = null;
       if (act === "finish") {
         nextTask = null;
-      } else if (keepOld) {
-        nextTask = prevCur;
-        curQ = prevCur ? prevCur.q : "";
       } else if (obj.confirm && e.pendingConfirm && !e.pendingConfirm.answered) {
         curQ = obj.confirm.question;
         nextTask = { taskId: "confirm:" + (e.pendingConfirm.proposalId || "p"), stageId, planVersion: e.planVersion || 1, mode: "confirm",
@@ -27793,6 +28121,19 @@ ${scope}`;
           judgeType: "scheme", completionIds: [], targetProduct: "确认是否采用新方向", factRefs: [],
           decision: "决定是否按候选方向重规划未完成部分", thinkingOp: "比较权衡", remainingNeed: "明确回答同意还是按原计划继续",
           hintUsed: false, signal: obj.signal, next: "stay", at: obj.at, fingerprint: "" };
+      } else if (act === "replan") {
+        const stg2 = (e.plan && e.plan.stages) || [];
+        const si2 = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stg2.length - 1));
+        const sid2 = (stg2[si2] || {}).id || ("s" + (si2 + 1));
+        nextTask = Object.assign({}, obj, { q: curQ, taskId: "v" + (e.planVersion || 1) + ":t" + e.round, stageId: sid2, planVersion: e.planVersion || 1, hintUsed: false });
+        nextTask.fingerprint = exTaskFingerprint(nextTask);
+      } else if (act === "confirmKeep") {
+        /* 孩子选「按原计划继续」：exPlanAdvance 已把 e.current 恢复为候选前的原任务，这里沿用恢复后的任务，不能再用确认题覆盖 */
+        nextTask = e.current || prevCur;
+        curQ = nextTask ? nextTask.q : "";
+      } else if (keepOld) {
+        nextTask = prevCur;
+        curQ = prevCur ? prevCur.q : "";
       } else {
         const stg = (e.plan && e.plan.stages) || [];
         const si = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stg.length - 1));
@@ -27806,21 +28147,39 @@ ${scope}`;
         const si = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stg.length - 1));
         const sid = (stg[si] || {}).id || ("s" + (si + 1));
         const prevMl = e.mainline || {};
-        const mainTask = (nextTask && nextTask.mode !== "confirm") ? nextTask : (prevMl.pendingTask || prevCur || null);
+        const isBranchTask = !!(nextTask && nextTask.mode === "branch");
+        const mainTask = (nextTask && nextTask.mode !== "confirm" && !isBranchTask) ? nextTask
+          : (prevMl.pendingTask || ((prevCur && prevCur.mode !== "confirm" && prevCur.mode !== "branch") ? prevCur : null));
+        const mainQ = act === "finish" ? ""
+          : (isBranchTask ? (prevMl.pendingQuestion || ((prevCur && prevCur.q) || ""))
+            : (keepOld ? ((prevCur && prevCur.mode !== "confirm" && prevCur.mode !== "branch") ? prevCur.q : (prevMl.pendingQuestion || (prevCur ? prevCur.q : "")))
+              : (curQ || obj.q || "")));
         e.mainline = {
           stageId: sid,
           sinceRound: prevMl.stageId === sid ? (prevMl.sinceRound || e.round) : e.round,
           taskId: (mainTask && mainTask.taskId) || "",
           planVersion: e.planVersion || 1,
-          pendingQuestion: act === "finish" ? "" : (keepOld ? (prevCur ? prevCur.q : "") : (curQ || obj.q || "")),
+          pendingQuestion: mainQ,
           pendingTask: mainTask ? Object.assign({}, mainTask) : null,
           expectedProduct: (mainTask && mainTask.targetProduct) || "",
           remainingNeed: (mainTask && mainTask.remainingNeed) || "",
-          returnReason: obj.returnToMain ? "孩子追问后回到主线" : "",
+          returnReason: obj.returnToMain ? "孩子追问后回到主线" : (act === "confirmKeep" ? "孩子选择按原计划继续" : ""),
           suspended: isPauseStop
         };
+        /* 支线栈：只在确实开了支线任务时入栈；回到主线任务（或孩子要求回到主线）时出栈 */
+        if (act !== "finish" && nextTask && !isPauseStop) {
+          if (isBranchTask) {
+            e.branchStack = (e.branchStack || []);
+            if (!e.branchStack.some((b) => b && b.startedRound === e.round && b.parentTaskId === (prevMl.taskId || ""))) {
+              e.branchStack.push({ id: "b" + e.round, parentTaskId: prevMl.taskId || "", returnTask: prevMl.pendingTask || null,
+                reason: String(obj.why || "").slice(0, 120), startedRound: e.round });
+            }
+          } else if ((obj.returnToMain === true || nextTask.mode === "main") && (e.branchStack || []).length) {
+            e.branchStack.pop();
+          }
+        }
       }
-      if (curQ && !keepOld) e.asked.push(curQ.slice(0, 160));
+      if (curQ && freshQ) e.asked.push(curQ.slice(0, 160));
       e.asked = (e.asked || []).slice(-24);
       if (act === "finish") {
         e.current = null; e.done = true;
@@ -27832,7 +28191,7 @@ ${scope}`;
           judge: obj.judge, stage: stageBefore, round: e.round, planVersion: e.planVersion, at: obj.at, change: null, done: true });
       } else {
         e.current = nextTask;
-        e.log.push({ role: "ai", text: curQ, scene: keepOld ? "" : obj.scene, feedback: obj.feedback, kind: obj.kind, why: obj.why,
+        e.log.push({ role: "ai", text: curQ, scene: (keepOld || act === "confirmKeep") ? "" : obj.scene, feedback: obj.feedback, kind: obj.kind, why: obj.why,
           key: obj.key, judgeType: obj.judgeType, signal: obj.signal, next: obj.next, intent: obj.intent, mode: obj.mode, subject: obj.subject,
           judge: obj.judge, completion: { covered: obj.completionCovered || [], evidence: obj.completionEvidence || "" },
           evidenceItems: obj.evidenceItems || [], taskId: (nextTask && nextTask.taskId) || "",
@@ -27845,7 +28204,7 @@ ${scope}`;
       cwApiLog("plan_round", ms, true,
         "第" + e.round + "轮/阶段" + ((Number(e.stage) || 0) + 1) + "/" + obj.intent + "/" + obj.signal + "/" + obj.judge.type + ":" + obj.judge.status + "/" + obj.next + "/" + act);
       exPaint(); fsScroll();
-      if (curQ && !keepOld) speak(curQ, { key: "plan|" + FS.key + "|" + e.round });
+      if (curQ && freshQ) speak(curQ, { key: "plan|" + FS.key + "|" + e.round });
       return true;
     } catch (err) {
       fsWait(false); FS_BUSY = false; EX_BUSY = false;
@@ -27855,6 +28214,25 @@ ${scope}`;
       exPlanFail(e, classifyFail(), isGen);
       return false;
     }
+  }
+  /* UD-1.2 第2批：方向变更确认按钮（程序生成明确确认事件；「试试新方向」= 授权该候选，「按原计划继续」= 取消候选并恢复原题） */
+  function exPlanConfirm(ans) {
+    const e = exEnsure();
+    if (!e || !e.pendingConfirm || EX_BUSY || FS_BUSY) return false;
+    const pc = e.pendingConfirm, a = String(ans || "");
+    if (a !== "yes" && a !== "no") return false;
+    if (pc.answered === "yes") return false;
+    if (a === "yes") {
+      pc.answered = "yes"; pc.confirmedBy = "button"; pc.confirmedAt = new Date().toISOString();
+      fsSave();
+      exPlanRun("我想试试新方向，就按这个新方向来。", false);
+      return true;
+    }
+    /* 只记录「孩子点了按原计划继续」；取消候选、恢复原任务、写 proposals 统一由 exPlanAdvance 的 confirmKeep 分支完成 */
+    pc.answered = "no"; pc.confirmedBy = "button"; pc.confirmedAt = new Date().toISOString();
+    fsSave();
+    exPlanRun("先按原计划继续。", false);
+    return true;
   }
   /* 状态 B：已配置但请求失败。明确显示失败与可操作提示，保留主题与已生成内容，不混入状态 A */
   function exPlanFail(e, why, isGen) {
@@ -28409,6 +28787,7 @@ ${scope}
   function exResume() {
     if (!FS) return;
     const e = exEnsure();
+    exRecoverPlanState(e);
     exPaint();
     if (e.current || e.done) return;
     if (!hasChannel("interest")) { const ee = exEnsure(); ee.configNeeded = true; fsSave(); exPaint(); return; }
@@ -28431,6 +28810,12 @@ ${scope}
   function exHint() {
     const e = exEnsure(), cur = e && e.current;
     if (!cur) return;
+    /* UD-1.2 第2批：点过提示即记录 hintUsed；借助提示的完成只能记 with_hint/已触及，不能证明 completion */
+    if (e.case === "plan") {
+      cur.hintUsed = true; cur.hintRound = Number(e.round) || 0;
+      e.hintLog = (e.hintLog || []).concat([{ round: Number(e.round) || 0, taskId: cur.taskId || "", at: new Date().toISOString() }]).slice(-20);
+      fsSave();
+    }
     fsSys("给你一点提示：" + cur.hint);
     fsScroll();
   }
@@ -28508,6 +28893,7 @@ ${scope}
           ${st ? `<div class="ex-stage-goal">当前阶段：知识目标 ${esc(st.knowledgeGoal || "—")}｜要完成 ${esc(st.actionProduct || "—")}${actName ? "｜" + esc(actName) : ""}</div>` : ""}
           ${cur.scene ? `<div class="ex-scene">${esc(cur.scene)}</div>` : ""}
           <p class="ex-q">${esc(cur.q)}</p>
+          ${cur.mode === "confirm" && e.pendingConfirm && !e.pendingConfirm.answered ? `<div class="ex-acts ex-confirm"><button type="button" data-ex-confirm="yes">试试新方向</button><button type="button" data-ex-confirm="no">按原计划继续</button></div>` : ""}
           <div class="ex-acts"><button type="button" data-ex-hint>给点提示</button><button type="button" data-ex-say>再听一遍</button><button type="button" data-ex-exit>今天先到这里</button></div>
         </div>`;
       } else if (EX_BUSY) {
@@ -28585,6 +28971,8 @@ ${scope}
     if (t.closest("[data-ex-cfg-check]")) {
       const ee = exEnsure(); if (ee) { ee.configNeeded = true; ee.fail = false; ee.failWhy = ""; fsSave(); exPaint(); } return;
     }
+    const cfBtn = t.closest("[data-ex-confirm]");
+    if (cfBtn) { exPlanConfirm(cfBtn.getAttribute("data-ex-confirm")); return; }
     if (!FS) return;
     if (t.closest("[data-ex-hint]")) { exHint(); return; }
     if (t.closest("[data-ex-say]")) { exSay(); return; }
@@ -28657,6 +29045,22 @@ ${scope}
     blueprintPath: (bp, stages) => exValidateBlueprintPath(bp || null, stages || []),
     checkers: () => exCheckersText(),
     fingerprint: (t) => exTaskFingerprint(t || {}),
+    /* UD-1.2 第2批钩子：证明范围、证据核验、确认、支线、提示与恢复 */
+    proofIds: () => exPlanProofIds(exEnsure() || {}),
+    validateEvidence: (o, k) => exValidateEvidence(exEnsure() || {}, o || {}, k == null ? "" : String(k)),
+    validateTransition: (o, k) => exValidateTransition(exEnsure() || {}, o || {}, k == null ? "" : String(k)),
+    confirmVerdict: (o, k) => exPlanConfirmVerdict(exEnsure() || {}, o || {}, k == null ? "" : String(k)),
+    confirm: (a) => exPlanConfirm(a),
+    hint: () => exHint(),
+    recover: () => exRecoverPlanState(exEnsure() || {}),
+    branchStack: () => (((exEnsure() || {}).branchStack) || []).slice(),
+    products: () => (((exEnsure() || {}).products) || []).slice(),
+    hintLog: () => (((exEnsure() || {}).hintLog) || []).slice(),
+    events: () => (((exEnsure() || {}).events) || []).slice(),
+    understandingAll: () => (((exEnsure() || {}).understanding) || []).slice(),
+    proposals: () => (((exEnsure() || {}).proposals) || []).slice(),
+    canFinish: (o) => exPlanCanFinish(exPlanBuildDraft(exEnsure() || {}), o || {}),
+    conflict: (o) => exPlanConflict(o || {}, exEnsure() || {}),
     intro: () => (exEnsure() || {}).intro || null,
     introSpec: () => exIntroSpec(),
     introText: () => exIntroText(exIntroSpec()),
