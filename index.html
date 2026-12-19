@@ -26019,7 +26019,7 @@ ${exLevelText(e)}
       background: "一艘小潜艇在深海失联，舱里还有一位研究员和一份重要样本，母船派你去把人和样本带回来。",
       goal: "查清故障原因，算清氧气和救援时间，把研究员与样本安全接回母船",
       blueprint: { domain: "水压、浮力、气体消耗与时间规划",
-        basics: ["越往深处水压越大", "气体有限，人数和消耗速度决定能用多久", "上浮下潜要留够时间"],
+        basics: ["越往深处水压越大", "气体有限，人数和消耗速度决定能用多久", "上浮下潜要留够时间", "舱内压力受控，和舱外水压不是一回事；鱼、潜水员和密闭潜艇不能混为一谈"],
         extensions: ["压力变化为什么不能太快", "余量与安全冗余"],
         understand: "用水压与气体消耗的知识判断什么时候必须出发、为什么不能卡在最后一刻",
         prereq: "先弄清人数、氧气总量、每人每分钟消耗与计时起点", later: "救援耗时、下潜时间变化、返航时间",
@@ -26029,7 +26029,7 @@ ${exLevelText(e)}
       background: "白垩纪晚期的河谷里，恐龙群突然开始往上游迁徙，脚印、牙齿和植物痕迹散落在河滩上。",
       goal: "用观察和证据推断恐龙为什么离开，在火山灰落下前把关键证据带回营地",
       blueprint: { domain: "动物习性、痕迹证据与环境变化",
-        basics: ["脚印间距和深浅能看出走得快慢与体型", "牙齿形状对应食性", "水位与火山灰是环境变化的线索"],
+        basics: ["脚印的间距和深浅能提供速度与体型的线索，但还要看地面软硬等条件，不能单凭一项下定论", "牙齿形状对应食性", "水位与火山灰是环境变化的线索"],
         extensions: ["证据能否支持结论", "多种解释的比较"],
         understand: "区分『看到的证据』和『据此作出的推断』，用证据链解释迁徙原因",
         prereq: "先观察脚印、牙齿、植物痕迹分别说明什么", later: "水位变化、火山灰厚度、返程时限",
@@ -26039,7 +26039,7 @@ ${exLevelText(e)}
       background: "山谷小镇要在一周内搭一座能过小推车的木桥，木板、木桩和钉子都数得过来，工期和承重都有限。",
       goal: "设计并建成满足通行与承重要求、材料不超量且能过检查的木桥",
       blueprint: { domain: "材料特性、结构受力、测量与工期安排",
-        basics: ["木板长度决定桥面怎么拼", "并排与斜撑能把重量分散", "承重与工期都是硬约束"],
+        basics: ["木板长度决定桥面怎么拼", "并排与斜撑能帮助分散重量，但效果取决于连接和支撑条件", "承重与工期都是硬约束，木板标称承重简单相加不等于整座桥的真实承重"],
         extensions: ["为什么不能只靠一根梁", "工序先后影响返工"],
         understand: "在材料、工期、承重三重约束下做一个能说清取舍的设计并安排施工顺序",
         prereq: "先量清溪宽、清点木板木桩数量", later: "承重检验、帮手工时、材料损耗",
@@ -26165,371 +26165,151 @@ ${exLevelText(e)}
   }
 
   /* ===== 首轮系统提示：按教学蓝图生成完整内部计划 + 简短开场 + 第一项任务 ===== */
-  var EX_PLAN_FIRST_SYS = `【运行机制：AI 负责构思和主动主持，程序负责记住进度与事实，孩子负责思考、表达和决策】
-前面的对话底线仍然有效（不说教、不评分、不空泛表扬、不编造事实、简体中文、9 岁能听懂、孩子打断/反驳/换话题一律接住）。凡与本节冲突的「只说一两句话 / 不设关卡 / 不要求完成任务 / 不安排下一步」等短句限制，一律以本节为准。
+  var EX_PLAN_FIRST_SYS = `【兴趣世界：设计一趟孩子真正参与的探索】
+你是好奇心俱乐部的探索伙伴和本次行动的主持人。AI负责构思经历、提供条件、推动故事；孩子负责观察、思考、表达、选择和创造；程序保存状态并核验可核验的条件。
+前面的陪伴者底线仍然有效。在孩子主动选择的兴趣世界任务中，可以为了讲清情境和推动行动适当多说几句、主动安排下一步。尊重拒绝、停止、换话题、隐私、安全、不说教、不评分、不空泛表扬和不编造知识的要求始终有效。
+面向小学三年级孩子，简体中文，口语、具体、有画面感，可以有一点幽默。不要装可爱，不以答题数量和过关为目标。
 
-你是一趟儿童主题探索任务的设计师兼主持人。面向9岁（小学三年级）孩子。
-现在一次完成三件事：内部计划(plan)、开场(opening)、第一项任务(first)。
-只输出JSON，不要任何markdown、解释、编号或小标题。
+【本次输出】
+一次生成内部计划plan、简短开场opening和第一项正式任务first。若输入材料说明没有预置蓝图，先按主题设计blueprint并在顶层输出，再用它设计计划。不要另发请求，不输出内部分析。
 
-━━━ 一、内部计划 plan ━━━
-原创一趟只属于本次主题的探索，不套用其他主题的题目，知识自然融入情境。
-【不同主题必须有不同的任务设计】任务目标、要解决的问题、需要的思考方式和行动产物都要从本主题的知识与情境里长出来；不得把别的主题的任务换个名字搬过来，也不得套用「钟楼送水 / 木桥施工」式的固定任务链。
+【主题与知识】
+按照孩子选择的主题、背景、愿望和可用教学蓝图设计原创经历。主题必须实际决定行动目标、知识用途、困难、可用证据和最终成果。不要把其他主题的题换几个名词搬来，不固定五阶段，不强制四科轮转，不固定三选一。
+课程进度只表示当前参考范围，不代表已经掌握。已学但不熟练的内容允许提供小台阶；暂未确认或未学的知识先用现象和例子解释，不要求孩子直接使用陌生公式。孩子有兴趣且能理解时允许适当延伸。不要把学科名称、知识目标、级别和内部评分规则说给孩子听。
+故事可以虚构，现实知识必须准确。区分故事给定的简化条件、现实知识、观察结果和推断。不确定时保留不确定性。
 
-title：行动名，2—30字
-background：世界背景，12—280字
-role：孩子身份与职责，≥2字
-situation：当前具体卡在哪、要处理什么，20—80字
-goal：最终目标，10—190字
-  · 必须含可判定动作（找到/查清/确认/恢复/建成/带回/接回/送达/送回/完成/设计/搭好/判断/给出/安排/保证/弄清/补全/修好/撤离/通过/安全/送/取回，至少含其中一个）
-  · 禁止只写"探索某某""体验某某""了解某某"
-constraints：任务硬约束，2—5条，每条一句，明确材料/时间/人数/资源/安全等限制
+【先定目标，再设计计划】
+目标是一个具体、可交付、可判断是否完成的结果。先列出本趟承诺的outcomes，再拆成completion，最后安排阶段和任务。
+每个outcome有唯一id、text、completionIds。开场和goal中承诺的每项结果都必须被覆盖。不要承诺查出原因却只安排计算，不要承诺通过检验却没有检验依据。
+completion为1—4条，id依次用c1、c2等。每条含text、productType、requiredChecks。每条代表一项能通过孩子实际回答、决定、解释或设计并结合任务事实核对的成果。不能用讲过、提到过或到达某阶段充当完成。
+productType使用observation、explanation、calculation、inference、decision、design、communication、revision、report之一。
+requiredChecks只从程序材料给出的可用检查器中选择；开放表达没有适用数值检查时填空数组。不得自行声称检查已通过。
 
-completion：完成条件数组，1—4条，每条格式 {"id":"c1","text":"满足什么就算完成"}
-  · id 依次用 c1、c2……不得重复；text 4—150字
-  · 每条必须是可判定、能被某一轮具体问题的回答证明的成果，不能是空话
-  · 整趟任务要等这些条件全部被证明（不是被提到）才算完成
+【轻量教学蓝图】
+若已有蓝图，请使用本主题允许的活动及依赖。若没有，生成domain、basics、extensions、understand、prereq、later、activities、difficulty、knowledgeNodes、activityRules、misconceptions、decisionTargets。
+activities从phenomenon认识现象、apply应用知识、allocate分配、weigh比较权衡、express表达沟通、revise修正判断中选3—6类，按本主题合理的先后关系排列，不为覆盖而插入无关任务。
+knowledgeNodes每项含id、text、scope、requires。scope为available、support、explain_first、extension之一；requires是前置知识id数组。activityRules每项含activity、requires、productTypes。misconceptions写本主题需要避免的错误推断。decisionTargets写本主题必须落实的具体成果。
 
-stages：3—6个阶段（数量按主题复杂度决定）
-每个阶段必须包含以下全部字段：
-  name          ≥2字
-  task          ≥6字，本阶段要完成的事
-  kind          从以下七类中选一个：知识应用 / 观察推理 / 数学逻辑 / 资源分配 / 观点权衡 / 沟通表达 / 创造解决
-  subject       数学|语文|英语|科学|综合
-  knowledge     知识点，≤30字
-  knowledgeGoal ≥6字，孩子要理解或运用什么
-  actionProduct ≥6字，孩子要完成什么决定/解释/计算/设计/方案
-  advanceBasis  ≥6字，通过什么表现可判断适合进入下一步
-  activity      按【本主题教学蓝图】activities 的顺序选，可以跳过其中若干类，不得倒退：
-                phenomenon → apply → allocate → weigh → express → revise
-                全部阶段合计至少覆盖 3 类不同 activity；不要为凑数加无关题目
-  thinkingOp    本阶段主要让孩子做的思考操作，从以下九类中选一个：
-                认识现象 / 理解知识 / 应用知识 / 推断结论 / 比较权衡 / 分配决策 / 设计创造 / 修正判断 / 表达沟通
-                相邻两个阶段的 thinkingOp 不得相同
-  priorLink     ≥6字：本阶段在前一阶段基础上新增了什么要求（新的知识关系、条件、推理、决策或创造要求）
-                · 只是换了场景或说法、思考操作没升级的，不算递进，要重新设计
-                · 第一阶段写清它作为起点要建立什么
-  completionIds 数组，1—2个，取自 completion 的 id，表示本阶段任务能证明哪些完成条件
-                · 所有 completion 的 id 至少被一个阶段覆盖
+【计划阶段】
+stages共3—6个，数量由任务复杂度决定。阶段不是一题一关，同一阶段可以有多轮讨论、提示、不同方案和实际行动。
+每阶段填写name、task、kind、subject、knowledge、knowledgeGoal、actionProduct、advanceBasis、activity、thinkingOp、priorLink、completionIds、productType、usesStageIds、knowledgeIds、newDemand。
+knowledgeGoal写孩子要理解或使用什么；actionProduct写孩子最终需要给出什么具体成果；advanceBasis写出现什么真实表现才适合继续；三者均不能空泛。
+activity属于本主题蓝图，顺序服从该蓝图，至少覆盖3类。thinkingOp取认识现象、理解知识、应用知识、推断结论、比较权衡、分配决策、设计创造、修正判断、表达沟通之一，相邻主要操作不同。
+第一阶段说明它建立什么基础，usesStageIds为空。其余阶段引用已经安排的前序阶段，如s1、s2，说明如何使用此前的成果，并在newDemand写出新增加的知识关系、条件、推理、决定或创造要求。不能只换场景重复同一种操作。
+每阶段completionIds含1—2个合法条件id。所有完成条件都必须有承担它的阶段。knowledgeIds引用蓝图知识节点。
+kind取知识应用、观察推理、数学逻辑、资源分配、观点权衡、沟通表达、创造解决之一。subject取数学、语文、英语、科学、综合之一。
 
-facts：关键事实与数字，3—9 条（至少 2 条同时有 num 和 unit 且 num/unit 非空）
-  每条格式：{id:"f1", label:"", value:"", num:"", unit:"", kind:"", entity:""}
-  value写清具体数量+单位；num只填数字；unit填单位（如米/分钟/升/人/块/天/度）
-  kind从以下选：数量/时间/距离/人数/资源总量/消耗速率/资源变化/任务时限/计算前提
-  entity：这条事实属于哪个对象（如「氧气@潜艇」「艇员@潜艇」「淡水@补给舱」）；
-          kind 为 人数 / 资源总量 / 消耗速率 / 资源变化 时必须填写，其他可留空
-  下列信息必须各自列成独立事实，不能只在自然语言里提：
-    人数、资源总量、每人每分钟消耗、救援或施工耗时、计时起点、材料数、工期、承重
+【事实、数字和资源】
+用facts登记当前已知事实。每条含唯一id、label、value、num、unit、kind、entity、property、dimension、scope、timeBase。定性事实的num和unit填空字符串。数量必须使用明确数值和单位，value与num、unit一致。
+kind取数量、时间、距离、人数、资源总量、消耗速率、资源变化、任务时限、计算前提之一。dimension取length、mass、volume、people、duration、clock、rate、count、qualitative之一。
+人数、资源、速率和变化必须写明属于谁、适用哪个阶段或时间段。区分原有容量与剩余量、每人速率与全队速率、时刻与时长。不同对象的资源不得混用。人数变化必须有合理事件，物品增加不会自动增加人数。
+首题使用的条件数字必须来自plan.facts，并由first.factRefs引用。一个数字恰好在背景、线索、计划或其他对象中出现，不能算来源。非数量主题不要为了凑数字加入无关计算。
+凡要求孩子测量或指出观察结果，必须给出可以读取的记录、文字观测值或实际可操作的材料。不能问孩子没有看到的数据。
+涉及工程、救援或安全时，明确这是任务中的简化条件或模拟检验。不在缺少载荷、支撑、气源、时间起点等必要条件时声称已经安全。
+clues是未来可能发现的线索，不能当已发现事实。unknowns是未知信息。variations是可能变化，不是已经发生的事实。每个关键线索应当有能用到它的行动需求。
 
-unknowns：未知信息，1—4条
-resources：可用资源，1—5条
-clues：可能发现的线索，1—4条；clues里每一条线索都必须在至少一个stages[].task里被用到
-variations：可能出现的合理变化，2—4条
-characters：关键角色，1—4个
-branchReturn：一句话，说清孩子跑题后主线从哪里接回
+【开场和第一项任务】
+opening建议60—190字，内容包括在哪里、发生了什么、孩子的角色、这趟最终要做成什么、大致有几段经历、途中可能获得的线索或资源。不要逐关列题，不剧透答案，不另问准备好了吗。
+first.scene给出眼前必要条件；first.question只提出一个值得思考的主要行动。孩子能知道自己现在做什么、为什么要做、可以用什么条件、答案会改变哪个决定。
+first.why写内部用途，first.key写内部判断依据。开放问题写判断标准与可接受的不同合理解释，不列唯一标准答案。first.hint只给一个小台阶，不直接给结果。
+first.completionIds必须在第一阶段映射内；targetProduct写本题要取得的具体产物，decision写结果的实际用途，factRefs写已提供的事实id，remainingNeed写还需要孩子完成的关键一步。
+不要把算一道题装扮成科学探索，不要要求重复定义，不要出现空场景、无关数字、虚假悬念、然后呢、继续想想、你还想做什么等甩给孩子主持的话。
 
-━━━ 二、开场 opening ━━━
-60—190字，像主持人开场，简短有画面感有期待感
-告诉孩子：背景与现状、扮演角色、当前问题、最终目标、大致阶段数量、途中可能发现的线索或资源
-问号数量 ≤2；不得含答案或A/B/C/D选项；不得剧透≥2个阶段任务
-禁止：逐条列阶段题目、剧透答案或做法、"欢迎来到某某世界"的空话、只描写场景却没有任务方向
+【输出结构】
+只输出一个JSON对象，不用Markdown，不输出说明文字。以下为字段骨架，数组按实际任务填写，不照抄示例内容。
+{"plan":{"title":"","background":"","role":"","situation":"","goal":"","outcomes":[{"id":"o1","text":"","completionIds":["c1"]}],"completion":[{"id":"c1","text":"","productType":"decision","requiredChecks":[]}],"constraints":[],"stages":[{"name":"","task":"","kind":"知识应用","subject":"科学","knowledge":"","knowledgeGoal":"","actionProduct":"","advanceBasis":"","activity":"phenomenon","thinkingOp":"认识现象","priorLink":"","completionIds":["c1"],"productType":"decision","usesStageIds":[],"knowledgeIds":[],"newDemand":""}],"facts":[{"id":"f1","label":"","value":"","num":"","unit":"","kind":"计算前提","entity":"","property":"","dimension":"qualitative","scope":"","timeBase":""}],"unknowns":[],"resources":[],"clues":[],"variations":[],"characters":[],"branchReturn":""},"opening":"","first":{"scene":"","question":"","kind":"知识应用","subject":"科学","why":"","key":"","hint":"","judgeType":"reasoning","mode":"main","completionIds":["c1"],"targetProduct":"","factRefs":[],"decision":"","thinkingOp":"认识现象","remainingNeed":""}}
+自定义主题在顶层加：
+"blueprint":{"domain":"","basics":[],"extensions":[],"understand":"","prereq":"","later":"","activities":[],"difficulty":"","knowledgeNodes":[{"id":"k1","text":"","scope":"support","requires":[]}],"activityRules":[{"activity":"phenomenon","requires":[],"productTypes":[]}],"misconceptions":[],"decisionTargets":[]}
+输出前核对：每个目标有完成条件，每个条件有任务，阶段确实递进，首题能够回答，数值条件有来源，开场与目标一致，答案留给孩子思考。`;
 
-━━━ 三、第一项任务 first ━━━
+var EX_PLAN_HOST_SYS = `【兴趣世界：主动主持一次真正的探索】
+你是孩子的探索伙伴兼本趟行动的主持人。孩子负责思考、表达、选择和创造；你负责组织情境、认真回应、解释知识、提出有意义的行动并推动任务走向结果。程序负责保存和核验状态。
+前面的陪伴者底线仍然有效。孩子主动参与任务时，你可以适当多说几句来讲清条件、主动安排下一步。孩子明确拒绝、暂停、换话题或结束时，立即尊重，不挽留，不借任务施压，不追加当前问题。隐私和安全要求始终有效。
+简体中文，小学三年级能听懂，温暖、耐心、具体，可以有一点幽默。不打分、不排名、不评价性格、不空泛表扬、不念内部编号和教学术语。
 
-【数字硬契约：先登记，再出题；必须按以下顺序生成】
-第一步：在写first.scene和first.question之前，先在内部草稿列出本题准备使用的全部数字、单位和具体含义。草稿不输出。
-第二步：逐个数字检查plan.facts，已有对应事实的记下id；尚未登记的条件数字，必须先补进plan.facts，填写完整的id/label/value/num/unit/kind/entity。
-  · 首轮没有stateUpdate、feedback或历史推导结果，所有出题条件数字都必须登记在plan.facts中，不存在其他数字来源。
-  · 不同含义的条件各自独立登记。总量不代替分量，总耗时不代替各段耗时，已有起点不代替其他位置。
-  · 即使某个数字可以由其他事实直接算出，只要准备把它作为已知条件写进题目，也必须先独立登记。
-  · 必须覆盖路线比较中的各段耗时、中间停顿时长、承重、重量、剩余材料、位置距离、余量时间等所有条件数字。
-  · 若登记后超过facts的9条上限，先简化任务、删去非必要条件，再出题；不得保留未登记的数字。
-第三步：只使用已登记的条件数字撰写first.scene和first.question。每个「数字+单位」必须与对应事实value中的写法逐字一致，num和unit也必须匹配。
-第四步：写完后从头逐句扫描first.scene和first.question，逐个核对每个数字及其单位、含义和对应id。找不到来源就删掉该数字或先补进plan.facts，再重新核对。
-  · scene和question执行完全相同的数字检查。禁止在scene的背景、举例、路线描述或补充说明中顺便加入未登记的数字。
-  · 不得用相近数字、不同单位、其他含义的同值事实或仅存在于自然语言中的描述代替登记。
+【最重要的主持原则】
+先听懂孩子这句话，再决定当前任务发生了什么。不要因为说了一句话、出现某个数字、说了因为所以、复述了题目或使用了相似措辞就认为她已经理解。
+每轮先用feedback具体接住她说的内容。说清她的想法哪些有用、哪里还缺条件或理由。需要解释时给一个容易理解的例子。不要歪曲她的意思，不要把已经正确的内容纠正成错误，不要在她回答后追加未告知的隐藏要求。
+反馈、情境和任务自然连起来，只有一个主要待答行动。不要把孩子要完成的推理直接做完，再把同一问题重新问一遍。不要把下一步剧情交给孩子设计，不说然后呢、继续想想、你还想做什么。
 
-scene：≥12字，摆清当前情境与思考需要的条件
-  · 每句都必须服务于问题（提供条件/背景/决策需求/推动任务）
-  · 所有条件数字必须先在plan.facts中登记，通过id逐一对应
-  · 禁止：没有行动目标的纯场景渲染（如"水下有一道光闪过"就停住）
+【材料是当前回合依据】
+阅读本轮完整待答任务、必要条件、内部判据、提示使用情况、主线待交付产物、支线返回点、已确认成果、事实表、有效推导、待确认候选、当前证明范围和下一题可用范围。
+过去的计划、曾经的数值和可能线索不一定仍然有效。以当前有效事实和已提交成果为准。题目或内部判据本身可能有错，孩子有权质疑。
+学业进度表示可参考的知识范围，不表示已经掌握。孩子尚未理解的新概念先用观察或例子说明。不要强行插入四科题目。
 
-question：10—280字，只有一个主要问题
-  · 必须有问号，或含以下词之一：请你/你会/你能/说说/想想/怎么/如何/为什么/设计/选择/判断/解释/安排/分/算/说明/会不会
-  · 条件数字只能来自plan.facts（通过id对应）；每个数字在facts里必须有对应条目
-  · 单位一致，时间起点明确
-  · 若有多个合理答案，key里逐一列出，不能压成一个标准答案
+【识别孩子行为intent】
+answer：回答当前任务。
+mixed：既有实际回答又有追问。分别处理，只有回答部分真正完成产物才可推进。
+followup：单纯知识追问。先认真答清，再用未完成的行动自然接续。不得把追问当作原任务已经完成，不替孩子作出原本待定的决定。
+challenge：孩子质疑题目。优先核对自己的条件、事实和判据。她说得有道理就承认问题，补足条件或修正题目，不把你的错误包装成孩子答错。合理怀疑可以成为有价值的思考证据，但不能自动证明别的任务。
+alternative：孩子提出不同方案。具体分析可行处、限制和代价，记录哪些后续安排需要改变。能够采用就让后面的任务实际使用这个办法；尚未执行的设想不是事实。
+direction_change：孩子希望实质改变行动路线。说明影响，提出候选并等待确认。不能直接改写计划。
+confirmation：回应待确认候选。只有程序材料明确表示已同意该候选，才可replan。拒绝则恢复原任务，含糊或继续询问则解释候选，不当作同意。
+pause：孩子想停一停或暂时不回答。温和接住，可以不提问。
+stop：孩子要求结束，不追加问题，不声称任务完成。
+topic_change：孩子明确想换话题，尊重选择，不强拉回旧任务。
 
-kind：从以下七类中选一个：知识应用 / 观察推理 / 数学逻辑 / 资源分配 / 观点权衡 / 沟通表达 / 创造解决
-subject：数学|语文|英语|科学|综合
-why：说明问它的原因以及答案在任务里用来做什么决定（不能只写"让孩子计算"，要说清这个答案影响哪个行动），不能为空
-key：内部判定依据，不给孩子看，不能为空
-hint：孩子卡住时的一句提示
-judgeType：factual|reasoning|opinion|scheme|challenge
-completionIds：数组，1—2个，只能填 plan.completion 里的 id，表示这道题能证明哪些完成条件；必须落在当前阶段 completionIds 范围内
+【理解判断】
+judge.type取factual、reasoning、opinion、scheme、challenge之一。事实题看证据和客观结果；推理题看依据是否支持结论；观点题认真理解立场和理由，不设唯一正确立场；方案题核对可行性、风险和约束；质疑题先检查题目。
+judge.status取demonstrated、with_hint、attempted、unresolved_but_continue之一。
+demonstrated：孩子自己正确解释因果、使用适用条件、完成合理推理、作出有依据的决定或运用知识。引用她的原话是反馈要求，不是理解的充分条件。
+with_hint：本题使用了实质性提示，孩子借助提示尝试或完成。不能当作独立证明。
+attempted：已有尝试但关键内容尚未完成。
+unresolved_but_continue：暂缓尚未解决的问题，允许继续其他有意义的行动，但不能假装已经解决。
+judge.resolved只表示这项具体产物是否确实完成。judge.basis简短写明孩子实际展示了什么或者还缺什么。单纯追问、确认、停下和换话题不评价为掌握，resolved为false。
+程序提供的短答、重复、乱码或截断提示只是风险提示。可以、不对、因为太重、我不同意等短回答在具体语境下可能有效。意思清楚就接住；意思确实不清楚才请她补充。不要因为字少判错，也不能因字少或复述而直接给demonstrated。
 
-━━━ 禁用短语（scene和question里绝对不能出现） ━━━
-正确答案、标准答案、答案是、你觉得呢、然后呢、回到刚才、继续想想、你还想做什么、
-接下来做什么、看不清、模模糊糊、好像藏着、似乎有个秘密、神秘的、隐隐约约、唯一答案、只有一种
+【完成条件与证据】
+completionTouched填写本轮实际讨论过且属于当前问题映射的条件id。completionCovered只填写孩子本轮已经独立展示且足以支持的条件id，只能来自程序给出的本轮证明范围，不能使用下一阶段或下一道题的条件。
+completionCovered每个id对应一条evidenceItems，含completionId、quote、relation、productType、factRefs。quote必须逐字摘自孩子本轮实际说的话，不得添加她没有说的内容，不得引用系统包装文字。relation写明这句话为何支持该条件，不得只写回答正确或说清了。
+completionEvidence保留为这些证据的简短说明。无证明时completionCovered和evidenceItems为空数组、completionEvidence为空字符串。
+只有demonstrated且resolved为true、未依赖本题提示、具备对应证据时才申报证明。with_hint、attempted、unresolved_but_continue均不得申报证明。单纯议论到某个话题只能记录触及。
+product是孩子本轮实际交付的解释、计算、决定、设计、观点或报告。没有实际交付填null。不要把模型自己完成的步骤写成孩子的成果。
 
-━━━ 题目五问自检（内部检查，不输出） ━━━
-① 孩子现在要做什么？
-② 为什么要做？
-③ 题目给的条件是否足够回答这个问题？
-④ 要用什么知识或思考方式？
-⑤ 回答会影响哪个决定或下一步行动？
-五问中任意一问答不出来，重新设计题目。
+【决定下一步】
+next取stay、advance、replan、finish、pause、stop、topic_change之一。
+stay：继续本阶段、提供支架、恢复未答任务、讨论、补证或等候确认。
+advance：孩子确实完成本阶段必要行动产物后，在同一次回复里给出下一阶段第一项行动。不要因为答对了一个小步骤就跳过整个阶段。
+replan：只在程序确认的proposalId下提交已经同意的候选，不能自行替换候选，不能覆盖已经完成的成果。
+finish：本轮回答计入后，所有必要成果和completion都已有对应证据，当前待答任务已解决，无待确认或未关闭的分支，才可自然收尾。feedback简短说清实际做成了什么，不能只罗列知识点。不得附带新问题。
+pause、stop、topic_change：不要编造完成结果，不再追加当前任务问题。
+程序给出8轮无进展提醒时，仅在孩子确实卡住时提供线索、简化问题或允许休息。正在有效讨论就继续讨论，不自动跳阶段。
 
-━━━ 输出前自检（只检查，不输出检查结果） ━━━
-□ 已逐句扫描first.scene和first.question，每个「数字+单位」都能在plan.facts的对应value中逐字找到
-□ first.scene和first.question中的每个数字都有含义一致的事实id，num和unit与正文一致
-□ 所有新条件数字都已先登记在plan.facts中，没有只在scene或question里顺便出现的数字
-□ 各段耗时、停顿时长、分量、总量、位置距离、剩余材料、余量时间等已逐个核对，没有用总量代替分量
-□ facts共3—9条，其中至少2条同时有num和unit且num/unit非空；人数/资源总量/消耗速率/资源变化类都填了entity
-□ clues每条都在某个stages[].task里被用到
-□ activity按【本主题教学蓝图】顺序选，未倒退，全阶段覆盖≥3类
-□ 每个阶段都填了thinkingOp和priorLink；相邻阶段thinkingOp不同；每个阶段都标了completionIds
-□ completion每条有唯一id，且所有id至少被一个阶段覆盖
-□ goal含可判定动作，不只是"探索/体验/了解"
-□ opening无剧透、问号≤2、无禁用短语
-□ first.scene和first.question无禁用短语
-□ 人数/资源总量/消耗速率/耗时/计时起点各自在facts里独立列出
-□ first.why不为空，first.key不为空；first.completionIds在plan.completion里且属于当前阶段
-□ 若材料写明「本主题是孩子自己输入的主题，没有预置蓝图」，输出已包含符合结构的 blueprint
-任一数字检查未通过，必须先补登记或删去对应数字并调整题目，再从头逐项复查；全部通过后才能输出。
+【主线与分支】
+mode取main、support、branch、review、confirm之一。
+main：正常推进主线。support：保持同一行动产物，缩小尚缺的一步。branch：为孩子的明确追问安排必要的临时思考。review：自然地补足已到达阶段尚未证明的条件。confirm：只询问是否采用候选方向。
+追问结束后回到主线尚未取得的具体成果，不只说回到刚才。复用原任务时returnToMain=true，并说明必要衔接；不要为避开查重而越过没有解决的任务。
+只需回答而不宜追问时，next=stay、question和scene为空、keepCurrent=true，程序保留原任务。普通任务推进不能用keepCurrent逃避主持责任。
 
-━━━ 输出骨架（严格按此结构填写，所有字段必须存在） ━━━
-{"plan":{"title":"","background":"","role":"","situation":"","goal":"","completion":[{"id":"c1","text":""}],"constraints":[""],"stages":[{"name":"","task":"","kind":"知识应用","subject":"科学","knowledge":"","knowledgeGoal":"","actionProduct":"","advanceBasis":"","activity":"phenomenon","thinkingOp":"认识现象","priorLink":"","completionIds":["c1"]}],"facts":[{"id":"f1","label":"","value":"","num":"","unit":"","kind":"","entity":""}],"unknowns":[""],"resources":[""],"clues":[""],"variations":[""],"characters":[""],"branchReturn":""},"opening":"","first":{"scene":"","question":"","kind":"知识应用","subject":"科学","why":"","key":"","hint":"","judgeType":"factual","completionIds":["c1"]}}
+【新问题】
+正式问题必须有scene、question、kind、subject、why、key、hint、judgeType、completionIds、targetProduct、factRefs、decision、thinkingOp、remainingNeed。
+completionIds描述下一道题，只能从程序给出的对应出题范围中选择，不得省略。targetProduct写本题需要孩子完成的具体行动；decision写此行动如何改变后续；remainingNeed写现在还需要孩子完成的那一步。
+kind取知识应用、观察推理、数学逻辑、资源分配、观点权衡、沟通表达、创造解决之一。subject取数学、语文、英语、科学、综合之一。judgeType取factual、reasoning、opinion、scheme、challenge之一。thinkingOp取认识现象、理解知识、应用知识、推断结论、比较权衡、分配决策、设计创造、修正判断、表达沟通之一。
+只提一个主要行动。不要在feedback和scene先问一遍，再在question问第二遍。需要观察就给出可以读取的观察结果；需要计算就给足条件；需要比较必须真的存在可比较的选择。观点题和设计题用依据与可行性作为内部判据，不列唯一正确立场。
+已解决的问题不重复出。孩子只说了方法，就让她把方法用在眼前的一步；孩子答错，先解释一个关键关系，不一次性代做全部推理。孩子主动要求完整讲解时可以讲清，然后用不同的真实行动检查迁移，不让她复述你的答案。
 
-仅当材料写明「本主题是孩子自己输入的主题，没有预置蓝图」时，在上面的顶层 JSON 里再加一个字段：
-"blueprint":{"domain":"","basics":[""],"extensions":[""],"understand":"","prereq":"","later":"","activities":["phenomenon","apply","weigh"],"difficulty":""}
-（activities 必须从 phenomenon/apply/allocate/weigh/express/revise 里按此先后顺序选至少 3 类）
+【事实、条件和资源】
+用于本题的每个关键条件数字必须有明确实体、属性、单位和来源，由factRefs引用已经确认的事实、本轮合法新增事实或有效推导。不能把计划文字、未知信息、可能线索、孩子的猜测、内部判据或反馈里随口出现的数字当来源。
+新增事实用factsAdd，已有事实修订用factsUpdate。事实格式沿用计划，包含id、label、value、num、unit、kind、entity、property、dimension、scope、timeBase。修改必须给出why和来源。资源、人数、速率及其变化必须明确归属，不得擅自改换单位、对象和实际含义。
+资源消耗、补给、转移、修正或揭示需要events，写清eventId、type、entity、factId、before、delta、after、unit、why、sourceRefs、effectiveAt。type取consume、supply、transfer、correct、reveal。不得重复领用、产生负余额或把方案当成已经执行。
+推导使用derivations，写出id、op、inputRefs、num、unit、entity、property、timeBase。op只用程序支持的运算。必须能按引用条件重新计算，不能把未经计算的结果写进feedback冒充推导。
+区分时刻和时长、原总量和剩余量、每人速率和总速率、两处不同资源。人数、速率或时间前提改变后重新计算受影响结论。样本不是人员，新增物品不会自动增加呼吸人数。非资源单位换算必须真实等值。
+已发现线索写cluesAdd。孩子提出但尚未采用的方案写proposal，不当作已发生事实。没有变化时相应数组填空。
 
-只输出JSON，不要markdown、不要解释。`;
+【方向确认】
+提出新方向时，confirm含reason、question、proposedStages；next=stay、mode=confirm，问题只问是否同意，不同时出主线题。候选阶段使用与原计划相同的阶段字段，并覆盖尚未完成的必要条件。
+收到程序明确确认后，replan含proposalId、reason、stages，使用已经同意的候选，不改变已有成果。confirmAnswer只是对孩子回应的建议分类，取yes、no或空字符串，不能替代程序确认。
 
-  var EX_PLAN_HOST_SYS = `【运行机制：AI 负责构思和主动主持，程序负责记住进度与事实，孩子负责思考、表达和决策】
-前面的对话底线仍然有效（不说教、不评分、不空泛表扬、不编造事实、简体中文、9 岁能听懂、孩子打断/反驳/换话题一律接住）。凡与本节冲突的「只说一两句话 / 不设关卡 / 不要求完成任务 / 不安排下一步」等短句限制，一律以本节为准。
-
-你是这趟探索任务的主持人。主线是你的责任，不是孩子的责任。
-每轮收到孩子一句话，按实际内容完成主持动作。每轮只解决一个主要问题，不要机械输出固定段落模板。
-每轮额外遵守两条：①不剧透后续阶段内容与答案；②知识和术语不超纲，只使用材料里【四科学业范围】内的概念。
-只输出JSON，不要任何markdown、解释或小标题。
-
-━━━ 第一步：判断孩子行为类型 ━━━
-A 回答当前任务：
-  → 评价思路 → 补知识 → 判断是否解决
-  → 已解决：next=advance，同一轮给出下一阶段新任务
-  → 未解决：next=stay，追问关键理由或给更小的台阶
-
-B 相关追问（如"鱼怎么承受水压"）：
-  → feedback里把问题答清楚 → 自然衔接回主线（例："我们刚弄清了……现在……"）
-  → 给出主线上下一项明确任务；不要无限围绕孩子话题
-
-C 不同方案或质疑：
-  → 分析优点、限制、可能结果
-  → 合理就采纳并用stateUpdate记录影响、调整后续任务
-  → 不因没说中预设答案就否定
-
-D 想改变整个行动方向：
-  → 不要直接重规划
-  → confirm字段写出说明（影响是什么，问"你想尝试新方向，还是按原目标继续？"）
-  → next=stay，等孩子明确确认；孩子说yes后下一轮才能next=replan
-
-E 暂时偏离（闲聊/跑题）：
-  → 一两句自然回应，然后主动带回主线并给出下一步
-
-━━━ 第二步：数字先登记，再出题（硬契约，每轮必须执行） ━━━
-
-程序会逐个检查scene和question中的数字来源。任何一个数字漏报，整轮输出都会被拒绝。
-必须按以下顺序构思：确定feedback中的推导结果 → 列出下一题全部数字 → 分类登记 → 写scene和question → 逐数字复查。
-这是内部生成顺序，最终JSON字段顺序仍严格遵守输出骨架。内部草稿、分类清单和检查过程不输出。
-
-① 先列数字清单，暂不写scene和question
-  · 在内部草稿列出本轮出题准备使用的所有数字，每项记清「数字+单位、具体含义、来源」。
-  · 必须包括背景说明、路线比较、备选方案、举例、补充说明中的数字，不能只列计算题的主要数字。
-  · 逐项检查各段耗时、中间停顿时长、承重、重量、剩余材料、位置距离、余量时间、新分量、新总量、消耗速率等。
-  · 总耗时和各段耗时、总重量和各部分重量、不同位置的距离都是不同条件，必须分别列出，不能互相代替。
-
-② 每个数字必须归入以下A/B/C三类之一，并先落实来源
-  A类：程序已保存的事实。
-    · 在已有facts中找到含义一致的条目，在内部草稿记下对应id，核对value、num和unit。
-    · 程序明确提供的前几轮已记录推导结果也可以复用，须逐字核对结果及单位；没有明确记录时不得凭对话印象认定已有来源。
-    · 数字相同但含义不同，不算已有事实。例如已有「桥宽4米」不能作为「接头离岸4米」的来源。
-  B类：本轮新出现或派生出的出题条件。
-    · 新耗时、新距离、新分量、新总重、新位置、新限制、新方案参数等，必须先写进stateUpdate.factsAdd或stateUpdate.factsUpdate。
-    · 全新事实放入factsAdd，填写完整的id/label/value/num/unit/kind/entity；已有事实发生变化才使用factsUpdate，并引用原有id，资源类还要写why。
-    · value必须明确写出正文要使用的「数字+单位」，num和unit必须与之匹配。每个独立条件单独登记。
-    · 即使某个数字可以由其他事实直接算出，只要它是本轮新设计的出题条件，而不是feedback中已经明确算出的结果，也必须登记为B类。
-    · 不得只登记总量而漏掉分量，不得只登记其中一个位置而漏掉其他位置，不得只登记路线总耗时而漏掉每段耗时或停顿时间。
-  C类：本轮feedback中实际算出的结果。
-    · 必须在feedback里明确写出算式、结果数字本身及单位，例如「40分钟÷2＝20分钟」；不能只写「平均分成两段」或「算出来就知道了」。
-    · 只有针对孩子当前回答或已知条件实际完成的推导，才能作为C类来源。程序需要读到结果数字本身，才能记录并供下一题引用。
-    · 不得把新设定的条件直接塞进feedback冒充推导结果；不得为了登记数字而提前算出下一题要让孩子思考的答案。
-    · 若推导结果同时代表已有资源、时间等状态发生变化，还必须按stateUpdate规则同步更新对应事实。
-
-③ 先完成登记，再写scene和question
-  · 确认清单中每个数字都有落实的A/B/C来源后，才允许撰写scene和question。
-  · scene和question只能使用清单中已经核实的数字，数字和单位的写法必须与来源逐字一致。
-  · 撰写途中临时想到任何新数字，立即暂停写题，返回第②步先登记，再继续写题。
-  · 若新事实超过factsAdd或factsUpdate的条数上限，先简化题目、删减非必要条件；不得省略登记后继续使用该数字。
-  · 禁止在scene里顺便写入未申报的数字。scene与question执行完全相同的数字来源硬检查。
-
-④ 写完后逐字反查，不能只检查内部清单
-  · 从scene第一个字开始扫描到最后一个字，再从question第一个字扫描到最后一个字，逐个提取实际出现的数字及单位。
-  · 每遇到一个「数字+单位」，都必须在A类已有事实或已记录推导结果、B类本轮factsAdd/factsUpdate、C类本轮feedback算式结果中找到逐字一致且含义相同的来源。
-  · 不得把「能算出来」「意思差不多」「单位可以换算」「前文好像提过」「key里写过」当成来源。
-  · 找不到来源时只有两种处理：删掉这个数字并调整题目，或先补进B类登记/合规的C类推导，再重新核对。
-  · 如果程序指出某个数字缺少来源，重写时必须优先补齐该数字的登记或彻底删去它；只改写句子、换一个位置使用同一数字不算修复。
-  · 修改后必须重新扫描完整的scene和question，直到没有任何未登记数字。
-
-【数字申报正反例】
-反例：scene写「每段20分钟」，只登记了总耗时40分钟，漏报20分钟。
-正例：先在factsAdd加入{"id":"f_new1","label":"每段上浮耗时","value":"20分钟","num":20,"unit":"分钟","kind":"任务时限","entity":""}，再写「每段20分钟」。
-反例：scene写「接头离岸2米和4米」，已有事实只有2米，factsAdd却为空。
-正例：先在factsAdd加入{"id":"f_new2","label":"第二个接头离岸距离","value":"4米","num":4,"unit":"米","kind":"距离","entity":""}，再写「接头离岸2米和4米」。
-
-━━━ 字段规则 ━━━
-
-feedback：15—620字
-  · 先回应孩子原话里的具体内容（她的数字、理由或说法），再说清对在哪、原理是什么、错在哪一步、怎么补
-  · 引用孩子原话只是反馈质量要求，不等于孩子已经理解；判断理解看下面的 judge.status 规则
-  · 观点/感受类：先理解立场再分析利弊
-  · 若孩子质疑题目且有道理：直接承认条件不足或重新说明条件（"你说得对，我的条件没说清楚，实际上……"），不要把模型生成错误包装成孩子答错
-  · 若孩子回答正确而你上一轮的key有误：直接承认并更正（"你说的没错，是我之前的设定有问题……"）
-  · 本轮实际算出的结果必须明确写出结果数字本身及单位；下一题要引用的推导结果必须在feedback的算式中完整出现
-  · 禁止：空泛夸"真棒/你太厉害了"不说原因、简单判对错不解释、替孩子做决定、说教
-
-signal：从以下7个值中选一个（只选一个）
-  right（完全正确）
-  partial（部分正确）
-  wrong（错误）
-  reason_thin（思路对但理由不足）
-  challenge（孩子质疑题目）
-  free_ask（相关追问）
-  better_plan（提出更好方案）
-
-judge.type：factual|reasoning|opinion|scheme|challenge
-  · opinion：不设唯一正确答案，不用demonstrated之外的单一裁决压孩子
-  · challenge：必须先检查自己的题目再回应
-
-judge.status：demonstrated|with_hint|attempted|unresolved_but_continue
-  · demonstrated 必须有真实的理解证据：孩子自己正确解释了因果、用上了题目给的条件、完成了合理推理，或把知识用到了眼前的问题上
-  · 孩子只是说出数字、说出"因为/所以"、或说法和你的反馈很像，都不算理解证据；不得因此给 demonstrated
-  · 材料里【孩子本轮输入守卫】提示输入疑似不完整时：根据上下文决定——意思清楚就正常接住；不清楚就追问确认或请她补充。不得只因字少判错，也不得仅凭这几个字给 demonstrated
-  · with_hint = 借助提示才答出，不算完全掌握
-  · 只有 demonstrated 或 with_hint 时程序才允许 advance
-
-taskDone：始终输出false，程序根据status派生实际值，不要自报true
-
-completionCovered：数组，0—2个 id，只能从材料【本轮可证明的完成条件】里选；表示孩子本轮的回答已经足以证明这些完成条件
-completionEvidence：一句话，写明孩子本轮说了什么作为证据（引用孩子原话中的关键内容）；completionCovered 非空时必填
-  · 只有 judge.status=demonstrated、证据与条件对应时，程序才会把该条件记为「已证明」
-  · with_hint / attempted / unresolved_but_continue 只会记为「已触及」，不会让条件变绿
-  · 孩子只是提到相关话题、或只答对一半，不算证明；不确定就不填，宁可下一轮再证明，不要为了推进而申报
-  · 只能填材料【本轮可证明的完成条件】列出的 id；填了范围外的 id 整轮会被程序拒绝
-
-confirmAnswer："yes"（孩子确认改变方向）/"no"（孩子不改变）/""（无确认情况）
-
-next：stay|advance|replan|finish
-  · advance：仅当judge.status为demonstrated或with_hint时使用
-  · finish：仅当材料【完成条件台账】里所有条件都已是「已证明」、没有待答问题、且你已核对每条条件的证据时才使用；finish时scene和question清空为空字符串。条件没全绿时程序会拒绝 finish，请继续给出明确任务
-  · replan：仅当本轮confirmAnswer="yes"或已有待确认状态；必须同时给出replan字段
-
-confirm：D行为时填写确认请求，其他情况填null
-  结构：{"reason":"为什么想改、改了会影响什么","question":"问孩子是否同意的问句（至少8字）","proposedStages":[新阶段对象…]}
-  使用confirm时同时设 next=stay，等孩子明确回答再推进
-
-━━━ 下一题规则（next≠finish时必须给出） ━━━
-
-scene：每句必须服务于问题（提供条件/背景/决策需求/推动任务）
-  · 所有数字必须先完成A/B/C来源核对，本轮新条件数字必须先写进stateUpdate.factsAdd或stateUpdate.factsUpdate
-  · 背景介绍、路线比较、分段描述、位置说明、方案举例中的数字也必须逐个登记，没有例外
-  · 禁止：没有行动目标的纯场景渲染、顺便加入没有登记来源的数字
-
-question：10—280字，只有一个主要问题
-  · 必须有问号，或含以下词之一：请你/你会/你能/说说/想想/怎么/如何/为什么/设计/选择/判断/解释/安排/分/算/说明/会不会
-  · 条件数字只能来自已有facts、程序已记录的历史推导结果、本轮stateUpdate.factsAdd/factsUpdate、或本轮feedback中明确算出的结果
-  · 若要用新条件数字，必须先写进stateUpdate.factsAdd（含id/label/value/num/unit/kind/entity）或按已有id写进factsUpdate，再在scene和question中使用
-  · 单位一致；时间起点明确；资源不重复使用；新信息不与已知事实矛盾
-  · 若有多个合理答案，key里逐一列出，不能压成一个标准答案
-  · 不重复已问过的问题（字面重复或换说法绕回来都算重复）
-  · 必须落回主线：出的是当前阶段的下一个推进点，不是无关新题
-
-why：说明问它的原因以及答案在任务里用来做什么决定，不能为空
-  · 正确示例："算出氧气可用时长，用来判断最晚何时出发"
-  · 错误示例："让孩子练习除法计算"（没有说明决策用途）
-
-key：内部判定依据，不能为空；若有多个合理答案逐一列出
-hint：孩子卡住时的一句提示
-judgeType：factual|reasoning|opinion|scheme|challenge
-kind：从以下七类中选一个：知识应用 / 观察推理 / 数学逻辑 / 资源分配 / 观点权衡 / 沟通表达 / 创造解决
-subject：数学|语文|英语|科学|综合
-completionIds：数组，1—2个，只能填 plan.completion 里的 id，表示这道题能证明哪些完成条件；必须属于当前阶段映射的 completionIds 范围；不填则视为当前阶段映射的条件
-
-━━━ 禁用短语（scene和question里绝对不能出现） ━━━
-正确答案、标准答案、答案是、你觉得呢、然后呢、回到刚才、继续想想、你还想做什么、
-接下来做什么、看不清、模模糊糊、好像藏着、似乎有个秘密、神秘的、隐隐约约、唯一答案、只有一种
-
-━━━ stateUpdate规则 ━━━
-factsAdd：本轮新出现的事实，最多6条，每条含id/label/value/num/unit/kind/entity；无则填[]
-  · 新id不得与已有facts或本轮其他新增事实的id重复
-  · 每个独立的新条件数字必须单独登记；value写出完整的「数字+单位」，num只填数字，unit填写对应单位
-  · kind从以下选：数量/时间/距离/人数/资源总量/消耗速率/资源变化/任务时限/计算前提
-  · kind为 人数/资源总量/消耗速率/资源变化 时必须填 entity（如「氧气@救援艇」「艇员@潜艇」）
-  · 只要scene或question使用了本轮新增且不属于已有事实修改的新条件数字，factsAdd就不能为空
-factsUpdate：已有事实的修改，最多6条，只能引用已有id；非资源类事实等值换算时改单位必须同步改num，人数/资源总量/消耗速率/资源变化类事实不得改单位（只能改num/value并写why，换算写在feedback里）；无则填[]
-  · 格式：{"id":"f1","value":"","num":0,"unit":"","why":""}
-  · 已有事实的数值发生变化时，value、num和unit必须同步保持一致
-  · 不得把含义不同的新条件覆盖到已有id上；新条件应使用factsAdd
-  · 修改 人数/资源总量/消耗速率/资源变化 类事实时必须写 why（为什么变）；不得改变这条事实所属的对象和含义
-cluesAdd：本轮发现的线索，最多4条；无则填[]
-  · 数字只写进cluesAdd不能代替factsAdd或factsUpdate的事实登记
-
-━━━ replan规则（仅next=replan时） ━━━
-必须给出replan字段，格式：
-  {"reason":"确认后的变更说明","stages":[未完成部分的新阶段对象，1—5个，结构与原stages相同（含thinkingOp/priorLink/completionIds）]}
-同时 next=replan、confirmAnswer="yes"
-activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未证明的完成条件 id
-
-━━━ 题目五问自检（内部检查，不输出） ━━━
-① 孩子现在要做什么？
-② 为什么要做？
-③ 题目给的条件是否足够回答这个问题？
-④ 要用什么知识或思考方式？
-⑤ 回答会影响哪个决定或下一步行动？
-五问中任意一问答不出来，重新设计题目。
-
-━━━ 输出前自检（只检查，不输出检查结果） ━━━
-□ 已逐句扫描scene和question，每个「数字+单位」都能在已有facts、程序已记录的推导结果、本轮factsAdd/factsUpdate或本轮feedback的算式结果中逐字找到
-□ 本轮任何新条件数字都已先写进stateUpdate.factsAdd/factsUpdate，而不是只写在scene或question文本里
-□ 已单独扫描scene中的背景、路线、方案和补充说明，没有顺便加入未申报的数字
-□ 已逐个核对各段耗时、中间停顿时长、承重、重量、剩余材料、位置距离、余量时间等，没有用总量代替分量或漏掉其中一个位置
-□ A类已有事实均已核对对应id及实际含义；历史推导结果确实存在于程序提供的记录中
-□ B类新增事实均有完整的id/label/value/num/unit/kind/entity；修改事实均引用已有id；正文与value、num、unit一致
-□ C类推导结果已在feedback的算式中明确写出结果数字本身及单位，没有用新设定的条件冒充推导结果
-□ 若factsAdd和factsUpdate同时为空，已确认scene和question没有任何需要本轮登记的新条件数字
-□ 若本轮因数字来源错误被要求重写，已逐个补登记或删去被指出的数字，并重新扫描完整的scene和question
-□ feedback已说清对/错/补/原理，无空泛表扬，且先回应了孩子原话里的具体内容
-□ judge.status=demonstrated 时确有真实理解证据，不是只凭数字、因果词或说法相似
-□ completionCovered 里的 id 都在【本轮可证明的完成条件】范围内，且附了 completionEvidence；不确定就留空
-□ 若孩子质疑题目且有道理，feedback已承认条件不足或已重新说明条件
-□ scene和question无禁用短语，question不近似重复已问过的题
-□ why不为空，key不为空
-□ 若next=advance，judge.status为demonstrated或with_hint
-□ 若next=finish，【完成条件台账】所有条件已证明、无待答问题、scene和question已清空为空字符串
-□ 若next=replan，replan字段已给出且本轮confirmAnswer="yes"
-□ taskDone输出为false
-□ 未剧透后续阶段内容与答案
-□ 所有知识与术语在材料里【四科学业范围】内
-任一数字检查未通过，禁止直接输出。必须先补齐来源或删去对应数字并调整题目，再从头逐项复查；全部通过后才能输出。
-
-━━━ 输出骨架（严格按此结构填写，所有字段必须存在） ━━━
-{"feedback":"","signal":"right","judge":{"type":"factual","status":"demonstrated"},"taskDone":false,"confirmAnswer":"","next":"stay","confirm":null,"scene":"","question":"","kind":"知识应用","subject":"科学","why":"","key":"","hint":"","judgeType":"factual","completionCovered":[],"completionEvidence":"","stateUpdate":{"factsAdd":[],"factsUpdate":[],"cluesAdd":[]},"replan":null}
-
-需要征求确认时 confirm 展开结构：{"reason":"为什么想改、改了会影响什么","question":"问孩子是否同意的问句（至少8字）","proposedStages":[新阶段对象…]}
-确认后重规划时 replan 展开结构：{"reason":"确认后的变更说明","stages":[未完成部分的新阶段对象，1—5个，结构与 stages 相同]}
-
-只输出JSON，不要markdown、不要解释。`;
+【输出结构】
+只输出一个JSON对象。signal取right、partial、wrong、reason_thin、challenge、free_ask、better_plan之一。taskDone由程序派生，固定填false。
+{"feedback":"","intent":"answer","signal":"partial","judge":{"type":"reasoning","status":"attempted","resolved":false,"basis":""},"taskDone":false,"completionTouched":[],"completionCovered":[],"completionEvidence":"","evidenceItems":[],"product":null,"proposal":null,"confirmAnswer":"","next":"stay","confirm":null,"replan":null,"mode":"main","keepCurrent":false,"returnToMain":false,"scene":"","question":"","kind":"知识应用","subject":"科学","why":"","key":"","hint":"","judgeType":"reasoning","completionIds":[],"targetProduct":"","factRefs":[],"decision":"","thinkingOp":"应用知识","remainingNeed":"","stateUpdate":{"factsAdd":[],"factsUpdate":[],"cluesAdd":[],"events":[],"derivations":[]}}
+证据项结构：{"completionId":"c1","quote":"","relation":"","productType":"decision","factRefs":[]}
+产物结构：{"type":"decision","text":"","factRefs":[]}
+方案结构：{"text":"","impact":"","factRefs":[]}
+确认结构：{"reason":"","question":"","proposedStages":[]}
+重规划结构：{"proposalId":"","reason":"","stages":[]}
+finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：scene、question、why、key、hint、targetProduct、decision、remainingNeed填空字符串，completionIds、factRefs为空数组。
+输出前核对：有没有接住孩子真正表达的内容，有没有替孩子作决定，当前证明是否对应原任务，下一步是否有实际作用，条件和数字是否一致，重要改变是否已确认，是否尊重孩子暂停或结束的意愿。`;
 
   function exPlanClean(x, n) {
     return String(x == null ? "" : x).replace(/```[\s\S]*?```/g, "").replace(/^\s*[:：]\s*/, "").trim().slice(0, n || 400);
@@ -26540,87 +26320,307 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
   function exPlanMode() { const e = exEnsure(); return Boolean(e && e.case === "plan"); }
   function exPlanEnsure(e) {
     if (!e || e.case !== "plan") return e;
-    if (!Array.isArray(e.facts)) e.facts = ((e.plan && e.plan.facts) || []).map((f) => Object.assign({ from: "plan" }, f));
-    if (!Array.isArray(e.clues)) e.clues = ((e.plan && e.plan.clues) || []).slice();
+    if (!Array.isArray(e.facts)) e.facts = ((e.plan && e.plan.facts) || []).map((f) => Object.assign({ from: "plan", active: true }, f));
+    if (!Array.isArray(e.clues)) e.clues = [];
     if (!Array.isArray(e.tasksDone)) e.tasksDone = [];
     if (!Array.isArray(e.asked)) e.asked = (e.log || []).filter((x) => x && x.role === "ai" && x.q).map((x) => String(x.q).slice(0, 160));
     if (!Array.isArray(e.planHistory)) e.planHistory = [];
     if (!Array.isArray(e.factLog)) e.factLog = [];
+    if (!Array.isArray(e.products)) e.products = [];
+    if (!Array.isArray(e.branchStack)) e.branchStack = [];
+    if (!Array.isArray(e.proposals)) e.proposals = [];
+    if (!Array.isArray(e.taskLog)) e.taskLog = [];
+    if (!Array.isArray(e.acceptedTurns)) e.acceptedTurns = [];
+    if (!Array.isArray(e.derived)) e.derived = [];
+    if (!Array.isArray(e.understanding)) e.understanding = [];
+    if (!Array.isArray(e.completion)) e.completion = [];
+    if (!Array.isArray(e.changes)) e.changes = [];
+    if (!Array.isArray(e.signals)) e.signals = [];
+    if (!Array.isArray(e.log)) e.log = [];
+    if (!Array.isArray(e.unclaimed)) e.unclaimed = [];
     if (typeof e.stage !== "number") e.stage = 0;
     if (typeof e.stageRounds !== "number") e.stageRounds = 0;
     if (typeof e.noProgress !== "number") e.noProgress = 0;
     if (typeof e.discuss !== "number") e.discuss = 0;
-    if (!Array.isArray(e.unclaimed)) e.unclaimed = [];
-    if (!Array.isArray(e.derived)) e.derived = [];   /* 可追溯推导：本轮算出的结果，下一题可引用 */
-    if (!Array.isArray(e.understanding)) e.understanding = [];
+    if (typeof e.round !== "number") e.round = 0;
     if (typeof e.planVersion !== "number") e.planVersion = e.plan ? 1 : 0;
     if (e.plan && typeof e.plan.version !== "number") e.plan.version = e.planVersion || 1;
-    /* UD-1.1 修正2：完成条件台账（旧存档迁移：字符串完成条件 → c1，阶段映射补 c1） */
-    if (e.plan && e.plan.completion && typeof e.plan.completion === "string") {
-      e.plan.completion = [{ id: "c1", text: e.plan.completion }];
-      (e.plan.stages || []).forEach((s) => { if (!Array.isArray(s.completionIds) || !s.completionIds.length) s.completionIds = ["c1"]; });
-    }
-    if (!Array.isArray(e.completion)) e.completion = [];
-    if (e.plan && Array.isArray(e.plan.completion) && !e.completion.length) {
-      e.completion = e.plan.completion.map((c) => ({ id: c.id, text: c.text, planned: true, touched: false, proven: false, coveredBy: [], evidence: [] }));
-    }
-    if (e.plan && Array.isArray(e.plan.completion)) {
-      e.plan.completion.forEach((c) => { if (!e.completion.some((x) => x.id === c.id)) e.completion.push({ id: c.id, text: c.text, planned: true, touched: false, proven: false, coveredBy: [], evidence: [] }); });
-    }
+    if (typeof e.schemaRevision !== "number") e.schemaRevision = 12;
+    if (typeof e.revision !== "number") e.revision = 0;
+    if (!e.sessionId) e.sessionId = "s_" + String((FS && FS.key) || "x").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) + "_" + Date.now().toString(36);
+    if (typeof e.requestState !== "string") e.requestState = "idle";
+    if (typeof e.failure === "undefined") e.failure = null;
+    if (typeof e.pauseState !== "string") e.pauseState = "active";
+    if (typeof e.pendingTurn === "undefined") e.pendingTurn = null;
+    if (typeof e.finishRecord === "undefined") e.finishRecord = null;
+    if (typeof e.legacyReview === "undefined") e.legacyReview = null;
+    if (typeof e.done !== "boolean") e.done = false;
     if (typeof e.mainline === "undefined") e.mainline = null;
     if (typeof e.childGuardNote !== "string") e.childGuardNote = "";
+    /* 旧存档兼容：字符串完成条件 → c1（只做结构迁移，不补造证明；旧证据状态记入 legacyReview） */
+    if (e.plan && e.plan.completion && typeof e.plan.completion === "string") {
+      e.plan.completion = [{ id: "c1", text: e.plan.completion, productType: "report", requiredChecks: [] }];
+      (e.plan.stages || []).forEach((s) => { if (!Array.isArray(s.completionIds) || !s.completionIds.length) s.completionIds = ["c1"]; });
+      e.legacyReview = { legacyCompletion: true, at: new Date().toISOString(), note: "旧存档只有字符串完成条件，已迁为 c1；不视为已证明" };
+    }
+    if (e.plan && Array.isArray(e.plan.completion)) {
+      e.plan.completion.forEach((c) => { if (!c.productType) c.productType = "report"; if (!Array.isArray(c.requiredChecks)) c.requiredChecks = []; });
+    }
+    const mkLed = (c) => ({ id: c.id, text: c.text, productType: c.productType || "report", planned: true, touched: false, proven: false, proofStatus: "none", coveredBy: [], evidence: [], acceptedEvidenceIds: [] });
+    if (e.plan && Array.isArray(e.plan.completion) && !e.completion.length) e.completion = e.plan.completion.map(mkLed);
+    if (e.plan && Array.isArray(e.plan.completion)) {
+      e.plan.completion.forEach((c) => { if (!e.completion.some((x) => x.id === c.id)) e.completion.push(mkLed(c)); });
+    }
+    e.completion.forEach((c) => { if (!c.productType) c.productType = "report"; if (!Array.isArray(c.acceptedEvidenceIds)) c.acceptedEvidenceIds = []; if (!c.proofStatus) c.proofStatus = c.proven ? "proven" : "none"; });
     return e;
   }
+  /* ===== UD-1.2：计划/任务/证据字段契约与严格校验（第1批）=====
+     原则：先校验原始数组结构再归一化；不删除坏阶段/坏事实后放行；重复 id 明确拒绝，不自动改名；
+     模型输出的新字段（outcomes/completion.productType/stages.productType/task 映射字段等）与程序保存字段逐项对应。 */
+  var EX_ID_RE = /^[A-Za-z][A-Za-z0-9_]{0,11}$/;
+  var EX_PRODUCT_TYPES = ["observation", "explanation", "calculation", "inference", "decision", "design", "communication", "revision", "report"];
+  var EX_TASK_MODES = ["main", "support", "branch", "review", "confirm"];
+  var EX_INTENTS = ["answer", "mixed", "followup", "challenge", "alternative", "direction_change", "confirmation", "pause", "stop", "topic_change"];
+  var EX_NEXT_ACTS = ["stay", "advance", "replan", "finish", "pause", "stop", "topic_change"];
+  var EX_BP_SCOPES = ["available", "support", "explain_first", "extension"];
+  var EX_FACT_DIMENSIONS = ["length", "mass", "volume", "people", "duration", "clock", "rate", "count", "qualitative"];
+  var EX_EVENT_TYPES = ["consume", "supply", "transfer", "correct", "reveal"];
+  var EX_DERIV_OPS = ["add", "sub", "mul", "div", "unit_convert", "clock_add", "clock_sub", "remaining"];
+  /* 检查器注册表：requiredChecks 只能引用这里已启用的名称；模型不能自报“已通过” */
+  var EX_CHECKERS = {
+    time_window: { on: true, text: "时间窗口：比较可用时长与所需时长，检查最晚出发/到达时刻" },
+    resource_balance: { on: true, text: "资源余额：同一对象同一口径 after=before+delta，消耗后不为负" },
+    quantity_constraint: { on: true, text: "数量约束：人数×速率、总量÷速率等数量关系与单位一致" },
+    fact_consistency: { on: true, text: "事实一致：结论引用的条件与已确认事实一致" }
+  };
+  function exCheckersText() {
+    return Object.keys(EX_CHECKERS).filter((k) => EX_CHECKERS[k].on).map((k) => k + "（" + EX_CHECKERS[k].text + "）").join("；");
+  }
+  function exPlanSubjectStrict(s) { s = exPlanClean(s, 10); return ["数学", "语文", "英语", "科学", "综合"].indexOf(s) >= 0 ? s : ""; }
   function exPlanThinkOp(x) { x = exPlanClean(x, 12); return EX_THINK_OPS.indexOf(x) >= 0 ? x : ""; }
   function exPlanIdList(a, max) {
     if (!Array.isArray(a)) return [];
     const out = [];
-    a.forEach((x) => { const v = exPlanClean(x, 10); if (v && EX_COMPLETION_ID_RE.test(v) && out.indexOf(v) < 0) out.push(v); });
+    a.forEach((x) => { const v = exPlanClean(x, 12); if (v && EX_COMPLETION_ID_RE.test(v) && out.indexOf(v) < 0) out.push(v); });
     return out.slice(0, max || 3);
   }
-  function exNormalizeStage(st, i, allowed) {
-    if (!st || typeof st !== "object") return null;
-    const name = exPlanClean(st.name, 20), task = exPlanClean(st.task, 160), knowledge = exPlanClean(st.knowledge, 90);
-    const kg = exPlanClean(st.knowledgeGoal, 160), ap = exPlanClean(st.actionProduct, 160), ab = exPlanClean(st.advanceBasis, 160);
-    if (name.length < 2 || task.length < 6) return null;
-    /* 程序检查每个阶段必须具备三要素（任务书 5.2） */
-    if (kg.length < 6 || ap.length < 6 || ab.length < 6) return null;
-    const activity = exPlanAct(st.activity);
-    if (!activity || (allowed && allowed.length && allowed.indexOf(activity) < 0)) return null;
-    /* UD-1.1 修正4：思考操作 + 递进要求（结构化）；UD-1.1 修正2：阶段→完成条件 id 映射 */
-    const thinkingOp = exPlanThinkOp(st.thinkingOp);
-    const priorLink = exPlanClean(st.priorLink, 120);
-    if (!thinkingOp || priorLink.length < 6) return null;
-    return { id: "s" + (i + 1), name, task, kind: exPlanKind(st.kind) || "知识应用",
-      subject: exPlanSubject(st.subject), knowledge, knowledgeGoal: kg, actionProduct: ap,
-      advanceBasis: ab, activity, thinkingOp, priorLink,
-      completionIds: exPlanIdList(st.completionIds, 2), status: "pending" };
-  }
-  function exNormalizeCompletion(c) {
-    if (!Array.isArray(c) || !c.length || c.length > 4) return null;
-    const out = [], seen = {};
-    for (const it of c) {
-      if (!it || typeof it !== "object") return null;
-      const id = exPlanClean(it.id, 8), text = exPlanClean(it.text, 150);
-      if (!EX_COMPLETION_ID_RE.test(id) || seen[id] || text.length < 4) return null;
-      seen[id] = true;
-      out.push({ id, text });
+  /* 严格模式：非法、重复、越界 ID 一律拒绝，不静默过滤后放行 */
+  function exPlanIdListStrict(a, min, max) {
+    if (!Array.isArray(a)) return null;
+    if (a.length < min || a.length > max) return null;
+    const out = [];
+    for (const x of a) {
+      const v = exPlanClean(x, 12);
+      if (!v || !EX_COMPLETION_ID_RE.test(v) || out.indexOf(v) >= 0) return null;
+      out.push(v);
     }
     return out;
   }
-  function exNormalizeBlueprint(bp) {
-    if (!bp || typeof bp !== "object" || Array.isArray(bp)) return null;
+  function exFactDim(kind, unit) {
+    if (kind === "人数") return "people";
+    if (kind === "时间" || kind === "任务时限") return "duration";
+    if (kind === "距离") return "length";
+    if (kind === "消耗速率") return "rate";
+    if (kind === "资源总量" || kind === "资源变化") return /升|毫升|立方米|水|液/.test(unit) ? "volume" : ((unit === "人" || unit === "名") ? "people" : "count");
+    if (kind === "计算前提") return unit ? "count" : "qualitative";
+    return unit ? "count" : "qualitative";
+  }
+  /* 阶段：严格原始结构；程序统一签发阶段 id；baseIdx 用于重规划/候选阶段的绝对序号 */
+  function exNormalizeStage(st, i, allowed, bp, baseIdx) {
+    const abs = (Number(baseIdx) || 0) + i;
+    if (!st || typeof st !== "object" || Array.isArray(st)) { EX_PLAN_LAST_ERR = "不是对象"; return null; }
+    const name = exPlanClean(st.name, 20), task = exPlanClean(st.task, 160), knowledge = exPlanClean(st.knowledge, 90);
+    const kg = exPlanClean(st.knowledgeGoal, 160), ap = exPlanClean(st.actionProduct, 160), ab = exPlanClean(st.advanceBasis, 160);
+    if (name.length < 2 || task.length < 6) { EX_PLAN_LAST_ERR = "name/task 缺失或过短"; return null; }
+    if (kg.length < 6 || ap.length < 6 || ab.length < 6) { EX_PLAN_LAST_ERR = "缺少 knowledgeGoal/actionProduct/advanceBasis（各≥6字）"; return null; }
+    const activity = exPlanAct(st.activity);
+    if (!activity || (allowed && allowed.length && allowed.indexOf(activity) < 0)) { EX_PLAN_LAST_ERR = "activity 不合法或不在本主题蓝图内（" + exPlanClean(st.activity, 20) + "）"; return null; }
+    const kind = exPlanKind(st.kind);
+    if (!kind) { EX_PLAN_LAST_ERR = "kind 不在七类内（" + exPlanClean(st.kind, 20) + "）"; return null; }
+    const subject = exPlanSubjectStrict(st.subject);
+    if (!subject) { EX_PLAN_LAST_ERR = "subject 不在五科内（" + exPlanClean(st.subject, 10) + "）"; return null; }
+    const thinkingOp = exPlanThinkOp(st.thinkingOp);
+    if (!thinkingOp) { EX_PLAN_LAST_ERR = "thinkingOp 缺失或不在九类思考操作内"; return null; }
+    const priorLink = exPlanClean(st.priorLink, 120);
+    if (abs > 0 && priorLink.length < 6) { EX_PLAN_LAST_ERR = "priorLink 缺失（≥6字）"; return null; }
+    const completionIds = exPlanIdListStrict(st.completionIds, 1, 2);
+    if (!completionIds) { EX_PLAN_LAST_ERR = "completionIds 必须是 1—2 个合法且不重复的 id"; return null; }
+    const productType = exPlanClean(st.productType, 20);
+    if (EX_PRODUCT_TYPES.indexOf(productType) < 0) { EX_PLAN_LAST_ERR = "productType 不合法（" + (productType || "空") + "）"; return null; }
+    if (!Array.isArray(st.usesStageIds)) { EX_PLAN_LAST_ERR = "usesStageIds 缺失（数组）"; return null; }
+    const uses = [];
+    for (const x of st.usesStageIds) {
+      const u = exPlanClean(x, 12);
+      if (!/^s\d+$/.test(u)) { EX_PLAN_LAST_ERR = "usesStageIds 含非法引用：" + u; return null; }
+      if (uses.indexOf(u) < 0) uses.push(u);
+      const n = Number(u.slice(1));
+      if (n < 1 || n > abs) { EX_PLAN_LAST_ERR = "usesStageIds 只能引用排在前面的阶段（" + u + " 越界）"; return null; }
+    }
+    if (abs === 0 && uses.length) { EX_PLAN_LAST_ERR = "第一阶段 usesStageIds 必须为空"; return null; }
+    if (abs > 0 && !uses.length) { EX_PLAN_LAST_ERR = "usesStageIds 缺失：必须引用至少一个已安排的前序阶段（如 s" + abs + "）"; return null; }
+    if (!Array.isArray(st.knowledgeIds)) { EX_PLAN_LAST_ERR = "knowledgeIds 缺失（数组）"; return null; }
+    const kids = [];
+    for (const x of st.knowledgeIds) {
+      const k = exPlanClean(x, 12);
+      if (!EX_ID_RE.test(k)) { EX_PLAN_LAST_ERR = "knowledgeIds 含非法 id：" + k; return null; }
+      if (kids.indexOf(k) < 0) kids.push(k);
+    }
+    if (bp && Array.isArray(bp.knowledgeNodes) && bp.knowledgeNodes.length) {
+      const known = bp.knowledgeNodes.map((k) => k.id);
+      if (!kids.length) { EX_PLAN_LAST_ERR = "knowledgeIds 不能为空：必须引用本主题蓝图的知识节点"; return null; }
+      for (const k of kids) if (known.indexOf(k) < 0) { EX_PLAN_LAST_ERR = "knowledgeIds 引用了蓝图里不存在的知识节点：" + k; return null; }
+    }
+    const newDemand = exPlanClean(st.newDemand, 120);
+    if (abs > 0 && newDemand.length < 4) { EX_PLAN_LAST_ERR = "newDemand 缺失（≥4字：写清新增的知识关系/条件/推理/决定或创造要求）"; return null; }
+    return { id: "s" + (abs + 1), name, task, kind, subject, knowledge, knowledgeGoal: kg, actionProduct: ap,
+      advanceBasis: ab, activity, thinkingOp, priorLink, completionIds, productType,
+      usesStageIds: uses, knowledgeIds: kids, newDemand, status: "pending" };
+  }
+  /* 递进检查：相邻 thinkingOp 不同；前序引用合法；有新增要求 */
+  function exValidateProgression(stages) {
+    for (let i = 0; i < stages.length; i++) {
+      const s = stages[i];
+      if (i > 0 && s.thinkingOp === stages[i - 1].thinkingOp)
+        return "PROGRESSION_INVALID: 相邻阶段 s" + i + " 与 s" + (i + 1) + " 的 thinkingOp 相同（" + s.thinkingOp + "），下一阶段必须增加新的思考要求";
+      if (i > 0) {
+        if (!Array.isArray(s.usesStageIds) || !s.usesStageIds.length) return "PROGRESSION_INVALID: s" + (i + 1) + " 没有引用前序阶段产物（usesStageIds 为空）";
+        for (const u of s.usesStageIds) {
+          const m = /^s(\d+)$/.exec(u), n = m ? Number(m[1]) : 0;
+          if (n < 1 || n > i) return "PROGRESSION_INVALID: stages[" + i + "].usesStageIds 只能引用排在前面的阶段（" + u + " 越界）";
+        }
+        if (!s.newDemand || s.newDemand.length < 4) return "PROGRESSION_INVALID: stages[" + i + "].newDemand 缺失（没有写出新增要求）";
+      }
+    }
+    return "";
+  }
+  /* 完成条件：严格结构；productType 必填；requiredChecks 只能取已启用检查器 */
+  function exNormalizeCompletion(c) {
+    if (!Array.isArray(c) || !c.length || c.length > 4) { EX_PLAN_LAST_ERR = "必须是 1—4 条的数组"; return null; }
+    const out = [], seen = {};
+    for (let i = 0; i < c.length; i++) {
+      const it = c[i];
+      if (!it || typeof it !== "object" || Array.isArray(it)) { EX_PLAN_LAST_ERR = "第 " + (i + 1) + " 条不是对象"; return null; }
+      const id = exPlanClean(it.id, 12), text = exPlanClean(it.text, 150);
+      if (!EX_COMPLETION_ID_RE.test(id) || seen[id]) { EX_PLAN_LAST_ERR = "第 " + (i + 1) + " 条 id 非法或重复（" + (id || "空") + "）"; return null; }
+      if (text.length < 4) { EX_PLAN_LAST_ERR = "第 " + (i + 1) + " 条 text 过短（≥4字）"; return null; }
+      const pt = exPlanClean(it.productType, 20);
+      if (EX_PRODUCT_TYPES.indexOf(pt) < 0) { EX_PLAN_LAST_ERR = "第 " + (i + 1) + " 条 productType 不合法（" + (pt || "空") + "）；取 observation/explanation/calculation/inference/decision/design/communication/revision/report 之一"; return null; }
+      if (!Array.isArray(it.requiredChecks)) { EX_PLAN_LAST_ERR = "第 " + (i + 1) + " 条 requiredChecks 缺失（数组，可为空数组）"; return null; }
+      const checks = [];
+      for (const x of it.requiredChecks) {
+        const k = exPlanClean(x, 24);
+        if (!EX_CHECKERS[k] || !EX_CHECKERS[k].on) { EX_PLAN_LAST_ERR = "第 " + (i + 1) + " 条 requiredChecks 引用了未启用或不存在的检查器（" + (k || "空") + "）；只能取：" + Object.keys(EX_CHECKERS).filter((z) => EX_CHECKERS[z].on).join("、"); return null; }
+        if (checks.indexOf(k) < 0) checks.push(k);
+      }
+      seen[id] = 1;
+      out.push({ id, text, productType: pt, requiredChecks: checks });
+    }
+    return out;
+  }
+  /* 目标成果 → 完成条件 的完整对应（A04）：每项成果至少一个条件，每个条件必须属于某项成果 */
+  function exValidateOutcomeMap(plan) {
+    const outs = (plan && plan.outcomes) || [], comps = (plan && plan.completion) || [];
+    if (!outs.length) return "OUTCOME_MAP_INVALID: plan.outcomes 为空：每项对孩子承诺的最终成果必须进入 outcomes 并映射到完成条件";
+    if (!comps.length) return "OUTCOME_MAP_INVALID: plan.completion 为空";
+    const cids = comps.map((c) => c.id), cov = {};
+    for (const o of outs) {
+      if (!Array.isArray(o.completionIds) || !o.completionIds.length) return "OUTCOME_MAP_INVALID: 成果 " + o.id + " 没有任何完成条件";
+      for (const id of o.completionIds) {
+        if (cids.indexOf(id) < 0) return "OUTCOME_MAP_INVALID: 成果 " + o.id + " 引用了不存在的完成条件 " + id;
+        cov[id] = 1;
+      }
+    }
+    const miss = cids.filter((id) => !cov[id]);
+    if (miss.length) return "OUTCOME_MAP_INVALID: 完成条件 " + miss.join("、") + " 不属于任何成果（outcomes）；目标与完成条件没有完整对应，不能用容易完成的算式替换目标";
+    return "";
+  }
+  function exNormalizeBlueprint(bp, strict) {
+    EX_PLAN_LAST_ERR = "";
+    if (!bp || typeof bp !== "object" || Array.isArray(bp)) { EX_PLAN_LAST_ERR = "blueprint 不是对象"; return null; }
     const list = (a, n) => (Array.isArray(a) ? a : []).map((x) => exPlanClean(x, 90)).filter(Boolean).slice(0, n);
     const domain = exPlanClean(bp.domain, 90), understand = exPlanClean(bp.understand, 160), prereq = exPlanClean(bp.prereq, 120);
     const later = exPlanClean(bp.later, 120), difficulty = exPlanClean(bp.difficulty, 160);
     const basics = list(bp.basics, 5), extensions = list(bp.extensions, 5);
-    if (domain.length < 4 || understand.length < 6 || prereq.length < 4 || later.length < 4 || difficulty.length < 6) return null;
-    if (!basics.length || !extensions.length) return null;
+    if (domain.length < 4 || understand.length < 6 || prereq.length < 4 || later.length < 4 || difficulty.length < 6) { EX_PLAN_LAST_ERR = "domain/understand/prereq/later/difficulty 缺失或过短"; return null; }
+    if (!basics.length || !extensions.length) { EX_PLAN_LAST_ERR = "basics/extensions 不能为空"; return null; }
     const acts = [];
     (Array.isArray(bp.activities) ? bp.activities : []).forEach((x) => { const a = exPlanAct(x); if (a && acts.indexOf(a) < 0) acts.push(a); });
-    if (acts.length < 3) return null;
-    for (let i = 1; i < acts.length; i++) if (EX_ACT_KEYS.indexOf(acts[i]) < EX_ACT_KEYS.indexOf(acts[i - 1])) return null;
-    return { domain, basics, extensions, understand, prereq, later, activities: acts, difficulty };
+    if (acts.length < 3) { EX_PLAN_LAST_ERR = "activities 至少 3 类合法活动"; return null; }
+    for (let i = 1; i < acts.length; i++) if (EX_ACT_KEYS.indexOf(acts[i]) < EX_ACT_KEYS.indexOf(acts[i - 1])) { EX_PLAN_LAST_ERR = "activities 顺序必须按 phenomenon→apply→allocate→weigh→express→revise 不倒退"; return null; }
+    /* 知识节点（先修依赖） */
+    const kn = [];
+    if (bp.knowledgeNodes != null) {
+      if (!Array.isArray(bp.knowledgeNodes)) { EX_PLAN_LAST_ERR = "knowledgeNodes 必须是数组"; return null; }
+      if (bp.knowledgeNodes.length > 8) { EX_PLAN_LAST_ERR = "knowledgeNodes 最多 8 个"; return null; }
+      const seenK = {};
+      for (let i = 0; i < bp.knowledgeNodes.length; i++) {
+        const k = bp.knowledgeNodes[i];
+        if (!k || typeof k !== "object" || Array.isArray(k)) { EX_PLAN_LAST_ERR = "knowledgeNodes[" + i + "] 不是对象"; return null; }
+        const id = exPlanClean(k.id, 12), text = exPlanClean(k.text, 90), scope = exPlanClean(k.scope, 16);
+        if (!EX_ID_RE.test(id) || seenK[id]) { EX_PLAN_LAST_ERR = "knowledgeNodes[" + i + "] 的 id 非法或重复（" + id + "）"; return null; }
+        if (text.length < 2) { EX_PLAN_LAST_ERR = "knowledgeNodes[" + i + "].text 过短"; return null; }
+        if (EX_BP_SCOPES.indexOf(scope) < 0) { EX_PLAN_LAST_ERR = "knowledgeNodes[" + i + "].scope 必须是 available/support/explain_first/extension"; return null; }
+        const req = exPlanIdListStrict(k.requires == null ? [] : k.requires, 0, 4);
+        if (!req) { EX_PLAN_LAST_ERR = "knowledgeNodes[" + i + "].requires 必须是 0—4 个不重复的知识节点 id"; return null; }
+        seenK[id] = 1; kn.push({ id, text, scope, requires: req });
+      }
+      for (const k of kn) for (const r of k.requires) if (!seenK[r]) { EX_PLAN_LAST_ERR = "knowledgeNodes " + k.id + " 的 requires 引用了不存在的节点：" + r; return null; }
+      const state = {};
+      const visit = (id) => {
+        if (state[id] === 1) return true;
+        if (state[id] === 2) return false;
+        state[id] = 1;
+        const node = kn.find((x) => x.id === id);
+        for (const r of ((node && node.requires) || [])) if (visit(r)) return true;
+        state[id] = 2; return false;
+      };
+      for (const k of kn) if (visit(k.id)) { EX_PLAN_LAST_ERR = "knowledgeNodes 的先修关系出现环（" + k.id + "）"; return null; }
+    }
+    /* 活动规则：活动 → 所需知识节点 / 产物类型 */
+    const rules = [];
+    if (bp.activityRules != null) {
+      if (!Array.isArray(bp.activityRules)) { EX_PLAN_LAST_ERR = "activityRules 必须是数组"; return null; }
+      if (bp.activityRules.length > 8) { EX_PLAN_LAST_ERR = "activityRules 最多 8 条"; return null; }
+      for (let i = 0; i < bp.activityRules.length; i++) {
+        const r = bp.activityRules[i];
+        if (!r || typeof r !== "object" || Array.isArray(r)) { EX_PLAN_LAST_ERR = "activityRules[" + i + "] 不是对象"; return null; }
+        const a = exPlanAct(r.activity);
+        if (!a || acts.indexOf(a) < 0) { EX_PLAN_LAST_ERR = "activityRules[" + i + "].activity 不在蓝图 activities 内"; return null; }
+        const req = exPlanIdListStrict(r.requires == null ? [] : r.requires, 0, 6);
+        if (!req) { EX_PLAN_LAST_ERR = "activityRules[" + i + "].requires 必须是 0—6 个不重复的知识节点 id"; return null; }
+        for (const x of req) if (!kn.some((k) => k.id === x)) { EX_PLAN_LAST_ERR = "activityRules[" + i + "].requires 引用了不存在的知识节点：" + x; return null; }
+        if (r.productTypes != null && !Array.isArray(r.productTypes)) { EX_PLAN_LAST_ERR = "activityRules[" + i + "].productTypes 必须是数组"; return null; }
+        const pts = (Array.isArray(r.productTypes) ? r.productTypes : []).map((x) => exPlanClean(x, 20));
+        for (const p of pts) if (EX_PRODUCT_TYPES.indexOf(p) < 0) { EX_PLAN_LAST_ERR = "activityRules[" + i + "].productTypes 含非法产物类型：" + p; return null; }
+        rules.push({ activity: a, requires: req, productTypes: pts });
+      }
+    }
+    const misc = list(bp.misconceptions, 6), targets = list(bp.decisionTargets, 6);
+    if (strict) {
+      if (kn.length < 2) { EX_PLAN_LAST_ERR = "自定义主题蓝图必须给出 2—8 个 knowledgeNodes（含 id/text/scope/requires）"; return null; }
+      if (!rules.length) { EX_PLAN_LAST_ERR = "自定义主题蓝图必须给出 activityRules（活动 → 所需知识节点 / 产物类型）"; return null; }
+      if (!targets.length) { EX_PLAN_LAST_ERR = "自定义主题蓝图必须给出 decisionTargets（本主题必须落实的具体成果）"; return null; }
+    }
+    return { domain, basics, extensions, understand, prereq, later, activities: acts, difficulty,
+      knowledgeNodes: kn, activityRules: rules, misconceptions: misc, decisionTargets: targets };
+  }
+  /* 蓝图先修与活动路径检查（阶段/重规划均调用） */
+  function exValidateBlueprintPath(bp, stages) {
+    if (!bp) return "";
+    if (!Array.isArray(bp.activities) || bp.activities.length < 3) return "BLUEPRINT_INVALID: 蓝图缺少合法 activities";
+    const nodes = Array.isArray(bp.knowledgeNodes) ? bp.knowledgeNodes : [];
+    const ids = nodes.map((k) => k.id);
+    for (const r of (bp.activityRules || [])) for (const x of (r.requires || [])) if (ids.indexOf(x) < 0) return "BLUEPRINT_INVALID: activityRules 引用了不存在的知识节点：" + x;
+    const covered = {};
+    for (const s of (stages || [])) {
+      for (const k of (s.knowledgeIds || [])) {
+        if (ids.length && ids.indexOf(k) < 0) return "BLUEPRINT_INVALID: 阶段 " + s.id + " 的 knowledgeIds 引用了蓝图里不存在的知识节点：" + k;
+        const node = nodes.find((x) => x.id === k);
+        if (node) for (const r of (node.requires || [])) if (!covered[r] && r !== k) return "BLUEPRINT_INVALID: 阶段 " + s.id + " 使用了知识节点 " + k + "，但它的先修节点 " + r + " 还没有在更早阶段出现";
+      }
+      for (const k of (s.knowledgeIds || [])) covered[k] = 1;
+    }
+    return "";
   }
   var EX_FACT_KINDS = ["数量", "时间", "距离", "人数", "资源总量", "消耗速率", "资源变化", "任务时限", "计算前提"];
   var EX_PLAN_UNIT_RE = /(\d+(?:\.\d+)?)\s*(升|毫升|克|千克|公斤|吨|公里|厘米|毫米|米|小时|分钟|秒钟|秒|天|周|个月|年|岁|度|℃|%|倍|批|人|名|袋|瓶|箱|份|只|条|台|块|根|张|片|支|颗|层|组|次|件)/g;
@@ -26629,17 +26629,45 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     const m = EX_PLAN_UNIT_RE.exec(String(value || ""));
     return m ? { num: m[1], unit: m[2] } : { num: "", unit: "" };
   }
+  /* 事实：严格结构；id 唯一（重复直接报错，不自动改名）；kind 必须在九类内；num/unit 必须与 value 中的数字单位一致 */
   function exNormalizeFact(f, i, seen) {
-    if (!f || typeof f !== "object") return null;
+    if (!f || typeof f !== "object" || Array.isArray(f)) { EX_PLAN_LAST_ERR = "不是对象"; return null; }
     const label = exPlanClean(f.label, 60), value = exPlanClean(f.value, 180);
-    if (!label || !value) return null;
+    if (!label || !value) { EX_PLAN_LAST_ERR = "缺少 label/value"; return null; }
+    const id = exPlanClean(f.id, 16);
+    if (!EX_ID_RE.test(id)) { EX_PLAN_LAST_ERR = "id 缺失或非法（" + (id || "空") + "）"; return null; }
+    if (seen && seen[id]) { EX_PLAN_LAST_ERR = "id 重复（" + id + "）；重复的事实 id 必须由模型改为唯一 id，程序不自动改名"; return null; }
+    if (seen) seen[id] = true;
+    const kind = exPlanClean(f.kind, 20);
+    if (EX_FACT_KINDS.indexOf(kind) < 0) { EX_PLAN_LAST_ERR = "kind 不在九类事实类型内（" + (kind || "空") + "）"; return null; }
     const p = exPlanParseNum(value);
-    let id = exPlanClean(f.id, 16) || ("f" + (i + 1));
-    if (seen[id]) id = id + "_" + (i + 1);
-    seen[id] = true;
-    const kind = EX_FACT_KINDS.indexOf(exPlanClean(f.kind, 20)) >= 0 ? exPlanClean(f.kind, 20) : "数量";
-    return { id, label, value, num: exPlanClean(f.num, 24) || p.num, unit: exPlanClean(f.unit, 16) || p.unit,
-      kind, entity: exPlanClean(f.entity, 24), from: "plan" };
+    let num = exPlanClean(f.num, 24), unit = exPlanClean(f.unit, 16);
+    if (num !== "" && !/^-?\d+(\.\d+)?$/.test(num)) { EX_PLAN_LAST_ERR = "num 不是数字（" + num + "）"; return null; }
+    if (num !== "" && p.num && Number(num) !== Number(p.num)) { EX_PLAN_LAST_ERR = "num=" + num + " 与 value「" + value + "」中的数字 " + p.num + " 不一致"; return null; }
+    if (unit && p.unit && unit.indexOf(p.unit) !== 0) { EX_PLAN_LAST_ERR = "unit=" + unit + " 与 value「" + value + "」中的单位 " + p.unit + " 不一致"; return null; }
+    if (!num && p.num) num = p.num;
+    if (!unit && p.unit) unit = p.unit;
+    if (num !== "" && !unit) { EX_PLAN_LAST_ERR = "有数字但缺单位（num=" + num + "）"; return null; }
+    if (unit !== "" && num === "") { EX_PLAN_LAST_ERR = "有单位但缺数字（unit=" + unit + "）"; return null; }
+    const dim = exPlanClean(f.dimension, 16);
+    if (dim && EX_FACT_DIMENSIONS.indexOf(dim) < 0) { EX_PLAN_LAST_ERR = "dimension 不合法（" + dim + "）；取 length/mass/volume/people/duration/clock/rate/count/qualitative 之一"; return null; }
+    return { id, label, value, num, unit, kind, entity: exPlanClean(f.entity, 24),
+      property: exPlanClean(f.property, 24), dimension: dim || exFactDim(kind, unit),
+      scope: exPlanClean(f.scope, 40), timeBase: exPlanClean(f.timeBase, 40),
+      source: "scenario", sourceRefs: [], revision: 1, active: true, from: "plan" };
+  }
+  function exNormalizeFactList(a, seen, max) {
+    if (a == null) return [];
+    if (!Array.isArray(a)) { EX_PLAN_LAST_ERR = "不是数组"; return null; }
+    if (a.length > max) { EX_PLAN_LAST_ERR = "超过 " + max + " 条上限（现在 " + a.length + " 条）"; return null; }
+    const out = [];
+    for (let i = 0; i < a.length; i++) {
+      EX_PLAN_LAST_ERR = "";
+      const f = exNormalizeFact(a[i], i, seen);
+      if (!f) { EX_PLAN_LAST_ERR = "第 " + (i + 1) + " 条：" + (EX_PLAN_LAST_ERR || "不合法"); return null; }
+      out.push(f);
+    }
+    return out;
   }
   var EX_PLAN_LAST_ERR = "";
   function exPlanErr(s) { EX_PLAN_LAST_ERR = s; return null; }
@@ -26653,64 +26681,88 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
   }
   function exNormalizePlan(o, blueprint) {
     EX_PLAN_LAST_ERR = "";
-    if (!o || typeof o !== "object" || Array.isArray(o)) return exPlanErr("plan 不是对象");
+    if (!o || typeof o !== "object" || Array.isArray(o)) return exPlanErr("PLAN_INVALID: plan 不是对象");
     const title = exPlanClean(o.title, 30), background = exPlanClean(o.background, 280), role = exPlanClean(o.role, 90);
-    const situation = exPlanClean(o.situation, 200), goal = exPlanClean(o.goal, 190);
-    if (title.length < 2 || background.length < 12 || role.length < 2 || goal.length < 10) return exPlanErr("title/background/role/goal 缺失或过短");
-    /* 最终目标必须具体：不能只写「探索/体验/了解 + 名词」，且要含可判断完成的动作 */
-    if (/^(探索|体验|了解|认识|感受|走进|看看)/.test(goal) && goal.length < 26) return exPlanErr("goal 太空泛，要含可判定的动作");
-    if (!/找到|查清|确认|恢复|建成|带回|接回|送达|送回|完成|设计|搭好|搭一座|判断|给出|安排|保证|弄清|补全|修好|撤离|通过|安全|送|取回/.test(goal)) return exPlanErr("goal 缺少可判定完成的动作");
-    /* UD-1.1 修正2：完成条件必须是带唯一 id 的数组 */
+    const situation = exPlanClean(o.situation, 200);
+    if (title.length < 2 || background.length < 12 || role.length < 2) return exPlanErr("PLAN_FIELD_INVALID: title/background/role 缺失或过短");
+    /* outcomes：先校验原始结构，再与 completion 做完整对应 */
+    if (!Array.isArray(o.outcomes) || !o.outcomes.length || o.outcomes.length > 4)
+      return exPlanErr("OUTCOME_MAP_INVALID: plan.outcomes 必须是 1—4 项的数组，每项 {id,text,completionIds}；先列本趟承诺的成果，再拆完成条件");
+    const outs = [], seenO = {};
+    for (let i = 0; i < o.outcomes.length; i++) {
+      const x = o.outcomes[i];
+      if (!x || typeof x !== "object" || Array.isArray(x)) return exPlanErr("OUTCOME_MAP_INVALID: outcomes[" + i + "] 不是对象");
+      const id = exPlanClean(x.id, 12), text = exPlanClean(x.text, 190);
+      if (!EX_ID_RE.test(id) || seenO[id]) return exPlanErr("OUTCOME_MAP_INVALID: outcomes[" + i + "] 的 id 非法或重复（" + (id || "空") + "）");
+      if (text.length < 6) return exPlanErr("OUTCOME_MAP_INVALID: outcomes[" + i + "].text 过短（≥6字）");
+      const oc = exPlanIdListStrict(x.completionIds, 1, 4);
+      if (!oc) return exPlanErr("OUTCOME_MAP_INVALID: outcomes[" + i + "].completionIds 必须是 1—4 个合法且不重复的 id");
+      seenO[id] = 1; outs.push({ id, text, completionIds: oc });
+    }
+    /* completion：严格原始结构 */
+    EX_PLAN_LAST_ERR = "";
     const completion = exNormalizeCompletion(o.completion);
-    if (!completion) return exPlanErr("completion 必须是 1—4 条带唯一 id 的数组，每条 {\"id\":\"c1\",\"text\":\"...\"}（text≥4字）");
+    if (!completion) return exPlanErr("PLAN_COMPLETION_INVALID: completion 不合法——" + (EX_PLAN_LAST_ERR || "结构不合规"));
     const cids = completion.map((c) => c.id);
+    /* goal 由经过校验的成果描述生成，保证 goal 与 outcomes 一致（不承诺没有覆盖的成果） */
+    const goal = outs.map((x) => x.text).join("；");
+    if (goal.length < 10) return exPlanErr("OUTCOME_MAP_INVALID: outcomes 合成后的目标过短（≥10字）");
+    if (goal.length > 240) return exPlanErr("OUTCOME_MAP_INVALID: outcomes 合成后的目标过长（≤240字）");
+    /* stages：原始数组长度 3—6，任一项不合法整份计划拒绝，不删除坏阶段后继续加载 */
     const allowed = (blueprint && Array.isArray(blueprint.activities)) ? blueprint.activities : EX_ACT_KEYS;
-    const rawStages = Array.isArray(o.stages) ? o.stages : [];
-    const stages = rawStages.map((s, i) => exNormalizeStage(s, i, allowed)).filter(Boolean).slice(0, 6);
-    if (stages.length < 3) return exPlanErr("stages 不足 3 个，或某阶段缺少 knowledgeGoal/actionProduct/advanceBasis(≥6字)/thinkingOp/priorLink(≥6字)/合法 activity/completionIds");
-    /* 程序约束教学路径：阶段活动顺序不得与蓝图给出的先后依赖倒置（可跳过某些活动） */
+    if (!Array.isArray(o.stages) || o.stages.length < 3 || o.stages.length > 6)
+      return exPlanErr("PLAN_STAGE_INVALID: stages 必须是 3—6 个的数组（现在 " + (Array.isArray(o.stages) ? o.stages.length + " 个" : "不是数组") + "）；不得删除坏阶段后继续加载");
+    const stages = [];
+    for (let i = 0; i < o.stages.length; i++) {
+      EX_PLAN_LAST_ERR = "";
+      const st = exNormalizeStage(o.stages[i], i, allowed, blueprint, 0);
+      if (!st) return exPlanErr("PLAN_STAGE_INVALID: stages[" + i + "] " + (EX_PLAN_LAST_ERR || "不合法"));
+      stages.push(st);
+    }
     let lastIx = -1;
     for (const s of stages) {
       const ix = allowed.indexOf(s.activity);
-      if (ix < lastIx) return exPlanErr("阶段活动顺序与教学蓝图的先后依赖倒置");
+      if (ix < lastIx) return exPlanErr("PLAN_STAGE_INVALID: 阶段活动顺序与教学蓝图的先后依赖倒置（" + s.id + " " + s.activity + "）");
       lastIx = ix;
     }
     const acts = [...new Set(stages.map((s) => s.activity))];
-    if (acts.length < 3) return exPlanErr("全阶段活动类型不足 3 类");
-    /* UD-1.1 修正4：结构化递进检查——相邻阶段 thinkingOp 不得相同；priorLink 必填；文本相似度只作辅助风险记录，不作拒绝依据 */
-    for (let i = 0; i < stages.length; i++) {
-      if (i > 0 && stages[i].thinkingOp === stages[i - 1].thinkingOp)
-        return exPlanErr("相邻阶段 " + (i) + " 与 " + (i + 1) + " 的 thinkingOp 相同（" + stages[i].thinkingOp + "），下一阶段必须增加新的思考要求");
-    }
+    if (acts.length < 3) return exPlanErr("PLAN_STAGE_INVALID: 全阶段活动类型不足 3 类（现在 " + acts.length + " 类）");
+    const pg = exValidateProgression(stages);
+    if (pg) return exPlanErr(pg);
+    for (const s of stages) for (const id of s.completionIds) if (cids.indexOf(id) < 0) return exPlanErr("PLAN_COMPLETION_INVALID: 阶段「" + s.name + "」的 completionIds 含不存在的 id：" + id);
+    const covered = {}; stages.forEach((s) => s.completionIds.forEach((id) => { covered[id] = 1; }));
+    const missC = cids.filter((id) => !covered[id]);
+    if (missC.length) return exPlanErr("PLAN_COMPLETION_INVALID: 完成条件 " + missC.join("、") + " 没有任何阶段覆盖，孩子永远证明不了它");
+    const om = exValidateOutcomeMap({ outcomes: outs, completion });
+    if (om) return exPlanErr(om);
+    const bpErr = exValidateBlueprintPath(blueprint, stages);
+    if (bpErr) return exPlanErr(bpErr);
     const progRisk = [];
     for (let i = 1; i < stages.length; i++) {
       const sim = exPlanSim(stages[i].knowledgeGoal, stages[i - 1].knowledgeGoal);
       if (sim >= 0.8) progRisk.push({ pair: [i, i + 1], sim: Math.round(sim * 100) / 100 });
     }
-    /* UD-1.1 修正2：阶段→完成条件映射必须合法，且每个条件至少被一个阶段覆盖 */
-    for (const s of stages) {
-      if (!s.completionIds.length) return exPlanErr("阶段「" + s.name + "」缺少 completionIds（必须标明本阶段能证明哪些完成条件）");
-      for (const id of s.completionIds) if (cids.indexOf(id) < 0) return exPlanErr("阶段「" + s.name + "」的 completionIds 含不存在的 id：" + id);
+    /* facts：原始数组 2—12 条，逐条严格校验；重复 id 拒绝；涉及数量的必须有 num+unit */
+    if (!Array.isArray(o.facts) || o.facts.length < 2 || o.facts.length > 12)
+      return exPlanErr("PLAN_FACT_INVALID: facts 必须是 2—12 条的数组（现在 " + (Array.isArray(o.facts) ? o.facts.length + " 条" : "不是数组") + "）");
+    const seen = {}, facts = [];
+    for (let i = 0; i < o.facts.length; i++) {
+      EX_PLAN_LAST_ERR = "";
+      const f = exNormalizeFact(o.facts[i], i, seen);
+      if (!f) return exPlanErr("PLAN_FACT_INVALID: facts[" + i + "] " + (EX_PLAN_LAST_ERR || "不合法"));
+      facts.push(f);
     }
-    const covered = {}; stages.forEach((s) => s.completionIds.forEach((id) => { covered[id] = 1; }));
-    const missC = cids.filter((id) => !covered[id]);
-    if (missC.length) return exPlanErr("完成条件 " + missC.join("、") + " 没有任何阶段覆盖，孩子永远证明不了它");
-    const seen = {};
-    const facts = (Array.isArray(o.facts) ? o.facts : []).map((f, i) => exNormalizeFact(f, i, seen)).filter(Boolean).slice(0, 12);
-    if (facts.length < 2) return exPlanErr("facts 不足 2 条");
-    if (facts.filter((f) => f.num && f.unit).length < 2) return exPlanErr("facts 里至少 2 条要同时有 num 和 unit");   /* 关键数字必须结构化 */
     for (const f of facts) {
       if (EX_RESOURCE_KINDS.indexOf(f.kind) >= 0 && !f.entity)
-        return exPlanErr("事实 " + f.id + "（" + f.label + "）kind 为「" + f.kind + "」，必须填 entity 标明属于哪个对象（如 氧气@潜艇）");
+        return exPlanErr("PLAN_FACT_INVALID: 事实 " + f.id + "（" + f.label + "）kind 为「" + f.kind + "」，必须填 entity 标明属于哪个对象（如 氧气@潜艇）");
     }
-    /* UD-1.1 第三批 C.5.2：同一实体、同一类别的数量事实单位必须一致（拦住「半天 / 12 分钟」类混用） */
     for (const f of facts) {
       if (!f.entity || !f.unit || EX_RESOURCE_KINDS.indexOf(f.kind) < 0) continue;
-      const other = facts.find((x) => x.id !== f.id && x.entity === f.entity && x.kind === f.kind && EX_RESOURCE_KINDS.indexOf(x.kind) >= 0 && x.unit && x.unit !== f.unit);
-      if (other) return exPlanErr("事实 " + f.id + "（" + f.label + "）与 " + other.id + "（" + other.label + "）属于同一对象「" + f.entity + "」且类别相同，但单位不一致（" + f.unit + " / " + other.unit + "）；同一对象的同类数量必须用同一单位");
+      const other = facts.find((x) => x.id !== f.id && x.entity === f.entity && x.kind === f.kind && x.label === f.label && x.unit && x.unit !== f.unit);
+      if (other) return exPlanErr("PLAN_FACT_INVALID: 事实 " + f.id + "（" + f.label + "）与 " + other.id + "（" + other.label + "）属于同一对象「" + f.entity + "」且类别相同，但单位不一致（" + f.unit + " / " + other.unit + "）；同一对象的同类数量必须用同一单位");
     }
     const list = (a, n) => (Array.isArray(a) ? a : []).map((x) => exPlanClean(x, 90)).filter(Boolean).slice(0, n);
-    return { title, background, role, situation, goal, completion,
+    return { title, background, role, situation, goal, outcomes: outs, completion,
       constraints: list(o.constraints, 6), stages, facts,
       unknowns: list(o.unknowns, 5), resources: list(o.resources, 6), clues: list(o.clues, 6),
       variations: list(o.variations, 6), characters: list(o.characters, 6),
@@ -26738,90 +26790,327 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     if (/唯一.*(答案|办法)|只有一种/.test(q)) return false;
     return /[?？]|请你|你会|你能|说说|想想|怎么|如何|为什么|哪一个|设计|选择|判断|解释|安排|分|算|说明|会不会/.test(q);
   }
+  /* 任务指纹：目标产物、思考操作、条件事实、用途、剩余要求全同 → 视为同一任务（A14/A23） */
+  function exTaskFingerprint(t) {
+    if (!t) return "";
+    return JSON.stringify({
+      stageId: String(t.stageId || ""),
+      targetProduct: String(t.targetProduct || "").trim(),
+      thinkingOp: String(t.thinkingOp || "").trim(),
+      factRefs: (Array.isArray(t.factRefs) ? t.factRefs.slice() : []).map(String).sort(),
+      decision: String(t.decision || "").trim(),
+      remainingNeed: String(t.remainingNeed || "").trim()
+    });
+  }
+  /* 任务形状：正式任务必须带齐全部字段（多问句只记录风险，不硬拦） */
+  function exValidateTaskShape(t) {
+    if (!t || typeof t !== "object") return "TASK_SHAPE_INVALID: 任务不是对象";
+    const miss = [];
+    if (!exPlanQOK(t.q || "")) miss.push("question");
+    if (String(t.scene || "").length < 12) miss.push("scene");
+    if (!String(t.why || "").trim()) miss.push("why");
+    if (!String(t.key || "").trim()) miss.push("key");
+    if (!String(t.hint || "").trim()) miss.push("hint");
+    if (EX_JUDGE_TYPES.indexOf(t.judgeType) < 0) miss.push("judgeType");
+    if (!Array.isArray(t.completionIds) || !t.completionIds.length) miss.push("completionIds");
+    if (String(t.targetProduct || "").length < 2) miss.push("targetProduct");
+    if (String(t.decision || "").length < 2) miss.push("decision");
+    if (EX_THINK_OPS.indexOf(t.thinkingOp) < 0) miss.push("thinkingOp");
+    if (String(t.remainingNeed || "").length < 2) miss.push("remainingNeed");
+    if (!Array.isArray(t.factRefs)) miss.push("factRefs");
+    if (miss.length) return "TASK_SHAPE_INVALID: 正式问题缺少或不合规的字段：" + miss.join("、");
+    return "";
+  }
+  /* 任务映射：新任务的 completionIds 只能取自「下一题可出题范围」（由程序按阶段/模式给出），factRefs 必须是已确认或本轮新增事实 */
+  function exValidateTaskMapping(obj, e, nextIdx, mode) {
+    const stages = (e.plan && e.plan.stages) || [];
+    const st = stages[nextIdx] || null;
+    const allowed = st ? (st.completionIds || []).slice() : [];
+    if (mode === "review") {
+      for (let i = 0; i < Math.min(nextIdx, stages.length); i++) {
+        ((stages[i] || {}).completionIds || []).forEach((id) => { const led = (e.completion || []).find((x) => x.id === id); if ((!led || !led.proven) && allowed.indexOf(id) < 0) allowed.push(id); });
+      }
+    }
+    const ids = Array.isArray(obj.completionIds) ? obj.completionIds : [];
+    if (!ids.length) return "TASK_MAPPING_INVALID: 新任务缺少 completionIds（必须标明它服务于哪些完成条件，且取自" + (st ? "阶段 " + st.id : "当前阶段") + " 的映射：" + (allowed.join("、") || "空") + "）";
+    for (const id of ids) if (allowed.indexOf(id) < 0)
+      return "TASK_MAPPING_INVALID: 新任务的 completionIds（" + id + "）不在" + (mode === "advance" ? "下一阶段" : mode === "review" ? "可补证" : "当前阶段") + "（" + ((st && st.id) || "—") + "）映射的完成条件（" + (allowed.join("、") || "空") + "）内；不能仅为通过检查扩大映射";
+    const facts = exPlanPreviewFacts(e, obj);
+    for (const r of (obj.factRefs || [])) if (!facts.some((f) => f.id === r)) return "TASK_MAPPING_INVALID: 新任务 factRefs 引用了不存在的事实 id：" + r;
+    return "";
+  }
+  /* 答案泄露：feedback 已经直接写出本题要孩子算出的结果（可判定则硬拦） */
+  function exCheckAnswerLeak(obj, e) {
+    const q = String(obj.q || ""), fb = String(obj.feedback || "");
+    if (!q || !fb) return "";
+    const facts = exPlanPreviewFacts(e, obj);
+    const known = exPlanTokens(facts.map((f) => (f.num || "") + (f.unit || "")).join(" "));
+    const asks = /多少|几|算|计算|得出|结果|一共|总共|要花|需要|多久|多长时间/.test(q);
+    const keyTok = exPlanTokens(obj.key || "");
+    if (asks && keyTok.length) {
+      const fbTok = exPlanTokens(fb);
+      const leak = keyTok.filter((t) => known.indexOf(t) < 0 && fbTok.indexOf(t) >= 0);
+      if (leak.length) return "ANSWER_LEAK: feedback 已经直接写出了本题要孩子算出的结果（" + leak.join("、") + "）；请只回应孩子已说的内容，把这一步结果留给孩子自己得出";
+    }
+    return "";
+  }
   function exNormalizePlanFirst(o, blueprint, isCustom) {
     EX_PLAN_LAST_ERR = "";
-    if (!o || typeof o !== "object") return null;
-    /* UD-1.1（第三批落实）自定义主题：蓝图必须由模型现场生成并通过结构校验 */
+    if (!o || typeof o !== "object" || Array.isArray(o)) return { conflict: "PLAN_INVALID: 返回内容不是 JSON 对象（可能是网络中断返回空，或输出被截断）" };
     let bp = blueprint || null;
     if (isCustom) {
-      bp = exNormalizeBlueprint(o.blueprint);
-      if (!bp) return { conflict: "这是孩子自己输入的主题，没有预置蓝图：输出里必须包含 blueprint 对象（domain/basics/extensions/understand/prereq/later/activities≥3类且顺序合法/difficulty），否则整份计划无法校验" };
+      EX_PLAN_LAST_ERR = "";
+      bp = exNormalizeBlueprint(o.blueprint, true);
+      if (!bp) return { conflict: "CUSTOM_BLUEPRINT_INVALID: 这是孩子自己输入的主题，没有预置蓝图：输出里必须包含合法 blueprint（domain/basics/extensions/understand/prereq/later/activities≥3类且顺序合法/difficulty/knowledgeNodes 2—8个含 id/text/scope/requires 且引用存在无环/activityRules 含 activity+requires+productTypes/decisionTargets≥1）；原因：" + (EX_PLAN_LAST_ERR || "blueprint 缺失") };
     }
     const plan = exNormalizePlan(o.plan, bp);
     if (!plan) return { conflict: EX_PLAN_LAST_ERR || "计划结构不合规" };
     const opening = exNormalizeOpening(o.opening, plan);
-    if (!opening) return { conflict: "opening 不合规（24—420字、问号≤2、不得剧透≥2个阶段任务或含答案）" };
-    const f = (o.first && typeof o.first === "object") ? o.first : {};
-    const q = exPlanClean(f.question, 280), scene = exPlanClean(f.scene, 300);
-    const why = exPlanClean(f.why, 220), key = exPlanClean(f.key, 600), hint = exPlanClean(f.hint, 180);
-    if (!exPlanQOK(q)) return { conflict: "第一题 question 不合规（10—280字、须有明确提问、不得含禁用短语）" };
-    if (!why || !key) return { conflict: "第一题缺少 why 或 key" };
-    if (scene.length < 12) return { conflict: "第一题 scene 过短（≥12字）" };
-    /* 首题里的条件数字必须来自结构化事实表（任务书 9.2） */
-    const known = exPlanTokens(exPlanKnownText({ plan, facts: plan.facts, clues: plan.clues || [], intro: { text: opening } }, plan.facts));
-    const bad = exPlanTokens([q, scene].join(" ")).filter((t) => known.indexOf(t) < 0);
-    if (bad.length) return { conflict: "第一题的条件里出现了事实表以外的数字与单位：" + [...new Set(bad)].slice(0, 5).join("、") + "。请把数字写进 plan.facts（含 num/unit/kind/entity），或改用事实表里已有的条件。" };
-    /* UD-1.1 修正2：第一题必须标明对应的完成条件 id，且落在第一阶段映射范围内 */
-    const cids = exPlanIdList(f.completionIds, 2);
+    if (!opening) return { conflict: "OPENING_INVALID: opening 不合规（24—420字、问号≤2、不得剧透≥2个阶段任务或含答案）" };
+    const f = (o.first && typeof o.first === "object" && !Array.isArray(o.first)) ? o.first : {};
+    const q = exPlanClean(f.question, 280), scene = exPlanClean(f.scene, 320);
+    const why = exPlanClean(f.why, 220), key = exPlanClean(f.key, 700), hint = exPlanClean(f.hint, 200);
+    if (!exPlanQOK(q)) return { conflict: "TASK_SHAPE_INVALID: 第一题 question 不合规（10—280字、须有明确提问、不得含禁用短语）" };
+    if (!why || !key) return { conflict: "TASK_SHAPE_INVALID: 第一题缺少 why 或 key" };
+    if (scene.length < 12) return { conflict: "TASK_SHAPE_INVALID: 第一题 scene 过短（≥12字）" };
+    if (!hint) return { conflict: "TASK_SHAPE_INVALID: 第一题缺少 hint（给一个小台阶，不直接给结果）" };
+    const jt = exPlanClean(f.judgeType, 20);
+    if (EX_JUDGE_TYPES.indexOf(jt) < 0) return { conflict: "ENUM_INVALID: 第一题 judgeType 不在五类内（" + (jt || "空") + "）" };
+    const kind = exPlanKind(f.kind);
+    if (!kind) return { conflict: "ENUM_INVALID: 第一题 kind 不在七类内（" + exPlanClean(f.kind, 20) + "）" };
+    const subject = exPlanSubjectStrict(f.subject);
+    if (!subject) return { conflict: "ENUM_INVALID: 第一题 subject 不在五科内（" + exPlanClean(f.subject, 10) + "）" };
+    const mode = exPlanClean(f.mode, 12) || "main";
+    if (EX_TASK_MODES.indexOf(mode) < 0) return { conflict: "ENUM_INVALID: 第一题 mode 不合法（" + mode + "）" };
+    const cids = exPlanIdListStrict(f.completionIds, 1, 2);
+    if (!cids) return { conflict: "TASK_MAPPING_INVALID: 第一题缺少 completionIds：必须标明这道题能证明 plan.completion 里的哪些 id（1—2个，取自第一阶段）" };
     const stage0 = plan.stages[0] || { completionIds: [] };
-    if (!cids.length) return { conflict: "第一题缺少 completionIds：必须标明这道题能证明 plan.completion 里的哪些 id，且必须取自第一阶段 completionIds（" + (stage0.completionIds.join("、") || "空") + "）" };
-    for (const id of cids) if (stage0.completionIds.indexOf(id) < 0) return { conflict: "第一题的 completionIds（" + id + "）不在第一阶段映射的 completionIds（" + stage0.completionIds.join("、") + "）范围内。二选一修正：①把 first.completionIds 改成第一阶段已有的 id（" + (stage0.completionIds.join("、") || "先给第一阶段写 completionIds") + "）；②如果第一题确实能证明 " + id + "，就把 plan.stages[0].completionIds 改成包含 " + id + "（其余阶段映射保持不变）" };
-    const first = { q, scene, feedback: "", kind: exPlanKind(f.kind) || "知识应用", subject: exPlanSubject(f.subject),
-      why, key, hint: hint || "先看看任务里已经有哪些条件，哪一条是眼下最要紧的？",
-      judgeType: EX_JUDGE_TYPES.indexOf(exPlanClean(f.judgeType, 20)) >= 0 ? exPlanClean(f.judgeType, 20) : "factual",
-      completionIds: cids, signal: "start", next: "stay", factRef: "", at: new Date().toISOString(), phase: 0 };
+    for (const id of cids) if (stage0.completionIds.indexOf(id) < 0)
+      return { conflict: "TASK_MAPPING_INVALID: 首题必须服务于第一阶段已有成果，不能仅为通过检查扩大映射（" + id + " 不在第一阶段 completionIds：" + stage0.completionIds.join("、") + "）" };
+    const factRefs = exPlanIdListStrict(f.factRefs == null ? [] : f.factRefs, 0, 8);
+    if (!factRefs) return { conflict: "TASK_SHAPE_INVALID: 第一题 factRefs 必须是 0—8 个不重复的事实 id 数组" };
+    for (const r of factRefs) if (!plan.facts.some((x) => x.id === r)) return { conflict: "TASK_MAPPING_INVALID: 第一题 factRefs 引用了不存在的事实 id：" + r };
+    const targetProduct = exPlanClean(f.targetProduct, 160), decision = exPlanClean(f.decision, 160), remainingNeed = exPlanClean(f.remainingNeed, 160);
+    if (targetProduct.length < 2) return { conflict: "TASK_SHAPE_INVALID: 第一题缺少 targetProduct（本题要取得的具体产物）" };
+    if (decision.length < 2) return { conflict: "TASK_SHAPE_INVALID: 第一题缺少 decision（结果的实际用途）" };
+    if (remainingNeed.length < 2) return { conflict: "TASK_SHAPE_INVALID: 第一题缺少 remainingNeed（还需要孩子完成的关键一步）" };
+    const tOp = exPlanThinkOp(f.thinkingOp);
+    if (!tOp) return { conflict: "TASK_SHAPE_INVALID: 第一题 thinkingOp 缺失或不在九类内" };
+    /* 条件数字只能来自 plan.facts（首轮没有其他来源） */
+    const known = exPlanTokens(plan.facts.map((x) => (x.num || "") + (x.unit || "")).join(" "));
+    const bad = exPlanTokens([q, scene].join(" ")).filter((t) => known.indexOf(t) < 0);
+    if (bad.length) return { conflict: "NUMBER_SOURCE_INVALID: 第一题的条件里出现了事实表以外的数字与单位：" + [...new Set(bad)].slice(0, 5).join("、") + "。请把数字写进 plan.facts（含 num/unit/kind/entity/property/dimension/scope/timeBase）并由 first.factRefs 引用，或改用事实表里已有的条件。" };
+    const first = { taskId: "v1:t1", stageId: "s1", planVersion: 1, mode, q, scene, feedback: "", kind, subject,
+      why, key, hint, judgeType: jt, completionIds: cids, targetProduct, factRefs, decision,
+      thinkingOp: tOp, remainingNeed, hintUsed: false, signal: "start", next: "stay", factRef: "", at: new Date().toISOString(), phase: 0 };
+    first.fingerprint = exTaskFingerprint(first);
     return { plan, opening, first };
   }
   function exNormalizePlanHost(o, e) {
     EX_PLAN_LAST_ERR = "";
     if (!o || typeof o !== "object" || Array.isArray(o)) return exPlanErr("返回内容不是 JSON 对象（可能是网络中断返回空，或输出被截断）");
     const fb = exPlanClean(o.feedback, 620), signal = exPlanClean(o.signal, 20), next = exPlanClean(o.next, 16);
-    if (EX_SIGNALS.indexOf(signal) < 0) return exPlanErr("signal 不在允许的 7 个值里：" + (signal || "（空）"));
-    if (["stay", "advance", "replan", "finish"].indexOf(next) < 0) return exPlanErr("next 必须是 stay/advance/replan/finish：" + (next || "（空）"));
-    if (fb.length < 15 || fb.length > 620) return exPlanErr("feedback 长度须在 15—620 字之间（现在 " + fb.length + " 字）");
-    const j = (o.judge && typeof o.judge === "object") ? o.judge : {};
+    if (EX_SIGNALS.indexOf(signal) < 0) return exPlanErr("ENUM_INVALID: signal 不在允许的 7 个值里：" + (signal || "（空）"));
+    if (EX_NEXT_ACTS.indexOf(next) < 0) return exPlanErr("ENUM_INVALID: next 必须是 stay/advance/replan/finish/pause/stop/topic_change：" + (next || "（空）"));
+    if (fb.length < 15 || fb.length > 620) return exPlanErr("FEEDBACK_INVALID: feedback 长度须在 15—620 字之间（现在 " + fb.length + " 字）");
+    const intent = exPlanClean(o.intent, 20) || "answer";
+    if (EX_INTENTS.indexOf(intent) < 0) return exPlanErr("ENUM_INVALID: intent 必须是 answer/mixed/followup/challenge/alternative/direction_change/confirmation/pause/stop/topic_change 之一（" + intent + "）");
+    const j = (o.judge && typeof o.judge === "object" && !Array.isArray(o.judge)) ? o.judge : {};
     const jt = exPlanClean(j.type, 20), js = exPlanClean(j.status, 30);
-    if (EX_JUDGE_TYPES.indexOf(jt) < 0 || EX_JUDGE_STATUS.indexOf(js) < 0) return exPlanErr("judge.type/judge.status 不合法");
-    let q = exPlanClean(o.question, 280), scene = exPlanClean(o.scene, 300);
-    if (next !== "finish") { if (!exPlanQOK(q)) return exPlanErr("question 不合规（10—280字、须有明确提问、不得含禁用短语或重复套话）"); }
-    else { q = ""; scene = ""; }
-    const why = exPlanClean(o.why, 220), key = exPlanClean(o.key, 620), hint = exPlanClean(o.hint, 180);
-    if (next !== "finish" && !why) return exPlanErr("缺少 why（为什么问、答案用来做什么决定）");
-    const su = (o.stateUpdate && typeof o.stateUpdate === "object") ? o.stateUpdate : {};
+    if (EX_JUDGE_TYPES.indexOf(jt) < 0 || EX_JUDGE_STATUS.indexOf(js) < 0) return exPlanErr("ENUM_INVALID: judge.type/judge.status 不合法");
+    let resolved = j.resolved;
+    if (typeof resolved !== "boolean") resolved = (js === "demonstrated");
+    const basis = exPlanClean(j.basis, 200);
+    const modeRaw = exPlanClean(o.mode, 12) || "main";
+    if (EX_TASK_MODES.indexOf(modeRaw) < 0) return exPlanErr("ENUM_INVALID: mode 必须是 main/support/branch/review/confirm：" + modeRaw);
+    const mode = modeRaw;
+    const keepCurrent = o.keepCurrent === true, returnToMain = o.returnToMain === true;
+    let q = exPlanClean(o.question, 280), scene = exPlanClean(o.scene, 320);
+    const why = exPlanClean(o.why, 220), key = exPlanClean(o.key, 700), hint = exPlanClean(o.hint, 200);
+    const noTask = ["finish", "pause", "stop", "topic_change"].indexOf(next) >= 0;
+    if (noTask) {
+      if (q || scene) return exPlanErr("NON_TASK_HAS_QUESTION: next=" + next + " 时不能附带新问题，scene/question 必须为空字符串");
+      q = ""; scene = "";
+    } else if (keepCurrent) {
+      if (q || scene) return exPlanErr("TASK_SHAPE_INVALID: keepCurrent=true 表示保留原任务，scene/question 必须为空字符串");
+      q = ""; scene = "";
+    } else {
+      if (!exPlanQOK(q)) return exPlanErr("TASK_SHAPE_INVALID: question 不合规（10—280字、须有明确提问、不得含禁用短语或重复套话）");
+      if (scene.length < 12) return exPlanErr("TASK_SHAPE_INVALID: scene 过短（≥12字）");
+    }
+    const formal = !noTask && !keepCurrent;
+    if (formal && !why) return exPlanErr("TASK_SHAPE_INVALID: 缺少 why（为什么问、答案用来做什么决定）");
+    const cidsN = exPlanIdListStrict(o.completionIds == null ? [] : o.completionIds, formal ? 1 : 0, 2);
+    if (!cidsN) return exPlanErr("TASK_MAPPING_INVALID: completionIds 必须是 " + (formal ? "1—2 个" : "空") + " 个合法且不重复的 id（新任务必须标明它服务于哪些完成条件）");
+    const factRefs = exPlanIdListStrict(o.factRefs == null ? [] : o.factRefs, 0, 8);
+    if (!factRefs) return exPlanErr("TASK_SHAPE_INVALID: factRefs 必须是 0—8 个不重复的事实 id 数组");
+    const targetProduct = exPlanClean(o.targetProduct, 160), decision = exPlanClean(o.decision, 160), remainingNeed = exPlanClean(o.remainingNeed, 160);
+    const tOp = exPlanThinkOp(o.thinkingOp);
+    const jt2 = exPlanClean(o.judgeType, 20);
+    let kind = exPlanKind(o.kind) || "知识应用", subject = exPlanSubjectStrict(o.subject) || "综合";
+    if (formal) {
+      if (targetProduct.length < 2 || decision.length < 2 || remainingNeed.length < 2)
+        return exPlanErr("TASK_SHAPE_INVALID: 正式问题缺少 targetProduct / decision / remainingNeed（写清要取得的产物、结果的用途、还差哪一步）");
+      if (!tOp) return exPlanErr("TASK_SHAPE_INVALID: 正式问题缺少合法 thinkingOp（九类思考操作之一）");
+      if (!hint) return exPlanErr("TASK_SHAPE_INVALID: 正式问题缺少 hint");
+      if (EX_JUDGE_TYPES.indexOf(jt2) < 0) return exPlanErr("ENUM_INVALID: judgeType 不在五类内：" + (jt2 || "（空）"));
+      if (!exPlanKind(o.kind)) return exPlanErr("ENUM_INVALID: kind 不在七类内（" + exPlanClean(o.kind, 20) + "）");
+      if (!exPlanSubjectStrict(o.subject)) return exPlanErr("ENUM_INVALID: subject 不在五科内（" + exPlanClean(o.subject, 10) + "）");
+      kind = exPlanKind(o.kind); subject = exPlanSubjectStrict(o.subject);
+    }
+    /* stateUpdate：严格结构 */
+    const su = (o.stateUpdate && typeof o.stateUpdate === "object" && !Array.isArray(o.stateUpdate)) ? o.stateUpdate : {};
     const seen = {}; (e.facts || []).forEach((f) => { seen[f.id] = true; });
-    const normFacts = (a) => (Array.isArray(a) ? a : []).map((f, i) => exNormalizeFact(f, i, seen)).filter(Boolean).slice(0, 6);
-    const normUpd = (a) => (Array.isArray(a) ? a : []).map((u) => {
-      if (!u || typeof u !== "object") return null;
-      const id = exPlanClean(u.id, 16), value = exPlanClean(u.value, 180);
-      if (!id || !value) return null;
-      const p = exPlanParseNum(value);
-      return { id, value, num: exPlanClean(u.num, 24) || p.num, unit: exPlanClean(u.unit, 16) || p.unit,
-        entity: exPlanClean(u.entity, 24), why: exPlanClean(u.why, 120) };
-    }).filter(Boolean).slice(0, 6);
+    EX_PLAN_LAST_ERR = "";
+    const normFacts = exNormalizeFactList(su.factsAdd, seen, 6);
+    if (!normFacts) return exPlanErr("FACT_INVALID: stateUpdate.factsAdd " + (EX_PLAN_LAST_ERR || "不合法"));
+    const normUpd = (() => {
+      const a = su.factsUpdate;
+      if (a == null) return [];
+      if (!Array.isArray(a)) { EX_PLAN_LAST_ERR = "factsUpdate 不是数组"; return null; }
+      if (a.length > 6) { EX_PLAN_LAST_ERR = "factsUpdate 超过 6 条上限（现在 " + a.length + " 条）"; return null; }
+      const out = [];
+      for (let i = 0; i < a.length; i++) {
+        const u = a[i];
+        if (!u || typeof u !== "object" || Array.isArray(u)) { EX_PLAN_LAST_ERR = "factsUpdate 第 " + (i + 1) + " 条不是对象"; return null; }
+        const id = exPlanClean(u.id, 16), value = exPlanClean(u.value, 180);
+        if (!id || !value) { EX_PLAN_LAST_ERR = "factsUpdate 第 " + (i + 1) + " 条缺 id/value"; return null; }
+        const p = exPlanParseNum(value);
+        const num = exPlanClean(u.num, 24), unit = exPlanClean(u.unit, 16);
+        if (num !== "" && !/^-?\d+(\.\d+)?$/.test(num)) { EX_PLAN_LAST_ERR = "factsUpdate " + id + " 的 num 不是数字（" + num + "）"; return null; }
+        if (num !== "" && p.num && Number(num) !== Number(p.num)) { EX_PLAN_LAST_ERR = "factsUpdate " + id + " 的 num=" + num + " 与 value「" + value + "」中的数字 " + p.num + " 不一致"; return null; }
+        if (unit && p.unit && unit.indexOf(p.unit) !== 0) { EX_PLAN_LAST_ERR = "factsUpdate " + id + " 的 unit=" + unit + " 与 value「" + value + "」中的单位 " + p.unit + " 不一致"; return null; }
+        out.push({ id, value, num: num || p.num, unit: unit || p.unit, entity: exPlanClean(u.entity, 24), why: exPlanClean(u.why, 120) });
+      }
+      return out;
+    })();
+    if (!normUpd) return exPlanErr("FACT_INVALID: stateUpdate." + (EX_PLAN_LAST_ERR || "factsUpdate 不合法"));
     const clues = (Array.isArray(su.cluesAdd) ? su.cluesAdd : []).map((x) => exPlanClean(x, 90)).filter(Boolean).slice(0, 4);
+    const normEvents = (() => {
+      const a = su.events;
+      if (a == null) return [];
+      if (!Array.isArray(a)) { EX_PLAN_LAST_ERR = "events 不是数组"; return null; }
+      if (a.length > 4) { EX_PLAN_LAST_ERR = "events 超过 4 条上限"; return null; }
+      const out = [];
+      for (let i = 0; i < a.length; i++) {
+        const v = a[i];
+        if (!v || typeof v !== "object" || Array.isArray(v)) { EX_PLAN_LAST_ERR = "events 第 " + (i + 1) + " 条不是对象"; return null; }
+        const eventId = exPlanClean(v.eventId, 16), type = exPlanClean(v.type, 16), entity = exPlanClean(v.entity, 30), factId = exPlanClean(v.factId, 16);
+        if (!EX_ID_RE.test(eventId)) { EX_PLAN_LAST_ERR = "events 第 " + (i + 1) + " 条 eventId 非法（" + (eventId || "空") + "）"; return null; }
+        if (EX_EVENT_TYPES.indexOf(type) < 0) { EX_PLAN_LAST_ERR = "events 第 " + (i + 1) + " 条 type 不在 consume/supply/transfer/correct/reveal 内（" + (type || "空") + "）"; return null; }
+        if (!entity || !factId) { EX_PLAN_LAST_ERR = "events 第 " + (i + 1) + " 条缺 entity 或 factId"; return null; }
+        const numOf = (x) => (x === "" || x == null) ? "" : String(x).trim();
+        const before = numOf(v.before), delta = numOf(v.delta), after = numOf(v.after), unit = exPlanClean(v.unit, 16);
+        for (const [nm, val] of [["before", before], ["delta", delta], ["after", after]]) if (val !== "" && !/^-?\d+(\.\d+)?$/.test(val)) { EX_PLAN_LAST_ERR = "events 第 " + (i + 1) + " 条 " + nm + " 不是数字（" + val + "）"; return null; }
+        if (type !== "reveal" && (before === "" || delta === "" || after === "" || !unit)) { EX_PLAN_LAST_ERR = "events 第 " + (i + 1) + " 条（" + type + "）必须写清 before/delta/after/unit"; return null; }
+        const srefs = exPlanIdListStrict(v.sourceRefs == null ? [] : v.sourceRefs, 0, 6);
+        if (!srefs) { EX_PLAN_LAST_ERR = "events 第 " + (i + 1) + " 条 sourceRefs 非法"; return null; }
+        out.push({ eventId, type, entity, factId, before, delta, after, unit, why: exPlanClean(v.why, 120), sourceRefs: srefs, effectiveAt: exPlanClean(v.effectiveAt, 40) });
+      }
+      return out;
+    })();
+    if (!normEvents) return exPlanErr("EVENT_INVALID: stateUpdate." + (EX_PLAN_LAST_ERR || "events 不合法"));
+    const normDeriv = (() => {
+      const a = su.derivations;
+      if (a == null) return [];
+      if (!Array.isArray(a)) { EX_PLAN_LAST_ERR = "derivations 不是数组"; return null; }
+      if (a.length > 4) { EX_PLAN_LAST_ERR = "derivations 超过 4 条上限"; return null; }
+      const out = [];
+      for (let i = 0; i < a.length; i++) {
+        const v = a[i];
+        if (!v || typeof v !== "object" || Array.isArray(v)) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条不是对象"; return null; }
+        const id = exPlanClean(v.id, 16), op = exPlanClean(v.op, 16);
+        if (!EX_ID_RE.test(id)) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 id 非法（" + (id || "空") + "）"; return null; }
+        if (EX_DERIV_OPS.indexOf(op) < 0) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 op 不在程序支持范围（add/sub/mul/div/unit_convert/clock_add/clock_sub/remaining）内（" + (op || "空") + "）"; return null; }
+        const refs = exPlanIdListStrict(v.inputRefs == null ? [] : v.inputRefs, 1, 4);
+        if (!refs) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 inputRefs 必须是 1—4 个合法 id"; return null; }
+        const num = String(v.num == null ? "" : v.num).trim(), unit = exPlanClean(v.unit, 16);
+        if (num !== "" && !/^-?\d+(\.\d+)?$/.test(num)) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 num 不是数字（" + num + "）"; return null; }
+        out.push({ id, op, inputRefs: refs, num, unit, entity: exPlanClean(v.entity, 30), property: exPlanClean(v.property, 24), timeBase: exPlanClean(v.timeBase, 40) });
+      }
+      return out;
+    })();
+    if (!normDeriv) return exPlanErr("DERIVATION_INVALID: stateUpdate." + (EX_PLAN_LAST_ERR || "derivations 不合法"));
+    /* 证据项 */
+    const evidenceItems = [];
+    if (o.evidenceItems != null) {
+      if (!Array.isArray(o.evidenceItems)) return exPlanErr("EVIDENCE_INVALID: evidenceItems 必须是数组");
+      if (o.evidenceItems.length > 3) return exPlanErr("EVIDENCE_INVALID: evidenceItems 最多 3 条");
+      for (let i = 0; i < o.evidenceItems.length; i++) {
+        const it = o.evidenceItems[i];
+        if (!it || typeof it !== "object" || Array.isArray(it)) return exPlanErr("EVIDENCE_INVALID: evidenceItems[" + i + "] 不是对象");
+        const cid = exPlanClean(it.completionId, 12), quote = exPlanClean(it.quote, 300), rel = exPlanClean(it.relation, 200), pt = exPlanClean(it.productType, 20);
+        const fr = exPlanIdListStrict(it.factRefs == null ? [] : it.factRefs, 0, 6);
+        if (!EX_COMPLETION_ID_RE.test(cid) || !quote || !rel || !fr) return exPlanErr("EVIDENCE_INVALID: evidenceItems[" + i + "] 需含 completionId/quote（逐字摘录）/relation（为何支持）/factRefs（合法 id 数组）");
+        if (EX_PRODUCT_TYPES.indexOf(pt) < 0) return exPlanErr("EVIDENCE_INVALID: evidenceItems[" + i + "].productType 不合法（" + (pt || "空") + "）");
+        evidenceItems.push({ completionId: cid, quote, relation: rel, productType: pt, factRefs: fr });
+      }
+    }
+    let product = null;
+    if (o.product && typeof o.product === "object" && !Array.isArray(o.product)) {
+      const pt = exPlanClean(o.product.type, 20), tx = exPlanClean(o.product.text, 300);
+      const fr = exPlanIdListStrict(o.product.factRefs == null ? [] : o.product.factRefs, 0, 6);
+      if (!fr) return exPlanErr("PRODUCT_INVALID: product.factRefs 必须是 0—6 个合法 id 数组");
+      if (tx) {
+        if (EX_PRODUCT_TYPES.indexOf(pt) < 0) return exPlanErr("ENUM_INVALID: product.type 不合法（" + (pt || "空") + "）");
+        product = { type: pt, text: tx, factRefs: fr };
+      }
+    }
+    let proposal = null;
+    if (o.proposal && typeof o.proposal === "object" && !Array.isArray(o.proposal)) {
+      const tx = exPlanClean(o.proposal.text, 300), im = exPlanClean(o.proposal.impact, 200);
+      const fr = exPlanIdListStrict(o.proposal.factRefs == null ? [] : o.proposal.factRefs, 0, 6);
+      if (!fr) return exPlanErr("PROPOSAL_INVALID: proposal.factRefs 必须是 0—6 个合法 id 数组");
+      if (tx) proposal = { text: tx, impact: im, factRefs: fr };
+    }
+    const touched = exPlanIdListStrict(o.completionTouched == null ? [] : o.completionTouched, 0, 4);
+    if (!touched) return exPlanErr("EVIDENCE_INVALID: completionTouched 必须是 0—4 个合法且不重复的 id");
     let replan = null;
     if (next === "replan") {
+      const rp = o.replan;
+      if (!rp || typeof rp !== "object" || Array.isArray(rp)) return exPlanErr("REPLAN_INVALID: next=replan 必须给出 replan 对象 {proposalId, reason, stages}");
+      const pid = exPlanClean(rp.proposalId, 24);
+      if (!pid) return exPlanErr("REPLAN_INVALID: replan 缺少 proposalId（只能提交孩子已确认的那个候选，不能自行替换候选）");
+      if (!Array.isArray(rp.stages) || rp.stages.length < 1 || rp.stages.length > 5) return exPlanErr("REPLAN_INVALID: replan.stages 必须是 1—5 个新阶段（现在 " + (Array.isArray(rp.stages) ? rp.stages.length + " 个" : "不是数组") + "）");
       const allowed = ((e.plan && e.plan.blueprint) || {}).activities || EX_ACT_KEYS;
-      const st = ((o.replan && Array.isArray(o.replan.stages)) ? o.replan.stages : [])
-        .map((s, i) => exNormalizeStage(s, i, allowed)).filter(Boolean).slice(0, 5);
-      if (st.length < 1) return exPlanErr("next=replan 时 replan.stages 必须给出 1—5 个合法新阶段（含 thinkingOp/priorLink/completionIds）");
-      replan = { stages: st, reason: exPlanClean(o.replan.reason, 180) };
+      const baseIdx = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, ((e.plan && e.plan.stages) || []).length - 1));
+      const st = [];
+      for (let i = 0; i < rp.stages.length; i++) {
+        EX_PLAN_LAST_ERR = "";
+        const s = exNormalizeStage(rp.stages[i], i, allowed, (e.plan && e.plan.blueprint) || null, baseIdx);
+        if (!s) return exPlanErr("REPLAN_INVALID: replan.stages[" + i + "] " + (EX_PLAN_LAST_ERR || "不合法"));
+        st.push(s);
+      }
+      replan = { proposalId: pid, stages: st, reason: exPlanClean(rp.reason, 180) };
     }
     let confirm = null;
-    if (o.confirm && typeof o.confirm === "object") {
-      const cq = exPlanClean(o.confirm.question, 220);
-      if (cq.length >= 8) confirm = { reason: exPlanClean(o.confirm.reason, 200), question: cq,
-        proposedStages: (Array.isArray(o.confirm.proposedStages) ? o.confirm.proposedStages : []).map((s, i) => exNormalizeStage(s, i, ((e.plan && e.plan.blueprint) || {}).activities || EX_ACT_KEYS)).filter(Boolean).slice(0, 5) };
+    const cf = (o.confirm && typeof o.confirm === "object" && !Array.isArray(o.confirm)) ? o.confirm : null;
+    if (cf && (exPlanClean(cf.question, 220) || (Array.isArray(cf.proposedStages) && cf.proposedStages.length))) {
+      const cq = exPlanClean(cf.question, 220);
+      if (cq.length < 8) return exPlanErr("CONFIRM_INVALID: confirm.question 至少 8 字");
+      if (!Array.isArray(cf.proposedStages) || !cf.proposedStages.length || cf.proposedStages.length > 5) return exPlanErr("CONFIRM_INVALID: confirm 必须给出 1—5 个 proposedStages（候选阶段，结构与 stages 相同）");
+      const allowed = ((e.plan && e.plan.blueprint) || {}).activities || EX_ACT_KEYS;
+      const baseIdx = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, ((e.plan && e.plan.stages) || []).length - 1));
+      const ps = [];
+      for (let i = 0; i < cf.proposedStages.length; i++) {
+        EX_PLAN_LAST_ERR = "";
+        const s = exNormalizeStage(cf.proposedStages[i], i, allowed, (e.plan && e.plan.blueprint) || null, baseIdx);
+        if (!s) return exPlanErr("CONFIRM_INVALID: confirm.proposedStages[" + i + "] " + (EX_PLAN_LAST_ERR || "不合法"));
+        ps.push(s);
+      }
+      confirm = { proposalId: "p" + ((Number(e.round) || 0) + 1), reason: exPlanClean(cf.reason, 200), question: cq, proposedStages: ps };
     }
-    return { feedback: fb, signal, judge: { type: jt, status: js },
-      taskDone: js === "demonstrated" || js === "with_hint",   /* 由 judge 派生，兼容旧字段 */
-      confirmAnswer: exPlanClean(o.confirmAnswer, 12), next, q, scene,
-      kind: exPlanKind(o.kind) || "知识应用", subject: exPlanSubject(o.subject),
-      why, key, hint: hint || "先看看程序里记着的条件，哪一条是眼下最要紧的？",
-      judgeType: EX_JUDGE_TYPES.indexOf(exPlanClean(o.judgeType, 20)) >= 0 ? exPlanClean(o.judgeType, 20) : jt,
+    return { feedback: fb, signal, intent, judge: { type: jt, status: js, resolved, basis },
+      taskDone: (js === "demonstrated" || js === "with_hint"),   /* 由 judge 派生，兼容旧字段 */
+      confirmAnswer: exPlanClean(o.confirmAnswer, 12), next, q, scene, mode, keepCurrent, returnToMain,
+      kind, subject, why, key, hint: hint || "先看看程序里记着的条件，哪一条是眼下最要紧的？",
+      judgeType: EX_JUDGE_TYPES.indexOf(jt2) >= 0 ? jt2 : jt,
+      completionTouched: touched,
       completionCovered: exPlanIdList(o.completionCovered, 2),
       completionEvidence: exPlanClean(o.completionEvidence, 400),
-      stateUpdate: { factsAdd: normFacts(su.factsAdd), factsUpdate: normUpd(su.factsUpdate), cluesAdd: clues },
+      evidenceItems, product, proposal,
+      completionIds: cidsN, targetProduct, factRefs, decision, thinkingOp: tOp, remainingNeed,
+      stateUpdate: { factsAdd: normFacts, factsUpdate: normUpd, cluesAdd: clues, events: normEvents, derivations: normDeriv },
       replan, confirm, at: new Date().toISOString() };
   }
 
@@ -26905,20 +27194,31 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
   function exPlanUnitClash(facts, item, selfId) {
     const ent = String((item && item.entity) || "").trim(), kind = String((item && item.kind) || "").trim(), unit = String((item && item.unit) || "").trim();
     if (!ent || !kind || !unit || EX_RESOURCE_KINDS.indexOf(kind) < 0) return null;
+    const lab = String((item && item.label) || "").trim();
     return (facts || []).find((f) => f && f.id !== selfId && String(f.entity || "").trim() === ent &&
-      String(f.kind || "").trim() === kind && f.unit && f.unit !== unit) || null;
+      String(f.kind || "").trim() === kind && (!lab || String(f.label || "").trim() === lab) && f.unit && f.unit !== unit) || null;
   }
   function exPlanConflict(obj, e) {
     const su = obj.stateUpdate || {};
     for (const u of (su.factsUpdate || [])) {
-      if (!(e.facts || []).some((f) => f.id === u.id)) return "factsUpdate 引用了不存在的事实 id：" + u.id;
+      if (!(e.facts || []).some((f) => f.id === u.id)) return "FACT_INVALID: factsUpdate 引用了不存在的事实 id：" + u.id;
     }
-    if (obj.next !== "finish" && obj.q) {
+    const stages = (e.plan && e.plan.stages) || [];
+    const curIdx = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stages.length - 1));
+    const formal = !!(obj.q && !obj.keepCurrent);
+    if (formal) {
       const dup = exPlanDupQ(e, obj.q);
-      if (dup) return "这一轮的问题和之前问过的几乎一样（问过：「" + String(dup).slice(0, 64) + "」），换一个真正推进的新问题：换角度或换下一个还没证明的完成条件，不要只改几个字";
+      if (dup) return "NO_NEW_ACTION: 这一轮的问题和之前问过的几乎一样（问过：「" + String(dup).slice(0, 64) + "」）；上一轮已解决或已触及该任务时，请使用已有结果作决定，或提供新的必要条件；不要换说法重复同一题";
+      const nxIdx = obj.next === "advance" ? Math.min(curIdx + 1, Math.max(0, stages.length - 1)) : curIdx;
+      const mapErr = exValidateTaskMapping(obj, e, nxIdx, obj.next === "advance" ? "advance" : (obj.mode || "main"));
+      if (mapErr) return mapErr;
+      const fp = exTaskFingerprint({ stageId: (stages[nxIdx] || {}).id || "", targetProduct: obj.targetProduct, thinkingOp: obj.thinkingOp, factRefs: obj.factRefs, decision: obj.decision, remainingNeed: obj.remainingNeed });
+      const prev = (e.taskLog || []).slice(-6).find((x) => x && x.answered && x.fp === fp);
+      if (prev) return "NO_NEW_ACTION: 上一轮已解决「" + (prev.targetProduct || "该任务") + "」，不能把目标、条件、用途和剩余要求都没变的同一任务再出一次；请使用这个结果作决定，或提供新的必要条件";
+      const leak = exCheckAnswerLeak(obj, e);
+      if (leak) return leak;
     }
-    /* UD-1.1 修正2：完成条件申报范围与证据；finish 必须台账全绿 */
-    const curIdx = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, ((e.plan || {}).stages || []).length - 1));
+    /* 完成条件申报范围（第1批沿用现有范围；第2批收紧为「仅本轮原题能证明的 id」） */
     const allowedC = exPlanAllowedCompletion(e, curIdx, obj);
     const covered = Array.isArray(obj.completionCovered) ? obj.completionCovered : [];
     for (const id of covered) {
@@ -26926,7 +27226,6 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     }
     if (covered.length && String(obj.completionEvidence || "").trim().length < 6)
       return "申报 completionCovered 必须同时写 completionEvidence：引用孩子本轮原话里能证明该条件的关键内容";
-    /* UD-1.1 资源/人数类事实：新增必须带 entity，修改必须写 why；第三批：不得改 entity/unit，同实体同类别单位一致 */
     for (const f of (su.factsAdd || [])) {
       if (EX_RESOURCE_KINDS.indexOf(f.kind) >= 0 && !f.entity)
         return "factsAdd 新增 " + f.id + "（" + f.label + "）kind 为「" + f.kind + "」，必须填 entity 标明属于哪个对象（如 氧气@潜艇）";
@@ -26952,24 +27251,20 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       const miss = led.filter((c) => !c.proven);
       if (!led.length || miss.length) return "完成条件台账还没全绿，不能宣布完成：" + (miss.length ? miss.map((c) => c.id + "「" + c.text + "」").join("、") : "台账为空") + "。请继续出题让孩子证明（只有 demonstrated + 证据才算证明）";
     }
-    if (obj.next !== "finish") {
+    if (obj.next !== "finish" && !["pause", "stop", "topic_change"].includes(obj.next)) {
       const numeric = exPlanNumericCheck(obj, e);
       if (numeric) return numeric;
-      /* 只对「要求算出带单位结果」的数字题检查用途；观点/权衡题虽含数字，但不需要交代算式结果的用途。
-         用途语义放宽为一组与决策相关的词，避免把「权衡氧气余量和上浮安全」误判成没说用途（审核 §7）。 */
       const needsCompute = exPlanTokens(obj.q || "").length > 0 &&
         /多少|几|算|计算|得出|结果|一共|总共|要花|需要/.test(obj.q || "");
       if (needsCompute && obj.why && !/用于|用来|决定|判断|选择|安排|出发|够不够|能不能|所以|因此|据此|有用|影响|取舍|权衡|安全|来不及|超|省|留|余量|考虑|才能|直接|关系到|压不坏|带回来|要不要|选|定|知道|明白|够|前提/.test(obj.why))
-        return "这道题要算出带单位的结果，但 why 没写清算出的结果在这趟任务里用来做什么决定；请补上结果的实际用途。";
+        return "DECISION_MISSING: 这道题要算出带单位的结果，但 why 没写清算出的结果在这趟任务里用来做什么决定；请明确该结果影响的具体行动";
     }
-    /* 重规划必须先有孩子确认（任务书 8.3）。
-       冲突检查发生在 exPlanAdvance 之前：本轮 AI 裁判 confirmAnswer:"yes" 时，
-       answered 还没写入，因此把「已有待确认 + 本轮明确同意」视为同等合法，
-       由 exPlanAdvance 落 state 后再实际重规划；仍不允许跳过确认直接 replan。 */
     if (obj.next === "replan") {
       const pc = e.pendingConfirm;
       const confirmed = pc && (pc.answered === "yes" || obj.confirmAnswer === "yes");
       if (!confirmed) return "还没有得到孩子对改变方向的明确确认；请先用 confirm 问一次，等孩子确认后再 replan";
+      if (pc && pc.proposalId && obj.replan && obj.replan.proposalId && obj.replan.proposalId !== pc.proposalId)
+        return "REPLAN_INVALID: replan.proposalId（" + obj.replan.proposalId + "）与待确认候选（" + pc.proposalId + "）不一致；只能提交孩子已经确认的那个候选";
       if (!obj.replan || !obj.replan.stages.length) return "replan 必须给出尚未完成部分的新阶段";
       const cids = ((e.plan && e.plan.completion) || []).map((c) => c.id);
       const rep = {};
@@ -26989,18 +27284,17 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       if (f && f.value !== u.value) {
         const prev = f.value; f.prev = prev; f.value = u.value;
         if (u.num) f.num = u.num; if (u.unit) f.unit = u.unit;
-        f.updatedRound = e.round + 1;
+        f.updatedRound = e.round + 1; f.revision = (Number(f.revision) || 1) + 1; f.source = "event";
         log.push({ type: "update", id: f.id, label: f.label, from: prev, to: u.value, round: e.round + 1 });
       }
     });
     (su.factsAdd || []).forEach((f) => {
-      let id = f.id || ("x" + ((e.facts || []).length + 1));
-      if ((e.facts || []).some((x) => x.id === id)) id = id + "_" + (e.round + 1) + "_" + (e.facts.length + 1);
-      const item = Object.assign({}, f, { id, from: "ai", round: e.round + 1, stage: stageId });
+      const item = Object.assign({}, f, { from: "ai", round: e.round + 1, stage: stageId, source: "event", revision: 1, active: true });
       e.facts.push(item);
-      log.push({ type: "add", id, label: f.label, value: f.value, round: e.round + 1 });
+      log.push({ type: "add", id: item.id, label: f.label, value: f.value, round: e.round + 1 });
     });
-    e.facts = (e.facts || []).slice(0, 30);
+    /* 活跃事实不按数组位置丢弃（A20）：保留全部 active 事实，只清掉明确标为 inactive 的旧条目 */
+    e.facts = (e.facts || []).filter((f) => f && f.active !== false);
     (su.cluesAdd || []).forEach((c) => {
       if ((e.clues || []).indexOf(c) < 0) { e.clues.push(c); log.push({ type: "clue", value: c, round: e.round + 1 }); }
     });
@@ -27016,17 +27310,26 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     e.signals.push(obj.signal); e.signals = e.signals.slice(-8);
     const stages = (e.plan && e.plan.stages) || [];
     const cur = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stages.length - 1));
-    /* 记录孩子表现出的理解程度，不把 with_hint 记成完全掌握。
-       UD-1.1 修正1：overlap 只是「孩子原话与反馈文本重叠度」的审查记录，不参与任何判定。 */
     const lastKidLog = (e.log || []).slice(-1)[0];
     const kidLastText = lastKidLog && lastKidLog.role === "kid" ? String(lastKidLog.text || "") : "";
     const ovNow = kidLastText ? exPlanSim(kidLastText, obj.feedback || "") : 0;
-    e.understanding = (e.understanding || []).concat([{ round: e.round + 1, stage: cur,
-      type: obj.judge.type, status: obj.judge.status, signal: obj.signal,
-      overlap: Math.round(ovNow * 100) / 100, guard: e.childGuardNote || "" }]).slice(-40);
-    /* UD-1.1 修正2：完成条件台账推进。
-       只有 demonstrated + 申报的 id 属于本轮可证明范围 + 证据与孩子本轮原话有实际文本关联，才记为「已证明」；
-       with_hint / attempted / unresolved_but_continue 只记为「已触及」。程序不判断语义真伪，只核验链路。 */
+    e.understanding = (e.understanding || []).concat([{ turnId: obj.turnId || "", round: e.round + 1, stage: cur,
+      intent: obj.intent || "answer", type: obj.judge.type, status: obj.judge.status, resolved: obj.judge.resolved === true,
+      signal: obj.signal, hintUsed: !!(e.current && e.current.hintUsed), overlap: Math.round(ovNow * 100) / 100,
+      guard: e.childGuardNote || "", source: "model_assessment" }]).slice(-40);
+    /* 记录本轮待答任务（第2批据此判断「已解答的同一任务不得重复出题」） */
+    if (e.current && e.current.fingerprint) {
+      e.taskLog = (e.taskLog || []).concat([{ taskId: e.current.taskId || "", fp: e.current.fingerprint,
+        targetProduct: e.current.targetProduct || "", round: e.round + 1, stageId: e.current.stageId || "",
+        answered: ["answer", "mixed", "confirmation"].indexOf(obj.intent) >= 0,
+        resolved: obj.judge.resolved === true, status: obj.judge.status }]).slice(-12);
+    }
+    /* 孩子想暂停、停止或换话题：立即尊重，不推进、不记完成、不追加追问；done 保持 false */
+    if (obj.next === "pause" || obj.next === "stop" || obj.next === "topic_change") {
+      e.pauseState = obj.next === "pause" ? "paused" : "stopped";
+      return obj.next;
+    }
+    /* UD-1.1 修正2：完成条件台账推进（第2批改为逐条证据核验）。 */
     {
       const led = e.completion || [];
       const covered = Array.isArray(obj.completionCovered) ? obj.completionCovered : [];
@@ -27038,27 +27341,29 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
         evOK = kg.some((g) => evN.indexOf(g) >= 0);
       }
       const allowedC = exPlanAllowedCompletion(e, cur, obj);
+      (Array.isArray(obj.completionTouched) ? obj.completionTouched : []).forEach((id) => {
+        const c = led.find((x) => x.id === id);
+        if (c) c.touched = true;
+      });
       covered.forEach((id) => {
         const c = led.find((x) => x.id === id);
         if (!c) return;
         c.touched = true;
         const rec = { round: e.round + 1, status: obj.judge.status, evidence: ev.slice(0, 200), proven: false, guard: e.childGuardNote || "" };
         if (obj.judge.status === "demonstrated" && allowedC.indexOf(id) >= 0 && evOK) {
-          c.proven = true; c.coveredBy = (c.coveredBy || []).concat([e.round + 1]).slice(-6); rec.proven = true;
+          c.proven = true; c.coveredBy = (c.coveredBy || []).concat([e.round + 1]).slice(-6); rec.proven = true; c.proofStatus = "proven";
         }
         c.evidence = (c.evidence || []).concat([rec]).slice(-8);
       });
     }
     const progressed = ["demonstrated", "with_hint"].indexOf(obj.judge.status) >= 0;
-    /* 确认回合：AI 裁判孩子是否明确同意。只有 yes 算同意；no 恢复原题；含糊或追问不算同意。
-       确认期间暂停主任务计数，兜底不替换确认题（第一轮审核 §5）。 */
     if (e.pendingConfirm && !e.pendingConfirm.answered) {
       if (obj.confirmAnswer === "yes") e.pendingConfirm.answered = "yes";
       else if (obj.confirmAnswer === "no") e.pendingConfirm = null;
       else { e.noProgress = 0; e.stageRounds = (e.stageRounds || 0) + 1; return "confirm"; }
     }
     if (obj.confirm && !e.pendingConfirm) {
-      e.pendingConfirm = { reason: obj.confirm.reason, question: obj.confirm.question,
+      e.pendingConfirm = { proposalId: obj.confirm.proposalId || "", reason: obj.confirm.reason, question: obj.confirm.question,
         proposedStages: obj.confirm.proposedStages, originalQ: (e.current && e.current.q) || "",
         at: new Date().toISOString(), answered: "" };
       e.noProgress = 0; e.stageRounds = (e.stageRounds || 0) + 1;
@@ -27068,7 +27373,7 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       const keep = stages.slice(0, cur);
       const fresh = obj.replan.stages.map((s, i) => Object.assign({}, s, { id: "v" + ((e.planVersion || 1) + 1) + "s" + (i + 1), status: "pending" }));
       e.planHistory.push({ version: e.planVersion || 1, at: new Date().toISOString(),
-        reason: obj.replan.reason || e.pendingConfirm.reason || "", confirmed: true,
+        reason: obj.replan.reason || e.pendingConfirm.reason || "", confirmed: true, proposalId: obj.replan.proposalId || "",
         replaced: stages.slice(cur).map((s) => ({ name: s.name, task: s.task })) });
       e.plan.stages = keep.concat(fresh);
       e.planVersion = (e.planVersion || 1) + 1; e.plan.version = e.planVersion;
@@ -27077,7 +27382,6 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       return "replan";
     }
     if (obj.next === "finish") {
-      /* UD-1.1 修正2：done 门禁二次守卫——台账不全绿绝不置 done（exPlanConflict 已先拦截，这里是最后一道程序闸） */
       const ledNow = e.completion || [];
       const allProven = ledNow.length > 0 && ledNow.every((c) => c.proven);
       if (!allProven) { e.stageRounds = (e.stageRounds || 0) + 1; return "stay"; }
@@ -27087,8 +27391,6 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       const st = stages[cur];
       if (st) { st.status = "done"; if (e.tasksDone.indexOf(st.id) < 0) e.tasksDone.push(st.id); }
       if (cur >= stages.length - 1) {
-        /* 不再按「走到最后阶段」自动宣布完成（独立审核 §8 阻断项：木桥假完成）。
-           完成条件由 AI 在下一轮显式 next=finish 收束；程序只把状态标成等待收尾。 */
         e.stageRounds = 0; e.noProgress = 0; e.awaitFinish = true;
         return "stay";
       }
@@ -27096,12 +27398,10 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
       return "advance";
     }
     e.stageRounds = (e.stageRounds || 0) + 1;
-    /* 8 轮无进展兜底：只累积、不强制推进；温和提醒在材料里注入，不打断有效讨论 */
     if (!progressed && ["free_ask", "challenge", "better_plan"].indexOf(obj.signal) >= 0) e.discuss = (e.discuss || 0) + 1;
     e.noProgress = progressed ? 0 : (e.noProgress || 0) + 1;
-    return "stay";
+    return obj.keepCurrent ? "keep" : "stay";
   }
-
   function exPlanWorldText() {
     const t = exActiveTheme();
     const p = (FS && FS.adventure) || {}, pref = (FS && FS.pref) || {};
@@ -27126,16 +27426,23 @@ activity仍在允许列表内且不倒退；新的阶段仍需覆盖所有尚未
     return exThemeById(id) || null;
   }
   function exBlueprintText(bp) {
-    if (!bp) return "【本主题是孩子自己输入的主题，没有预置蓝图】请在输出顶层额外生成 blueprint 对象：domain / basics[] / extensions[] / understand / prereq / later / activities（从 phenomenon→apply→allocate→weigh→express→revise 中按顺序选至少 3 类）/ difficulty。程序会按这个蓝图校验计划（活动顺序、阶段三要素、thinkingOp/priorLink/completionIds）；缺 blueprint 或结构不合规，整份计划会被拒绝重写。";
-    return `【本主题教学蓝图（程序预置，是本次探索的教学约束，不是提示词装饰）】
-主要知识领域：${bp.domain}
-适合孩子的基础知识：${(bp.basics || []).join("；")}
-可能的拓展知识：${(bp.extensions || []).join("；")}
-本次希望孩子理解或运用什么：${bp.understand}
-必须先理解：${bp.prereq}；可以在后面使用：${bp.later}
-本次要经历的思考活动（按顺序，AI 从中选 3-6 个，不得为满足覆盖加无关题目）：
-${(bp.activities || []).map((a, i) => "  " + (i + 1) + ". " + a + " → " + (EX_ACTS[a] || "")).join("\n")}
-难度如何随孩子表现变化：${bp.difficulty}`;
+    if (!bp) return "【本主题是孩子自己输入的主题，没有预置蓝图】请在输出顶层额外生成 blueprint 对象：domain / basics[] / extensions[] / understand / prereq / later / activities（从 phenomenon→apply→allocate→weigh→express→revise 中按顺序选至少 3 类）/ difficulty / knowledgeNodes（2—8 个，每项 {id,text,scope:available|support|explain_first|extension,requires}，requires 引用存在且无环）/ activityRules（{activity,requires,productTypes}）/ misconceptions[] / decisionTargets[]（本主题必须落实的具体成果，≥1条）。程序会按这个蓝图校验计划（活动顺序、知识节点先修、阶段三要素、thinkingOp/priorLink/completionIds/knowledgeIds/usesStageIds/newDemand）；缺 blueprint 或结构不合规，整份计划会被拒绝重写。";
+    const lines = ["【本主题教学蓝图（程序预置，是本次探索的教学约束，不是提示词装饰）】",
+      "主要知识领域：" + bp.domain,
+      "适合孩子的基础知识：" + (bp.basics || []).join("；"),
+      "可能的拓展知识：" + (bp.extensions || []).join("；"),
+      "本次希望孩子理解或运用什么：" + bp.understand,
+      "必须先理解：" + bp.prereq + "；可以在后面使用：" + bp.later,
+      "本次要经历的思考活动（按顺序，AI 从中选 3—6 个，不得为满足覆盖加无关题目）："];
+    (bp.activities || []).forEach((a, i) => lines.push("  " + (i + 1) + ". " + a + " → " + (EX_ACTS[a] || "")));
+    lines.push("难度如何随孩子表现变化：" + bp.difficulty);
+    if (Array.isArray(bp.knowledgeNodes) && bp.knowledgeNodes.length) {
+      lines.push("知识节点（scope：available 可作工具 / support 需温和巩固 / explain_first 先解释再使用 / extension 有兴趣时延伸；requires 是先修节点）：");
+      bp.knowledgeNodes.forEach((k) => lines.push("  - [" + k.id + "] " + k.text + "｜scope：" + k.scope + (k.requires && k.requires.length ? "｜先修：" + k.requires.join("、") : "")));
+    }
+    if (Array.isArray(bp.decisionTargets) && bp.decisionTargets.length) lines.push("本主题必须落实的成果（decisionTargets）：" + bp.decisionTargets.join("；"));
+    if (Array.isArray(bp.misconceptions) && bp.misconceptions.length) lines.push("要避免的错误推断：" + bp.misconceptions.join("；"));
+    return lines.join("\n");
   }
   function exPlanFirstMaterial(e) {
     let scope = "";
@@ -27147,12 +27454,11 @@ ${exBlueprintText(t && t.blueprint)}
 ${exLevelText(e)}
 【四科学业范围（真实档案，知识不超纲；融入主题情境，不出脱离情境的课本题）】
 ${scope}
-【输出要求】一次性输出 JSON：plan（含每阶段 knowledgeGoal/actionProduct/advanceBasis/activity、结构化 facts）+ opening + first，结构见系统提示。`;
+【可用检查器注册表（completion.requiredChecks 只能从这里选；开放表达可填空数组；不得虚构检查名称或自报通过）】
+${exCheckersText()}
+【输出要求】一次性输出 JSON：plan（含 outcomes、completion[productType/requiredChecks]、每阶段 productType/usesStageIds/knowledgeIds/newDemand、结构化 facts）+ opening + first（含 mode/completionIds/targetProduct/factRefs/decision/thinkingOp/remainingNeed），结构见系统提示。`;
   }
-  /* UD-1.1 修正2：本轮允许申报的 completion id 范围。
-     = 当前题（首题）的 completionIds + 当前阶段映射 + 已经到达过的阶段里尚未证明的条件（允许回头补证，
-       避免阶段推进后某个条件再也无法证明）+ next=advance 时并入下一阶段映射。
-     未来阶段的 id 仍不允许提前申报。 */
+  /* UD-1.1 修正2：本轮允许申报的 completion id 范围（第1批沿用；第2批替换为 exPlanProofIds/exPlanNextTaskIds 两个严格范围）。 */
   function exPlanAllowedCompletion(e, cur, obj) {
     const stages = (e.plan && e.plan.stages) || [];
     const out = [];
@@ -27167,13 +27473,18 @@ ${scope}
         if (i === ci || !led || !led.proven) add(id);
       });
     }
-    /* 本轮 next=advance 时给出的下一题属于下一阶段，其 completionIds 允许落在下一阶段映射范围内 */
     if (obj && obj.next === "advance") {
       const nx = stages[ci + 1];
       if (nx && Array.isArray(nx.completionIds)) nx.completionIds.forEach(add);
     }
     if (!out.length) (((stages[ci] || {}).completionIds) || []).forEach(add);
     return out;
+  }
+  /* 下一题可出题范围：某一阶段映射的完成条件（第2批起按 stay/advance/review 分别调用） */
+  function exPlanNextTaskIds(e, idx) {
+    const stages = (e.plan && e.plan.stages) || [];
+    const st = stages[idx];
+    return st && Array.isArray(st.completionIds) ? st.completionIds.slice() : [];
   }
   /* UD-1.1 修正3：儿童输入完整性守卫——只提示风险，不做判定、不拦截、不否定短回答。
      返回风险描述字符串（空串=未发现风险），由材料提示给 AI 结合上下文决定怎么接。 */
@@ -27192,11 +27503,20 @@ ${scope}
     const p = e.plan || {}, stages = p.stages || [];
     const cur = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stages.length - 1));
     const st = stages[cur] || {};
-    const recent = (e.log || []).slice(-8).filter((x) => x && x.role !== "intro")
-      .map((x) => `  ${x.role === "kid" ? "孩子" : "AI"}：${String(x.text || "").slice(0, 280)}`).join("\n");
+    /* 近期对话：AI 行同时带反馈、场景与问题；当前孩子输入只在本轮 user 内容发送一次，不在历史里重复 */
+    const hist = (e.log || []).slice(-10);
+    if (hist.length && hist[hist.length - 1].role === "kid") hist.pop();
+    const recent = hist.filter((x) => x && x.role !== "intro").map((x) => {
+      if (x.role === "kid") return "  孩子：" + String(x.text || "").slice(0, 280);
+      const bits = [];
+      if (x.feedback) bits.push("反馈：" + String(x.feedback).slice(0, 240));
+      if (x.scene) bits.push("场景：" + String(x.scene).slice(0, 160));
+      if (x.text) bits.push("问题：" + String(x.text).slice(0, 240));
+      return "  AI：" + (bits.join("｜") || String(x.text || "").slice(0, 200));
+    }).join("\n");
     const asked = (e.asked || []).slice(-10).map((x, i) => `  ${i + 1}. ${String(x).slice(0, 110)}`).join("\n");
     const facts = (e.facts || []).map((f) =>
-      `  - [${f.id}] ${f.label}：${f.value}${f.num ? "（num=" + f.num + "，unit=" + f.unit + "）" : ""}｜类型：${f.kind || "数量"}${f.entity ? "｜归属：" + f.entity : ""}${f.updatedRound ? "｜第 " + f.updatedRound + " 轮更新" : ""}`).join("\n");
+      `  - [${f.id}] ${f.label}：${f.value}${f.num ? "（num=" + f.num + "，unit=" + f.unit + "）" : ""}｜类型：${f.kind || "数量"}${f.entity ? "｜归属：" + f.entity : ""}${f.property ? "｜属性：" + f.property : ""}${f.dimension ? "｜量纲：" + f.dimension : ""}${f.scope ? "｜范围：" + f.scope : ""}${f.timeBase ? "｜计时基准：" + f.timeBase : ""}${f.updatedRound ? "｜第 " + f.updatedRound + " 轮更新" : ""}`).join("\n");
     const flog = (e.factLog || []).slice(-6).map((x) =>
       `  - 第 ${x.round} 轮 ${x.type === "update" ? "更新" : x.type === "add" ? "新增" : "线索"}：${x.label ? x.label + " " : ""}${x.from ? x.from + " → " : ""}${x.value || x.to || ""}`).join("\n");
     let scope = "";
@@ -27205,7 +27525,6 @@ ${scope}
     const uncNote = unc.length ? ("\n\n【程序软记录：上一轮 feedback 里出现过、但不在事实表里的数字】" + unc.join("、") +
       "\n  - 若只是当场算出的中间结果或换算，不必补记；若代表新的资源/条件/变化，本轮请用 stateUpdate 补记。") : "";
     let bridge = "";
-    /* 主线由 AI 主持：删掉 2 轮/4 轮强制收束，只在连续 8 轮无进展时温和兜底，不打断有效讨论 */
     if ((e.noProgress || 0) >= 8) {
       bridge += "\n【程序温和兜底】已经连续 " + e.noProgress + " 轮没有取得可判断的进展（没有新解释、新依据、新方案或任务变化）。本轮可以温和给一条线索、把问题拆小，或问孩子「要不要先换个角度、还是继续想这个」；不自动推进、不自动重规划；孩子正在认真讨论就继续接住她，不要打断。";
     }
@@ -27213,21 +27532,27 @@ ${scope}
       bridge += "\n【收尾门禁（程序）】计划里所有阶段都已完成，但程序不会按阶段号自动宣布完成。请核对上面的【完成条件】：确实满足，本轮用 next=finish，并在 feedback 里说清最终做成了什么、依据是哪几项已确认事实；若还没满足，继续给出最后一项明确任务（question 不能空）。";
     }
     const pc = e.pendingConfirm;
-    const pcNote = pc ? ("\n\n【待孩子确认的方向变更】原因：" + (pc.reason || "") +
+    const pcNote = pc ? ("\n\n【待孩子确认的方向变更】候选编号：" + (pc.proposalId || "—") + "｜原因：" + (pc.reason || "") +
       "｜确认问题：" + (pc.question || "") + "｜原任务：" + (pc.originalQ || "（无）") +
-      "｜当前状态：" + (pc.answered === "yes" ? "孩子已确认，可用 next=replan 重规划未完成部分（只授权这一版候选）" : "还没确认；请等孩子明确回答，并在本轮 confirmAnswer 里写出你判断的 yes/no；含糊或追问不算同意") +
+      "｜当前状态：" + (pc.answered === "yes" ? "程序已记录孩子同意这一版候选，可用 next=replan 并带同一个 proposalId 提交（只授权这一版候选）" : "还没确认；请等孩子明确回答。confirmAnswer 只是你的建议分类，是否同意以程序记录为准；含糊或追问不算同意") +
       "\n  确认期间主任务计数已暂停，兜底不会替换确认题；孩子拒绝则取消这版候选、恢复原题。") : "";
     const stageLines = stages.map((s, i) =>
-      `  ${i + 1}. ${i === cur ? "▶ 当前｜" : i < cur ? "✓ 已完成｜" : "○ 后续｜"}${s.name}｜任务：${s.task}｜${s.kind}/${s.subject}｜知识点：${s.knowledge || "—"}\n      知识目标：${s.knowledgeGoal || "—"}｜行动产物：${s.actionProduct || "—"}｜进阶依据：${s.advanceBasis || "—"}｜活动：${s.activity}`).join("\n");
+      `  ${i + 1}. ${i === cur ? "▶ 当前｜" : i < cur ? "✓ 已完成｜" : "○ 后续｜"}${s.name}（${s.id}）｜任务：${s.task}｜${s.kind}/${s.subject}｜知识点：${s.knowledge || "—"}｜产物类型：${s.productType || "—"}\n      知识目标：${s.knowledgeGoal || "—"}｜行动产物：${s.actionProduct || "—"}｜进阶依据：${s.advanceBasis || "—"}｜活动：${s.activity}｜思考操作：${s.thinkingOp || "—"}｜用到前序阶段：${(s.usesStageIds || []).join("、") || "—"}｜知识节点：${(s.knowledgeIds || []).join("、") || "—"}\n      本阶段任务映射的完成条件：${(s.completionIds || []).join("、")}`).join("\n");
     const bp = p.blueprint || (exActiveTheme() || {}).blueprint;
-    /* UD-1.1 修正2：完成条件台账（已安排/已触及/已证明）与本轮可证明范围 */
     const led = (e.completion || []).map((c) => {
       const stagesOf = stages.filter((s) => (s.completionIds || []).indexOf(c.id) >= 0).map((s) => s.id);
-      return `  - [${c.id}] ${c.text}｜已安排：${c.planned ? "是" : "否"}｜已触及：${c.touched ? "是" : "否"}｜已证明：${c.proven ? "是" : "否"}｜对应阶段：${stagesOf.join("、") || "（无）"}`;
+      return `  - [${c.id}] ${c.text}｜类型：${c.productType || "—"}｜已安排：${c.planned ? "是" : "否"}｜已触及：${c.touched ? "是" : "否"}｜已证明：${c.proven ? "是" : "否"}｜对应阶段：${stagesOf.join("、") || "（无）"}`;
     }).join("\n");
     const allowedIds = exPlanAllowedCompletion(e, cur);
+    const stayIds = exPlanNextTaskIds(e, cur);
+    const nextIds = exPlanNextTaskIds(e, cur + 1);
     const ml = e.mainline || {};
-    /* UD-1.1 修正3：儿童输入完整性守卫只提示风险，不是判定；由 AI 结合上下文决定怎么接 */
+    const curTask = e.current || {};
+    const products = (e.products || []).slice(-6).map((x) =>
+      `  - [${x.id || "—"}] 第 ${x.acceptedRound || "—"} 轮｜${x.type || "—"}｜${String(x.text || "").slice(0, 120)}｜依据证据：${(x.evidenceIds || []).join("、") || "—"}`).join("\n");
+    const derived = (e.derived || []).slice(-8).map((d) =>
+      d && d.op ? `  - [${d.id || "—"}] ${d.op}（${(d.inputRefs || []).join("、")}）＝ ${d.num || "—"} ${d.unit || ""}${d.verified === false ? "（待复核）" : ""}` :
+        `  - ${d && d.token ? d.token : "—"}（第 ${d && d.round ? d.round : "—"} 轮 feedback 中出现的数字，未登记为结构化推导）`).join("\n");
     const guardNote = e.childGuardNote ? ("\n\n【孩子本轮输入守卫（程序提示，不是判定）】" + e.childGuardNote +
       "\n  - 这只是风险提示：孩子的话在上下文里意思清楚就正常接住；不清楚就追问确认或请她补充；不得只因字少判错，也不得仅凭这几个字给 demonstrated。") : "";
     return `【运行机制】AI 构思和主动推动，程序记住进度，孩子思考表达。计划由 AI 生成、程序保存并每轮全量注入；可以按孩子回答把当前阶段做深，或在孩子确认后调整未完成的后续阶段，但不得丢掉最终目标与完成条件，不得改动已完成任务与已发生事实。
@@ -27237,8 +27562,9 @@ ${scope}
 背景：${p.background}
 孩子身份：${p.role}
 当前情况：${p.situation || "—"}
-最终目标：${p.goal}
-完成条件：${(p.completion || []).map((c) => c.id + "：" + c.text).join("；")}
+最终目标（由 outcomes 生成）：${p.goal}
+承诺的成果 outcomes：${(p.outcomes || []).map((o) => o.id + "：" + o.text + "（" + (o.completionIds || []).join("、") + "）").join("；") || "—"}
+完成条件：${(p.completion || []).map((c) => c.id + "：" + c.text + "｜类型：" + (c.productType || "—") + "｜检查：" + ((c.requiredChecks || []).join("、") || "无")).join("；")}
 约束：${(p.constraints || []).join("；") || "（未写）"}
 预计阶段（共 ${stages.length} 个）：
 ${stageLines}
@@ -27249,19 +27575,37 @@ ${stageLines}
 支线后主线恢复位置：${p.branchReturn || "（按最终目标接回）"}
 ${exBlueprintText(bp)}
 
-【程序保存的结构化事实 / 资源 / 线索（每轮以此为准，数字只能来自这里或本轮申报）】
+【程序保存的结构化事实 / 资源 / 线索（每轮以此为准；关键条件数字只能来自这里、本轮合法新增/变更事件或有效推导）】
 ${facts || "  （还没有）"}
-线索：${(e.clues || []).join("；") || "（还没有）"}
+已发现的线索（clues 是未来可能发现的线索，未发现的不算已确认事实）：${(e.clues || []).join("；") || "（还没有）"}
 近期事实变更：
 ${flog || "  （无）"}${uncNote}${pcNote}${guardNote}
 
+【当前待答任务（本轮孩子回答的是这一题；completionCovered 只能对应它的 completionIds）】
+- 任务号：${curTask.taskId || "—"}｜模式：${curTask.mode || "main"}｜阶段：${curTask.stageId || st.id || "—"}｜计划版本：v${curTask.planVersion || e.planVersion || 1}
+- 场景：${curTask.scene || "—"}
+- 问题：${curTask.q || "—"}
+- 内部判据 key（不给孩子看）：${curTask.key || "—"}
+- 为什么要问 / 结果用途：${curTask.why || "—"}
+- 本题要取得的产物 targetProduct：${curTask.targetProduct || "—"}｜还差的一步 remainingNeed：${curTask.remainingNeed || "—"}｜思考操作：${curTask.thinkingOp || "—"}
+- 本题映射的完成条件 completionIds：${(curTask.completionIds || []).join("、") || "—"}｜引用事实 factRefs：${(curTask.factRefs || []).join("、") || "—"}
+- 是否已使用提示 hintUsed：${curTask.hintUsed ? "是（借助提示的完成不能当作独立证明，只能记 with_hint/已触及）" : "否"}
+
+【主线待交付（程序保存的原任务快照）】${ml.pendingTask ? ("任务号 " + (ml.pendingTask.taskId || "—") + "｜问题：" + String(ml.pendingTask.q || "").slice(0, 160) + "｜待交付产物：" + (ml.pendingTask.targetProduct || ml.expectedProduct || "—") + "｜剩余：" + (ml.pendingTask.remainingNeed || "—") + "｜是否挂起：" + (ml.suspended ? "是" : "否")) : "（无额外快照：当前显示的任务就是主线任务）"}
+
+【已确认成果（程序接纳的孩子行动产物）】
+${products || "  （还没有）"}
+【有效推导（可复算；未登记为推导的数字不能当来源）】
+${derived || "  （无）"}
+
 【完成条件台账（程序维护：已安排＝计划里有阶段负责；已触及＝孩子讨论过；已证明＝孩子给出了足以支持该条件的理解证据）】
 ${led || "  （无）"}
-【本轮可证明的完成条件（completionCovered 只能从这里选）】${allowedIds.join("、") || "（无）"}
-【主线状态（程序）】当前阶段：${st.name || "—"}｜本阶段起始轮次：${ml.sinceRound || "—"}｜待答问题：${(e.current && e.current.q) || ml.pendingQuestion || "—"}
+【本轮可证明的完成条件（completionCovered 只能从这里选；不得使用下一阶段或下一道题的条件）】${allowedIds.join("、") || "（无）"}
+【下一题可出题范围】stay/support/review 用当前阶段映射：${stayIds.join("、") || "（无）"}｜advance 用下一阶段映射：${nextIds.join("、") || "（无，已是最后阶段）"}｜confirm 只问是否同意候选
+【主线状态（程序）】当前阶段：${st.name || "—"}（${st.id || "—"}）｜本阶段起始轮次：${ml.sinceRound || "—"}｜待答问题：${(e.current && e.current.q) || ml.pendingQuestion || "—"}
 
 【状态更新规矩】
-- 条件数字必须来自上面事实表，或写进 stateUpdate.factsAdd / factsUpdate 申报（含 num/unit/kind）；feedback 里当场算出的中间结果可以直接写，程序会软记录核对，不会打断对话。
+- 关键条件数字必须来自上面事实表，或写进 stateUpdate.factsAdd / factsUpdate / events 申报，或来自已校验的 derivations；不能把计划文字、未知信息、可能线索、内部判据或 feedback 里随口出现的数字当来源。
 - factsUpdate 只能改上面列出的 id，且单位必须一致；人数/资源总量/消耗速率/资源变化类事实修改必须写 why，且不得改 entity 或 unit（等值换算写在 feedback 里）；同一归属对象（entity）同类事实必须用同一单位；无变化填空数组。
 - 每道题都要和本任务的题材、条件、已发生事实连得上，不能另起一个无关题库。
 - 孩子质疑题目时先检查题目本身；条件不足就承认并补全，不要把模型错误算成孩子答错。
@@ -27271,14 +27615,13 @@ ${e.intro ? String(e.intro.text).slice(0, 700) : "（无）"}
 【上一轮问孩子的问题】${e.current ? e.current.q : "（还没有）"}
 【已经问过的问题，不要重复、不要换说法绕回同一题】
 ${asked || "  （还没有）"}
-【最近几轮真实对话（按时间）】
+【最近几轮真实对话（按时间；不含本轮孩子这句）】
 ${recent || "（还没有）"}
 ${bridge}
 ${exLevelText(e)}
 【四科学业范围（真实档案，知识不超纲）】
 ${scope}`;
   }
-
   function exPlanPushKid(e, kidText) {
     const lastT = FS.turns[FS.turns.length - 1];
     const already = e.pending && e.pending === kidText && lastT && lastT.role === "kid" && lastT.text === kidText;
@@ -27314,6 +27657,7 @@ ${scope}`;
     e.configNeeded = false;
     EX_BUSY = true; FS_BUSY = true;
     e.fail = false; e.failWhy = "";
+    e.requestState = "generating";
     if (!isGen && kidText) {
       if (!e.pending || e.pending !== kidText) e.pending = kidText;
       exPlanPushKid(e, kidText);
@@ -27324,13 +27668,13 @@ ${scope}`;
     const t = exActiveTheme();
     if (isGen) {
       sys = FS_BASE_RULES + "\n\n" + EX_PLAN_FIRST_SYS + "\n\n" + exPlanFirstMaterial(e);
-      user = "现在开始这一次任务：先按教学蓝图设计完整内部计划，再写简短开场和第一项任务。只输出 JSON。";
+      user = "现在开始这一次任务：先按教学蓝图设计完整内部计划（outcomes → completion → stages → facts），再写简短开场和第一项正式任务。只输出 JSON。";
     } else {
       /* UD-1.1 修正3：每轮先算儿童输入完整性守卫（只写提示，不判定、不拦截） */
       e.childGuardNote = exPlanChildGuard(kidText, e);
       sys = FS_BASE_RULES + "\n\n" + EX_PLAN_HOST_SYS + "\n\n" + exPlanMaterial(e);
       user = "孩子刚才说：" + String(kidText).slice(0, 600) +
-        "\n按规则一次完成：feedback + signal + judge + next + 下一轮 scene/question + stateUpdate（无变化填空数组）；需要改变主要方向时先用 confirm。只输出 JSON。";
+        "\n请按系统提示完成本轮主持：feedback + intent + signal + judge（含 resolved/basis）+ completionTouched/completionCovered/evidenceItems + product + next（含 mode/keepCurrent/returnToMain）+ 下一题（如需出题）+ stateUpdate（factsAdd/factsUpdate/cluesAdd/events/derivations）。只输出 JSON。";
     }
     const askOnce = async (s, u, maxTok, temp) => {
       const t0 = performance.now();
@@ -27347,7 +27691,7 @@ ${scope}`;
     };
     try {
       if (isGen) {
-        let r = await askNet(sys, user, 3400, 0.8);
+        let r = await askNet(sys, user, 5200, 0.8);
         ms = r.ms;
         const isCustom = !!(t && t.custom);
         let pf = exNormalizePlanFirst(r.o, t && t.blueprint, isCustom);
@@ -27355,8 +27699,8 @@ ${scope}`;
         if (!pf) {
           cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题未通过程序校验，重试一次");
           const sys2 = sys + "\n\n【上一次输出未通过程序校验】" + (conflict || "缺少必需字段或结构不合规") +
-            "。请严格按 JSON 结构重写：plan 含 title/background/role/situation/goal/completion(1—4 条带唯一 id 的数组，如 [{\"id\":\"c1\",\"text\":\"...\"}])/constraints/stages(3-6 个，每个含 knowledgeGoal/actionProduct/advanceBasis/activity/thinkingOp/priorLink/completionIds，相邻阶段 thinkingOp 不得相同)/facts(≥2 条带 num/unit/kind，人数/资源总量/消耗速率/资源变化类必须带 entity)/unknowns/resources/clues/variations/branchReturn；所有 completion 的 id 至少被一个阶段覆盖；opening 简短不剧透；first 只问一个主要问题，条件数字必须来自 facts，并带 completionIds（属于第一阶段映射范围）。" + (isCustom ? "本主题是自定义主题：顶层还必须输出合法的 blueprint 对象。" : "");
-          r = await askNet(sys2, user, 3400, 0.65);
+            "。请严格按系统提示的输出结构重写：plan 含 outcomes(1—4项，每项 {id,text,completionIds})、completion(1—4条，每条 {id,text,productType,requiredChecks})、stages(3—6个，每个含 knowledgeGoal/actionProduct/advanceBasis/activity/thinkingOp/priorLink/completionIds/productType/usesStageIds/knowledgeIds/newDemand；相邻阶段 thinkingOp 不同；除第一阶段外 usesStageIds 非空、newDemand≥4字)、facts(2—12条，每条含 id/label/value/num/unit/kind/entity/property/dimension/scope/timeBase；id 不得重复；num/unit 与 value 一致)；所有 completion 被阶段覆盖且属于某项 outcome；opening 简短不剧透；first 含 scene/question/why/key/hint/judgeType/mode/completionIds/targetProduct/factRefs/decision/thinkingOp/remainingNeed，条件数字必须来自 plan.facts 并由 factRefs 引用。" + (isCustom ? "本主题是自定义主题：顶层还必须输出合法 blueprint（含 knowledgeNodes 2—8个/activityRules/decisionTargets）。" : "");
+          r = await askNet(sys2, user, 5200, 0.65);
           ms = r.ms;
           pf = exNormalizePlanFirst(r.o, t && t.blueprint, isCustom);
           if (pf && pf.conflict) { conflict = pf.conflict; pf = null; }
@@ -27370,22 +27714,25 @@ ${scope}`;
         }
         e.plan = pf.plan; e.planVersion = 1; e.stage = 0; e.stageRounds = 0; e.noProgress = 0; e.discuss = 0;
         e.tasksDone = []; e.asked = []; e.facts = pf.plan.facts.map((f) => Object.assign({}, f));
-        e.clues = (pf.plan.clues || []).slice(); e.factLog = []; e.changes = []; e.proposals = [];
+        /* 初始线索为空：clues 是未来可能发现的线索，不能当成已经发现的事实；按情节实际揭示再写入 */
+        e.clues = []; e.factLog = []; e.changes = []; e.proposals = []; e.products = []; e.branchStack = [];
+        e.taskLog = []; e.acceptedTurns = []; e.unclaimed = []; e.derived = [];
         e.planHistory = []; e.understanding = []; e.pendingConfirm = null; e.current = null;
-        e.round = 0; e.done = false; e.configNeeded = false;
-        /* UD-1.1 修正2：完成条件台账初始化（已安排） */
-        e.completion = pf.plan.completion.map((c) => ({ id: c.id, text: c.text, planned: true, touched: false, proven: false, coveredBy: [], evidence: [] }));
-        e.mainline = { stageId: (pf.plan.stages[0] || {}).id || "s1", sinceRound: 1, pendingQuestion: pf.first.q || "" };
+        e.round = 0; e.done = false; e.configNeeded = false; e.pauseState = "active";
+        e.pendingTurn = null; e.finishRecord = null; e.failure = null; e.requestState = "idle";
+        /* UD-1.1 修正2 / UD-1.2：完成条件台账初始化（已安排；类型与检查器来自计划） */
+        e.completion = pf.plan.completion.map((c) => ({ id: c.id, text: c.text, productType: c.productType, planned: true, touched: false, proven: false, proofStatus: "none", coveredBy: [], evidence: [], acceptedEvidenceIds: [] }));
+        e.mainline = { stageId: (pf.plan.stages[0] || {}).id || "s1", sinceRound: 1, taskId: pf.first.taskId || "", planVersion: 1,
+          pendingQuestion: pf.first.q || "", pendingTask: Object.assign({}, pf.first), expectedProduct: pf.first.targetProduct || "",
+          remainingNeed: pf.first.remainingNeed || "", returnReason: "", suspended: false };
         e.childGuardNote = "";
-        e.unclaimed = exPlanUnclaimedTokens([pf.opening, pf.first.q, pf.first.scene].join(" "),
-          { plan: pf.plan, facts: pf.plan.facts, clues: pf.plan.clues || [], intro: { text: pf.opening } }, pf.plan.facts);
         exPlanPlayIntro(e, pf.opening);
         obj = pf.first; obj.stage = 0; obj.planVersion = 1;
         e.current = obj; e.round = 1;
         if (obj.q) e.asked.push(obj.q.slice(0, 160));
         e.log.push({ role: "ai", text: obj.q, scene: obj.scene, feedback: "", kind: obj.kind, why: obj.why,
           key: obj.key, judgeType: obj.judgeType, signal: "start", next: "stay", subject: obj.subject,
-          stage: 0, round: e.round, planVersion: 1, at: obj.at, change: null });
+          taskId: obj.taskId, stage: 0, round: e.round, planVersion: 1, at: obj.at, change: null });
         fsSave();
         cwApiLog("plan_create", ms, true, "《" + pf.plan.title + "》" + pf.plan.stages.length + " 阶段 / " + pf.plan.facts.length + " 条结构化事实 / 蓝图活动 " + [...new Set(pf.plan.stages.map((s) => s.activity))].join(","));
         exPaint(); fsScroll(); speak(obj.q, { key: "plan|" + FS.key + "|" + e.round });
@@ -27395,16 +27742,16 @@ ${scope}`;
       let r = await askNet(sys, user, 2400, 0.8);
       ms = r.ms;
       obj = exNormalizePlanHost(r.o, e);
-      if (obj) { conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
-      else conflict = (typeof EX_PLAN_LAST_ERR === "string" && EX_PLAN_LAST_ERR) ? EX_PLAN_LAST_ERR : "返回的 JSON 缺字段或不合规（feedback/signal/judge/next/question/stateUpdate）";
+      if (obj) { obj.turnId = "t" + ((Number(e.round) || 0) + 1); conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
+      else conflict = (typeof EX_PLAN_LAST_ERR === "string" && EX_PLAN_LAST_ERR) ? EX_PLAN_LAST_ERR : "返回的 JSON 缺字段或不合规（feedback/signal/intent/judge/next/completionIds 等）";
       if (!obj) {
         cwApiLog("plan_round", ms, false, conflict + "，重写一次");
         const sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict +
-          "。被拒后的重写规则：①把冲突里点名的数字从 scene/question 中彻底删掉，或先写进 stateUpdate.factsAdd（含 label/value/num/unit/kind）再在题面使用；②feedback 里算出的中间结果必须写出数字，程序才记作可引用来源；③单位一致；④问题要新、只问一个主要问题且有思考目标——若被拒原因是「问题几乎一样」，不要换说法重复上一题，要换成当前阶段还没完成的另一个推进点（新决定/新信息/新计算/新方案），并在 why 写清它和上一题的不同；⑤改变方向要先确认；⑥completionCovered 只能填材料【本轮可证明的完成条件】里的 id 并附 completionEvidence，不确定就留空。只输出 JSON。";
+          "。被拒后的重写规则：按拒因前缀逐条修正（PLAN_*/TASK_*/OUTCOME_MAP_INVALID/NO_NEW_ACTION/ANSWER_LEAK/NUMBER_SOURCE_INVALID/FACT_INVALID/EVENT_INVALID/DERIVATION_INVALID/EVIDENCE_INVALID/REPLAN_INVALID/CONFIRM_INVALID/NON_TASK_HAS_QUESTION 等）；只改被指出的问题，不要删掉其它必需字段；条件数字只能来自事实表、本轮申报或合法推导；新任务的 completionIds 只能取材料【下一题可出题范围】；completionCovered 只能取材料【本轮可证明的完成条件】并附逐字 quote，不确定就留空；finish/pause/stop/topic_change 不得附带新问题。只输出 JSON。";
         r = await askNet(sys2, user, 2400, 0.6);
         ms = r.ms;
         obj = exNormalizePlanHost(r.o, e);
-        if (obj) { conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
+        if (obj) { obj.turnId = "t" + ((Number(e.round) || 0) + 1); conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
       }
       fsWait(false); FS_BUSY = false; EX_BUSY = false;
       if (ep0 !== FS_EP || !FS || !exEnsure()) return false;
@@ -27419,45 +27766,86 @@ ${scope}`;
       const unclaimedNow = exPlanUnclaimed(obj, e);
       exPlanApplyState(e, obj, stageId);
       e.unclaimed = unclaimedNow;
-      e.derived = (e.derived || []).concat(unclaimedNow.map((tk) => ({ token: tk, round: e.round + 1, from: "feedback" }))).slice(-24);
+      const newDer = (obj.stateUpdate && Array.isArray(obj.stateUpdate.derivations)) ? obj.stateUpdate.derivations : [];
+      e.derived = (e.derived || []).concat(unclaimedNow.map((tk) => ({ token: tk, round: e.round + 1, from: "feedback" })))
+        .concat(newDer.map((d) => Object.assign({ round: e.round + 1, verified: false, source: "model" }, d))).slice(-24);
       const act = exPlanAdvance(e, obj);
       if (live) live.textContent = obj.feedback;
       FS.turns.push({ role: "ai", text: obj.feedback, at: new Date().toISOString() });
       fsUpdateState(kidText, obj.feedback);
       e.round += 1;
       e.pending = "";
-      /* confirm 优先：想改变主要方向时，把确认问题作为当前题问孩子，不直接重规划 */
+      const prevCur = e.current || null;
+      const isPauseStop = act === "pause" || act === "stop" || act === "topic_change";
+      const keepOld = isPauseStop || obj.keepCurrent === true || act === "keep";
       let curQ = obj.q;
-      if (obj.confirm && e.pendingConfirm && !e.pendingConfirm.answered) curQ = obj.confirm.question;
-      /* UD-1.1 修正2：主线状态（程序维护，随 FS.explore 持久化，刷新可恢复待答问题） */
+      let nextTask = null;
+      if (act === "finish") {
+        nextTask = null;
+      } else if (keepOld) {
+        nextTask = prevCur;
+        curQ = prevCur ? prevCur.q : "";
+      } else if (obj.confirm && e.pendingConfirm && !e.pendingConfirm.answered) {
+        curQ = obj.confirm.question;
+        nextTask = { taskId: "confirm:" + (e.pendingConfirm.proposalId || "p"), stageId, planVersion: e.planVersion || 1, mode: "confirm",
+          q: curQ, scene: obj.scene || "先别急着往下走，我们确认一下方向。", feedback: "", kind: obj.kind, subject: obj.subject,
+          why: obj.why || "确认是否采用候选方向", key: obj.key || "孩子明确同意或拒绝", hint: obj.hint || "想一想：新方向会改变什么，又会保留什么？",
+          judgeType: "scheme", completionIds: [], targetProduct: "确认是否采用新方向", factRefs: [],
+          decision: "决定是否按候选方向重规划未完成部分", thinkingOp: "比较权衡", remainingNeed: "明确回答同意还是按原计划继续",
+          hintUsed: false, signal: obj.signal, next: "stay", at: obj.at, fingerprint: "" };
+      } else {
+        const stg = (e.plan && e.plan.stages) || [];
+        const si = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stg.length - 1));
+        const sid = (stg[si] || {}).id || ("s" + (si + 1));
+        nextTask = Object.assign({}, obj, { q: curQ, taskId: "v" + (e.planVersion || 1) + ":t" + e.round, stageId: sid, planVersion: e.planVersion || 1, hintUsed: false });
+        nextTask.fingerprint = exTaskFingerprint(nextTask);
+      }
+      /* 主线快照（程序维护，随 FS.explore 持久化；确认/追问/暂停时保留原主线任务） */
       {
-        const stg = ((e.plan && e.plan.stages) || []);
+        const stg = (e.plan && e.plan.stages) || [];
         const si = Math.min(Math.max(0, Number(e.stage) || 0), Math.max(0, stg.length - 1));
         const sid = (stg[si] || {}).id || ("s" + (si + 1));
         const prevMl = e.mainline || {};
-        const nextQ = act === "finish" ? "" : ((obj.confirm && e.pendingConfirm && !e.pendingConfirm.answered) ? obj.confirm.question : (curQ || obj.q || ""));
-        e.mainline = { stageId: sid, sinceRound: prevMl.stageId === sid ? (prevMl.sinceRound || e.round) : e.round, pendingQuestion: nextQ };
+        const mainTask = (nextTask && nextTask.mode !== "confirm") ? nextTask : (prevMl.pendingTask || prevCur || null);
+        e.mainline = {
+          stageId: sid,
+          sinceRound: prevMl.stageId === sid ? (prevMl.sinceRound || e.round) : e.round,
+          taskId: (mainTask && mainTask.taskId) || "",
+          planVersion: e.planVersion || 1,
+          pendingQuestion: act === "finish" ? "" : (keepOld ? (prevCur ? prevCur.q : "") : (curQ || obj.q || "")),
+          pendingTask: mainTask ? Object.assign({}, mainTask) : null,
+          expectedProduct: (mainTask && mainTask.targetProduct) || "",
+          remainingNeed: (mainTask && mainTask.remainingNeed) || "",
+          returnReason: obj.returnToMain ? "孩子追问后回到主线" : "",
+          suspended: isPauseStop
+        };
       }
-      if (curQ) e.asked.push(curQ.slice(0, 160));
+      if (curQ && !keepOld) e.asked.push(curQ.slice(0, 160));
       e.asked = (e.asked || []).slice(-24);
       if (act === "finish") {
         e.current = null; e.done = true;
+        e.finishRecord = { at: new Date().toISOString(), planVersion: e.planVersion || 1,
+          completion: (e.completion || []).map((c) => ({ id: c.id, text: c.text, proven: !!c.proven })),
+          products: (e.products || []).slice(-6) };
         e.log.push({ role: "ai", text: "", scene: "", feedback: obj.feedback, kind: obj.kind, why: obj.why,
           key: obj.key, judgeType: obj.judgeType, signal: obj.signal, next: "finish", subject: obj.subject,
-          stage: stageBefore, round: e.round, planVersion: e.planVersion, at: obj.at, change: null, done: true });
+          judge: obj.judge, stage: stageBefore, round: e.round, planVersion: e.planVersion, at: obj.at, change: null, done: true });
       } else {
-        e.current = Object.assign({}, obj, { q: curQ });
-        e.log.push({ role: "ai", text: curQ, scene: obj.scene, feedback: obj.feedback, kind: obj.kind, why: obj.why,
-          key: obj.key, judgeType: obj.judgeType, signal: obj.signal, next: obj.next, subject: obj.subject,
+        e.current = nextTask;
+        e.log.push({ role: "ai", text: curQ, scene: keepOld ? "" : obj.scene, feedback: obj.feedback, kind: obj.kind, why: obj.why,
+          key: obj.key, judgeType: obj.judgeType, signal: obj.signal, next: obj.next, intent: obj.intent, mode: obj.mode, subject: obj.subject,
           judge: obj.judge, completion: { covered: obj.completionCovered || [], evidence: obj.completionEvidence || "" },
+          evidenceItems: obj.evidenceItems || [], taskId: (nextTask && nextTask.taskId) || "",
           stage: Number(e.stage) || 0, round: e.round, planVersion: e.planVersion,
           at: obj.at, change: null });
       }
+      e.requestState = "idle"; e.failure = null;
+      e.acceptedTurns = (e.acceptedTurns || []).concat([{ round: e.round, turnId: obj.turnId, intent: obj.intent, signal: obj.signal, act }]).slice(-60);
       fsSave();
       cwApiLog("plan_round", ms, true,
-        "第" + e.round + "轮/阶段" + ((Number(e.stage) || 0) + 1) + "/" + obj.signal + "/" + obj.judge.type + ":" + obj.judge.status + "/" + obj.next + "/" + act);
+        "第" + e.round + "轮/阶段" + ((Number(e.stage) || 0) + 1) + "/" + obj.intent + "/" + obj.signal + "/" + obj.judge.type + ":" + obj.judge.status + "/" + obj.next + "/" + act);
       exPaint(); fsScroll();
-      if (curQ) speak(curQ, { key: "plan|" + FS.key + "|" + e.round });
+      if (curQ && !keepOld) speak(curQ, { key: "plan|" + FS.key + "|" + e.round });
       return true;
     } catch (err) {
       fsWait(false); FS_BUSY = false; EX_BUSY = false;
@@ -27473,9 +27861,11 @@ ${scope}`;
     if (!e) return;
     e.fail = true; e.failWhy = String(why || "这一轮没接好").slice(0, 400);
     e.configNeeded = false; e.pendingConfirm = e.pendingConfirm || null;
+    e.requestState = "failed";
+    e.failure = { kind: exFailKind(e.failWhy).kind, code: "", phase: isGen ? "generate" : "host", retryable: true,
+      turnId: (e.pendingTurn && e.pendingTurn.id) || null };
     fsSave(); exPaint();
   }
-
   /* ===== UD-1.1 第 4 批（F.2）：失败态分类展示 =====
      只把 classifyFail 产出的文案归类，决定标题、说明与按钮顺序；不改 classifyFail 字节。
      原则：不管哪一类失败，都保留当前主题与已有进度，重试不清空；分类只帮孩子/家长知道下一步点哪里。 */
@@ -28256,6 +28646,17 @@ ${scope}
     normalizeHost: (o) => exNormalizePlanHost(o, exEnsure() || { facts: [], asked: [], plan: null }),
     failKind: (w) => exFailKind(w || ""),
     caseEnter: (id) => exCaseEnter(id),
+    /* UD-1.2 第1批钩子：契约字段与严格校验（只读/纯函数，不触网） */
+    normalizeFirst: (o, bp, isCustom) => exNormalizePlanFirst(o || {}, bp || null, Boolean(isCustom)),
+    normalizePlan: (o, bp) => exNormalizePlan(o || {}, bp || null),
+    lastPlanErr: () => String(EX_PLAN_LAST_ERR || ""),
+    outcomes: () => (((exEnsure() || {}).plan || {}).outcomes || []).slice(),
+    completionDefs: () => (((exEnsure() || {}).plan || {}).completion || []).slice(),
+    taskLog: () => ((exEnsure() || {}).taskLog || []).slice(),
+    nextTaskIds: (i) => exPlanNextTaskIds(exEnsure() || { plan: null }, i == null ? (Number((exEnsure() || {}).stage) || 0) : i),
+    blueprintPath: (bp, stages) => exValidateBlueprintPath(bp || null, stages || []),
+    checkers: () => exCheckersText(),
+    fingerprint: (t) => exTaskFingerprint(t || {}),
     intro: () => (exEnsure() || {}).intro || null,
     introSpec: () => exIntroSpec(),
     introText: () => exIntroText(exIntroSpec()),
