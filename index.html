@@ -29048,7 +29048,7 @@ ${scope}`;
      - 输入框：复用面板底部 #fsInput（可打字、可编辑、可刷新保留草稿、Enter 发送、Shift+Enter 换行）。
      - 旧 plan/quest 机制保留为休眠代码（不展示、不删除），不影响本模式。
      ===================================================================== */
-  var EX_STORY_VER = "v3";
+  var EX_STORY_VER = "v3.1";
   var EX_STORY_DEFAULT_COUNT = 4;
   var EX_STORY_AUTO_T = null;
   var EX_STORY_DRAFT_T = null;
@@ -29056,6 +29056,10 @@ ${scope}`;
 
   function exStoryOn() {
     return !!(FS && FS.explore && FS.explore.case === "story");
+  }
+  /* 旧版弱模式（plan / quest）不再可达；moon 等只读兼容案例不在此列 */
+  function exStoryOldMode(c) {
+    return c === "plan" || c === "quest";
   }
   function exStoryClean(s, n) {
     return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
@@ -29071,16 +29075,30 @@ ${scope}`;
   /* 旧版固定主题数据一次性清掉：不再展示、不再恢复旧进度（不动通道配置与 ROOT/V5 存档） */
   function exStoryCleanupLegacy() {
     try {
-      if (localStorage.getItem("qq.v2.ex.storyv3") === "1") return;
+      /* 旧版自由故事/旧 plan 存档一律清掉（只保留故事闯关存档）；每次加载都检查，不只做一次 */
       const saved = fsRead();
       if (saved && !(saved.explore && saved.explore.case === "story")) localStorage.removeItem("qq.v2.fs");
       const s = cwStore();
+      if (s.exCase && s.exCase !== "story") delete s.exCase;
+      if (s.exCase === "story" && !(saved && saved.explore && saved.explore.case === "story")) delete s.exCase;
+      if (localStorage.getItem("qq.v2.ex.storyv3") === "1") { cwWriteStore(s); return; }
       if (Array.isArray(s.worlds) && s.worlds.length) s.worlds = [];
-      if (s.exCase) delete s.exCase;
       s.pendingTheme = ""; s.pendingThemeObj = null;
       cwWriteStore(s);
       localStorage.setItem("qq.v2.ex.storyv3", "1");
     } catch (e) { /* 存储不可用时忽略 */ }
+  }
+  /* 旧版界面兜底：只要探索状态不是故事闯关，立刻清掉旧存档、关掉面板、回到搭建入口 */
+  function exStoryResetLegacy() {
+    try {
+      FS = null;
+      const saved = fsRead();
+      if (saved && !(saved.explore && saved.explore.case === "story")) localStorage.removeItem("qq.v2.fs");
+      const s = cwStore();
+      if (s.exCase && s.exCase !== "story") { delete s.exCase; cwWriteStore(s); }
+    } catch (e) {}
+    try { if (typeof closeSheet === "function") closeSheet(); } catch (e1) {}
+    try { if (typeof paintPicker === "function") paintPicker(); } catch (e2) {}
   }
   try { exStoryCleanupLegacy(); } catch (e0) {}
 
@@ -29126,6 +29144,7 @@ ${scope}`;
    - "wrong"：说错了或答非所问；不要直接公布答案，给一点提示让他再想想，advance 必须 false；
    - "challenge"：孩子在质疑题目本身、追问别的事或提出新想法；先认真回应他，再把话题接回本关，advance 必须 false（除非他同时把这一关答对了）。
 3. 不要一次问两个问题；不要让孩子自己编故事；不评分、不扣分、不说教。
+3-0. 如果孩子只说了「开始」「好」「嗯」「继续」「可以」这类没有回答问题的词，不要重新介绍整趟任务、不要重复最终目标、不要说「现在正式开工」这类开场白，直接用一句话（不超过 30 字）把本关问题原样或更短地再问一遍；verdict 写 "partial"，advance 写 false，newQuestion 写空字符串。
 3-1. 如果材料里写「本关已尝试次数」已经到 2 次或更多，只要孩子说出了和本关相关的合理想法，就判 right（或 partial 且 advance 写 true）让他过关，不要一直把他留在同一关；如果题目本身缺了条件、孩子答不出来，直接承认题面没说清，把条件补给他，再判 partial + advance=true 带他往前走。
 4. 道具：如果孩子用到了本关道具或背包里的道具，把 itemUsed 写 true 并在 reply 里点出他怎么用的；没用就写 false。
 5. 孩子问的内容和本关无关时，先用一两句认真回答，再把话题接回当前关卡的问题。
@@ -29281,7 +29300,7 @@ ${scope}`;
       return `<button type="button" class="ex-b-cbtn${n === cnt ? " is-on" : ""}" data-ex-story-count="${n}">${n} 关</button>`;
     }).join("");
     return `<div class="ex-builder" id="exBuilder">
-      <div class="ex-b-head"><b>搭一个你想去的世界</b><span>你出主题，AI 构思整趟闯关：故事简介、目标、关卡数量、道具；出发后由 AI 一关一关带着你往下走。</span></div>
+      <div class="ex-b-head"><b>搭一个你想去的世界<em class="ex-b-ver">故事闯关 v3.1</em></b><span>你出主题，AI 构思整趟闯关：故事简介、目标、关卡数量、道具；出发后由 AI 一关一关带着你往下走。</span></div>
       <div class="ex-b-field"><label for="exBuildTheme">我想去的世界</label>
         <textarea id="exBuildTheme" rows="2" maxlength="60" placeholder="例如：海底火山、会说话的树、给外星人修一座桥……"></textarea></div>
       <div class="ex-b-field"><label>想要几关</label>
@@ -29447,7 +29466,7 @@ ${scope}`;
     e2.storyLog = []; e2.storyUsed = []; e2.storyBag = []; e2.storyAsked = [];
     e2.fail = false; e2.failWhy = ""; e2.requestState = "idle"; e2.draft = ""; e2.pendingAnswer = "";
     FS.title = story.title; FS.setting = "故事简介：" + story.intro + "\n目标：" + story.goal;
-    fsSave(); exPaint(); fsScroll();
+    fsSave(); exPaint();
     return true;
   }
 
@@ -29463,7 +29482,7 @@ ${scope}`;
     e.storyAsked = [st.q]; e.storyStay = 0;
     e.storyBag = exStoryBag(story, 0).map(function (x) { return x.id; });
     e.storyUsed = []; e.storyLog = []; e.round = 0; e.draft = ""; e.pendingAnswer = "";
-    fsSave(); exPaint(); fsScroll();
+    fsSave(); exPaint();
     try { exSpeak(st.q, { key: "story|" + FS.key + "|" + e.round + "|" + (e.storyStage + 1), force: true }); } catch (e0) {}
     return true;
   }
@@ -29600,12 +29619,11 @@ ${scope}`;
       e2.current = { q: nq, scene: cur.scene || "", task: cur.task || "", stageId: cur.stageId || "", hint: cur.hint || "", key: cur.key || "", itemId: cur.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: !!obj.newQuestion };
       sayText.push(obj.reply, obj.newQuestion ? "" : (cur.q || ""));
     }
-    /* 对话记录：进 FS.turns（刷新后还在）+ 当前页面气泡 */
+    /* 对话记录：只进 FS.turns（刷新后还在）；页面由闯关卡统一显示，不再往旧聊天流里加气泡 */
     FS.turns = (FS.turns || []).concat([{ role: "kid", text: text, at: new Date().toISOString() }, { role: "ai", text: obj.reply, at: new Date().toISOString() }]).slice(-60);
-    try { if (typeof fsAddBubble === "function") { fsAddBubble("kid", text); fsAddBubble("ai", obj.reply); } } catch (e3) {}
     fsSave();
     cwApiLog("story_round", ms, true, "第" + e2.round + "答/第" + (si + 1) + "关/" + obj.verdict + (adv ? "/过关" : "/留在本关"));
-    exPaint(); fsScroll();
+    exPaint();
     try { const tx = sayText.filter(Boolean).join(" "); if (tx) exSpeak(tx, { key: "story|" + FS.key + "|" + e2.round + "|" + (e2.storyStage + 1), force: false }); } catch (e4) {}
     return true;
   }
@@ -29747,6 +29765,33 @@ ${scope}`;
     if (!slot) return;
     const e = exEnsure();
     if (!e) return;
+    /* 面板标题/副标题/顶部按钮换成闯关专属，避免沿用旧「自由故事」外壳 */
+    try {
+      const story0 = e.story || null;
+      const ph0 = e.storyPhase || "build";
+      const panel0 = document.querySelector(".fs-panel") || document.querySelector(".sheet-panel");
+      if (panel0) {
+        const eb = panel0.querySelector(".sheet-eyebrow");
+        if (eb) eb.textContent = "闯关世界 · 我出主题，AI 搭整趟闯关";
+        const ti = panel0.querySelector(".sheet-title");
+        if (ti) ti.textContent = story0 ? (story0.title || "我的闯关") : ((e.build && e.build.theme) ? e.build.theme : "搭一趟闯关");
+        const sb = panel0.querySelector(".sheet-sub");
+        if (sb) {
+          sb.hidden = false;
+          sb.textContent = story0
+            ? (ph0 === "intro" ? "先看闯关卡，点「出发」再一关一关往下走" : (ph0 === "done" || e.done ? "这一趟闯关完成了" : "第 " + ((Number(e.storyStage) || 0) + 1) + " / " + ((story0.stages || []).length) + " 关 · 一关一关往下走"))
+            : "写下你想去的世界，AI 来构思整趟闯关";
+        }
+        const ex = panel0.querySelector(".sheet-extra");
+        if (ex && !ex.querySelector("[data-ex-story-rebuild]")) {
+          ex.innerHTML = `<div class="fs-topacts"><button type="button" data-fs-pause>今天先到这里</button><button type="button" data-ex-story-rebuild>换个主题重新搭</button></div>`;
+        }
+      }
+      const stream0 = document.getElementById("fsStream");
+      if (stream0) stream0.style.display = "none";
+      const meta0 = panel0.querySelector(".fs-meta");
+      if (meta0) meta0.innerHTML = `<i>你出主题 · AI 搭整趟闯关 · 程序记住关卡与进度</i>`;
+    } catch (eH) {}
     const wrap = document.querySelector(".fs-panel .fs-wrap");
     if (wrap) wrap.classList.add("ex-on");
     ["#sgBoardSlot", "#qzSlot", "#sgChapters"].forEach(function (sel) {
@@ -29775,6 +29820,15 @@ ${scope}`;
     if (ready && box && showFoot) {
       try { if (!document.activeElement || document.activeElement === document.body || document.activeElement !== box) box.focus(); } catch (e2) {}
     }
+    /* 滚动位置：故事卡从头看（简介/目标在前）；闯关中无回复看题头，有回复让 AI 回应可见 */
+    try {
+      const body0 = document.querySelector(".fs-panel .sheet-body");
+      if (body0) {
+        const ph1 = e.storyPhase || "build";
+        if (ph1 === "intro" || ph1 === "build" || ph1 === "done" || !(e.current && e.current.reply)) body0.scrollTop = 0;
+        else { const rp = slot.querySelector(".ex-reply"); if (rp && rp.scrollIntoView) rp.scrollIntoView({ block: "start" }); }
+      }
+    } catch (eS) {}
     /* 搭建态自动开始（配置刚保存 / 刷新后继续） */
     if (e.case === "story" && phase === "build" && !e.story && !EX_BUSY && !e.fail && !e.configNeeded && hasChannel("interest") && !EX_STORY_AUTO_T) {
       EX_STORY_AUTO_T = setTimeout(function () { EX_STORY_AUTO_T = null; const e3 = exEnsure(); if (e3 && e3.case === "story" && !e3.story && !e3.fail && !EX_BUSY && hasChannel("interest")) exStoryBuildRun(); }, 40);
@@ -29828,6 +29882,9 @@ ${scope}`;
     if (e) { e.draft = String(t.value || ""); exStoryDraftSave(); }
     try { if (typeof cwFit === "function") cwFit(t); } catch (e0) {}
   }, true);
+
+  /* 旧入口兜底：任何旧「自由故事」入口都不再显示旧界面，直接回搭建页 */
+  try { window.freeStoryEnter = function () { exStoryResetLegacy(); }; } catch (eW) {}
   function exEnsure() {
     if (!FS) return null;
     /* 废弃固定关卡链：旧 quest 存档 / 入口统一迁到动态任务机制（plan） */
@@ -30253,6 +30310,7 @@ ${scope}
     exRecoverPlanState(e);
     exPaint();
     if (e.current || e.done) return;
+    if (exStoryOldMode(e.case)) { exStoryResetLegacy(); return; }
     if (e.case === "story") { exStoryResume(); return; }
     if (!hasChannel("interest")) { const ee = exEnsure(); ee.configNeeded = true; fsSave(); exPaint(); return; }
     if (EX_BUSY) return;
@@ -30421,6 +30479,7 @@ ${scope}
   }
   function exPaint(failed) {
     if (exStoryOn()) { exStoryPaint(failed); return; }
+    if (FS && FS.explore && exStoryOldMode(FS.explore.case)) { exStoryResetLegacy(); return; }
     const slot = document.getElementById("exSlot");
     if (!slot) return;
     const wrap = document.querySelector(".fs-panel .fs-wrap");
