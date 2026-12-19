@@ -26389,6 +26389,13 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
   var EX_FACT_DIMENSIONS = ["length", "mass", "volume", "people", "duration", "clock", "rate", "count", "qualitative"];
   var EX_EVENT_TYPES = ["consume", "supply", "transfer", "correct", "reveal"];
   var EX_DERIV_OPS = ["add", "sub", "mul", "div", "unit_convert", "clock_add", "clock_sub", "remaining"];
+  /* 模型常用完整英文写运算名（divide/multiply/subtract…）：只做名称别名归一化，语义与复算校验不变 */
+  var EX_DERIV_OP_ALIAS = { multiply: "mul", times: "mul", product: "mul", divide: "div", divided: "div", quotient: "div", subtract: "sub", minus: "sub", plus: "add", sum: "add", convert: "unit_convert", convert_unit: "unit_convert", unit_conversion: "unit_convert", time_add: "clock_add", time_sub: "clock_sub", clock_plus: "clock_add", clock_minus: "clock_sub", clock_subtract: "clock_sub", left: "remaining", leftover: "remaining", remain: "remaining", rest: "remaining" };
+  function exDerivOp(raw) {
+    const x = exPlanClean(raw, 20).toLowerCase();
+    if (EX_DERIV_OPS.indexOf(x) >= 0) return x;
+    return EX_DERIV_OP_ALIAS[x] || "";
+  }
   /* 检查器注册表：requiredChecks 只能引用这里已启用的名称；模型不能自报“已通过” */
   var EX_CHECKERS = {
     time_window: { on: true, text: "时间窗口：比较可用时长与所需时长，检查最晚出发/到达时刻" },
@@ -26603,6 +26610,10 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     }
     const misc = list(bp.misconceptions, 6), targets = list(bp.decisionTargets, 6);
     if (strict) {
+      if (/^(综合知识|综合实践|提出问题|回答问题|探究问题|学习知识|跨学科知识|综合能力|综合探究)$/.test(domain) || /^(综合知识|提出问题|回答问题|学会探究|培养能力|学习知识)$/.test(understand) || (targets.length && targets.every((t) => /^(提出问题|回答问题|学会提问|完成探究|掌握知识)$/.test(t)))) {
+        EX_PLAN_LAST_ERR = "自定义主题蓝图不能用「综合知识/提出问题/回答问题」这类空泛表述当完整教学蓝图，必须写出这个主题具体的知识领域、要理解什么、要落实什么成果";
+        return null;
+      }
       if (kn.length < 2) { EX_PLAN_LAST_ERR = "自定义主题蓝图必须给出 2—8 个 knowledgeNodes（含 id/text/scope/requires）"; return null; }
       if (!rules.length) { EX_PLAN_LAST_ERR = "自定义主题蓝图必须给出 activityRules（活动 → 所需知识节点 / 产物类型）"; return null; }
       if (!targets.length) { EX_PLAN_LAST_ERR = "自定义主题蓝图必须给出 decisionTargets（本主题必须落实的具体成果）"; return null; }
@@ -26626,10 +26637,19 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       }
       for (const k of (s.knowledgeIds || [])) covered[k] = 1;
     }
+    for (const s of (stages || [])) {
+      for (const r of (bp.activityRules || [])) {
+        if (r.activity !== s.activity) continue;
+        if (r.productTypes && r.productTypes.length && r.productTypes.indexOf(s.productType) < 0)
+          return "BLUEPRINT_INVALID: 阶段 " + s.id + " 的活动 " + s.activity + " 在蓝图 activityRules 里只允许产物类型 " + r.productTypes.join("、") + "，但阶段写的是 " + s.productType;
+        if (r.requires && r.requires.length && (s.knowledgeIds || []).length && !r.requires.some((k) => (s.knowledgeIds || []).indexOf(k) >= 0))
+          return "BLUEPRINT_INVALID: 阶段 " + s.id + " 的活动 " + s.activity + " 需要用到知识节点 " + r.requires.join("、") + " 中的至少一个，但阶段 knowledgeIds 是 " + (s.knowledgeIds || []).join("、");
+      }
+    }
     return "";
   }
   var EX_FACT_KINDS = ["数量", "时间", "距离", "人数", "资源总量", "消耗速率", "资源变化", "任务时限", "计算前提"];
-  var EX_PLAN_UNIT_RE = /(\d+(?:\.\d+)?)\s*(升|毫升|克|千克|公斤|吨|公里|厘米|毫米|米|小时|分钟|秒钟|秒|天|周|个月|年|岁|度|℃|%|倍|批|人|名|袋|瓶|箱|份|只|条|台|块|根|张|片|支|颗|层|组|次|件)/g;
+  var EX_PLAN_UNIT_RE = /(\d+(?:\.\d+)?)\s*(立方米|立方厘米|升\/分钟|毫升\/分钟|升|毫升|千克|公斤|克|吨|公里|千米|分米|厘米|毫米|米|小时|分钟|秒钟|秒|天|周|个月|年|岁|度|℃|%|倍|批|人|名|位|袋|瓶|箱|份|只|条|台|块|根|张|片|支|颗|层|组|次|件)/g;
   function exPlanParseNum(value) {
     EX_PLAN_UNIT_RE.lastIndex = 0;
     const m = EX_PLAN_UNIT_RE.exec(String(value || ""));
@@ -26646,19 +26666,18 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     if (seen) seen[id] = true;
     const kind = exPlanClean(f.kind, 20);
     if (EX_FACT_KINDS.indexOf(kind) < 0) { EX_PLAN_LAST_ERR = "kind 不在九类事实类型内（" + (kind || "空") + "）"; return null; }
-    const p = exPlanParseNum(value);
-    let num = exPlanClean(f.num, 24), unit = exPlanClean(f.unit, 16);
-    if (num !== "" && !/^-?\d+(\.\d+)?$/.test(num)) { EX_PLAN_LAST_ERR = "num 不是数字（" + num + "）"; return null; }
-    if (num !== "" && p.num && Number(num) !== Number(p.num)) { EX_PLAN_LAST_ERR = "num=" + num + " 与 value「" + value + "」中的数字 " + p.num + " 不一致"; return null; }
-    if (unit && p.unit && unit.indexOf(p.unit) !== 0) { EX_PLAN_LAST_ERR = "unit=" + unit + " 与 value「" + value + "」中的单位 " + p.unit + " 不一致"; return null; }
-    if (!num && p.num) num = p.num;
-    if (!unit && p.unit) unit = p.unit;
-    if (num !== "" && !unit) { EX_PLAN_LAST_ERR = "有数字但缺单位（num=" + num + "）"; return null; }
-    if (unit !== "" && num === "") { EX_PLAN_LAST_ERR = "有单位但缺数字（unit=" + unit + "）"; return null; }
+    const qn = exQuantityNormalize(f.num, f.unit, value);
+    if (!qn.ok) { EX_PLAN_LAST_ERR = qn.err; return null; }
+    const num = qn.num, unit = qn.unit;
     const dim = exPlanClean(f.dimension, 16);
     if (dim && EX_FACT_DIMENSIONS.indexOf(dim) < 0) { EX_PLAN_LAST_ERR = "dimension 不合法（" + dim + "）；取 length/mass/volume/people/duration/clock/rate/count/qualitative 之一"; return null; }
+    let autoDim = exFactDim(kind, unit);
+    if (qn.dim === "clock") autoDim = "clock";
+    else if (autoDim === "count" || autoDim === "qualitative") {
+      if (qn.dim === "length" || qn.dim === "mass" || qn.dim === "volume" || qn.dim === "duration" || qn.dim === "rate") autoDim = qn.dim;
+    }
     return { id, label, value, num, unit, kind, entity: exPlanClean(f.entity, 24),
-      property: exPlanClean(f.property, 24), dimension: dim || exFactDim(kind, unit),
+      property: exPlanClean(f.property, 24), dimension: dim || autoDim,
       scope: exPlanClean(f.scope, 40), timeBase: exPlanClean(f.timeBase, 40),
       source: "scenario", sourceRefs: [], revision: 1, active: true, from: "plan" };
   }
@@ -26673,6 +26692,247 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       if (!f) { EX_PLAN_LAST_ERR = "第 " + (i + 1) + " 条：" + (EX_PLAN_LAST_ERR || "不合法"); return null; }
       out.push(f);
     }
+    return out;
+  }
+  /* ===== UD-1.2 第3批：数量/单位归一化、事实集、推导复算、资源事件、依赖失效 ===== */
+  var EX_UNIT_DIM = {
+    "米": { d: "length", f: 1 }, "分米": { d: "length", f: 0.1 }, "厘米": { d: "length", f: 0.01 }, "毫米": { d: "length", f: 0.001 },
+    "公里": { d: "length", f: 1000 }, "千米": { d: "length", f: 1000 },
+    "克": { d: "mass", f: 1 }, "千克": { d: "mass", f: 1000 }, "公斤": { d: "mass", f: 1000 }, "吨": { d: "mass", f: 1000000 },
+    "毫升": { d: "volume", f: 1 }, "升": { d: "volume", f: 1000 }, "立方米": { d: "volume", f: 1000000 },
+    "秒": { d: "duration", f: 1 }, "秒钟": { d: "duration", f: 1 }, "分钟": { d: "duration", f: 60 }, "小时": { d: "duration", f: 3600 }, "天": { d: "duration", f: 86400 }, "周": { d: "duration", f: 604800 },
+    "个": { d: "count", f: 1 }, "人": { d: "count", f: 1 }, "名": { d: "count", f: 1 }, "位": { d: "count", f: 1 }, "块": { d: "count", f: 1 }, "根": { d: "count", f: 1 },
+    "张": { d: "count", f: 1 }, "片": { d: "count", f: 1 }, "只": { d: "count", f: 1 }, "条": { d: "count", f: 1 }, "袋": { d: "count", f: 1 }, "瓶": { d: "count", f: 1 },
+    "箱": { d: "count", f: 1 }, "份": { d: "count", f: 1 }, "次": { d: "count", f: 1 }, "组": { d: "count", f: 1 }, "颗": { d: "count", f: 1 }, "层": { d: "count", f: 1 },
+    "支": { d: "count", f: 1 }, "台": { d: "count", f: 1 }, "件": { d: "count", f: 1 }, "批": { d: "count", f: 1 }, "倍": { d: "ratio", f: 1 }, "岁": { d: "age", f: 1 }
+  };
+  var EX_QTY_RE = /(-?\d+(?:\.\d+)?)\s*(立方米|立方厘米|升\/分钟|毫升\/分钟|升|毫升|千克|公斤|克|吨|公里|千米|分米|厘米|毫米|米|小时|分钟|秒钟|秒|天|周|个月|年|岁|度|℃|%|倍|批|人|名|位|袋|瓶|箱|份|只|条|台|块|根|张|片|支|颗|层|组|次|件)/;
+  function exPlanRound4(n) { return Math.round(Number(n) * 10000) / 10000; }
+  function exPlanClock(s) {
+    const t = String(s == null ? "" : s).trim();
+    if (!t) return null;
+    let m = /^(\d{1,2})[:：](\d{2})$/.exec(t);
+    if (!m) m = /^(\d{1,2})\s*[点时]\s*(\d{1,2})?\s*分?$/.exec(t);
+    if (!m) return null;
+    const h = Number(m[1]), mi = Number(m[2] || 0);
+    if (h > 23 || mi > 59) return null;
+    return h * 60 + mi;
+  }
+  function exPlanFmtClock(mins) {
+    const x = ((Math.round(mins) % 1440) + 1440) % 1440;
+    return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
+  }
+  function exUnitInfo(unit) {
+    const u = String(unit == null ? "" : unit).trim();
+    if (!u) return null;
+    if (EX_UNIT_DIM[u]) return { raw: u, dim: EX_UNIT_DIM[u].d, factor: EX_UNIT_DIM[u].f, baseUnit: u, rate: false };
+    const m = /^(.+?)\s*(?:\/|每)\s*(小时|分钟|秒钟|秒|天|周|人|名|位|块|根|个|次|件)$/.exec(u);
+    if (m && EX_UNIT_DIM[m[1]] && EX_UNIT_DIM[m[2]]) {
+      const a = EX_UNIT_DIM[m[1]], b = EX_UNIT_DIM[m[2]];
+      return { raw: u, dim: "rate", factor: a.f / b.f, baseUnit: m[1], den: m[2], denFactor: b.f, baseDim: a.d, rate: true };
+    }
+    return { raw: u, dim: "unknown", factor: 1, baseUnit: u, rate: false };
+  }
+  /* 数值与单位归一化：校验 num/unit 与 value 一致、拒绝非有限数字、识别时刻（HH:MM / X点Y分）与复合速率单位 */
+  function exQuantityNormalize(numRaw, unitRaw, valueRaw) {
+    const value = exPlanClean(valueRaw, 180);
+    let num = String(numRaw == null ? "" : numRaw).trim(), unit = String(unitRaw == null ? "" : unitRaw).trim();
+    /* 时刻：HH:MM 或 X点Y分（可写在 value，也可写在 num）；时刻不带时长单位 */
+    const clkV = exPlanClock(value), clkN = exPlanClock(num);
+    if (clkV != null && (unit === "" || /^(时刻|时间|时|点)$/.test(unit))) {
+      if (num !== "" && clkN == null && Number(num) !== Math.floor(clkV / 60)) return { ok: false, err: "时刻事实的 num 请留空（或同样写 HH:MM），时刻只写在 value「" + value + "」里，不能写成普通数字" };
+      if (num !== "" && clkN == null && Number(num) === Math.floor(clkV / 60)) return { ok: true, num: "", unit: "", dim: "clock", baseNum: clkV, clock: clkV, baseUnit: "" };
+      if (clkN != null && clkN !== clkV) return { ok: false, err: "num（" + num + "）与 value「" + value + "」里的时刻不一致" };
+      return { ok: true, num: "", unit: "", dim: "clock", baseNum: clkV, clock: clkV, baseUnit: "" };
+    }
+    if (num !== "" && !/^-?\d+(\.\d+)?$/.test(num)) return { ok: false, err: "num 不是有限数字（" + num + "）" };
+    const clk = clkV;
+    EX_QTY_RE.lastIndex = 0;
+    const m = EX_QTY_RE.exec(value);
+    if (!num && !unit && !m && clk != null) return { ok: true, num: "", unit: "", dim: "clock", baseNum: clk, clock: clk, baseUnit: "" };
+    if (m) {
+      if (num !== "" && Math.abs(Number(num) - Number(m[1])) > 1e-9) return { ok: false, err: "num=" + num + " 与 value「" + value + "」中的数字 " + m[1] + " 不一致" };
+      if (unit && unit.indexOf(m[2]) !== 0) return { ok: false, err: "unit=" + unit + " 与 value「" + value + "」中的单位 " + m[2] + " 不一致" };
+      if (!num) num = m[1];
+      if (!unit) unit = m[2];
+    }
+    if (num !== "" && !unit) return { ok: false, err: "有数字但缺单位（num=" + num + "）" };
+    if (unit !== "" && num === "") return { ok: false, err: "有单位但缺数字（unit=" + unit + "）" };
+    const info = exUnitInfo(unit);
+    const dim = num !== "" ? (info && info.dim !== "unknown" ? info.dim : "count") : "qualitative";
+    return { ok: true, num, unit, dim, baseNum: (num !== "" && info && info.dim !== "unknown") ? Number(num) * info.factor : (num !== "" ? Number(num) : null), baseUnit: info ? info.baseUnit : "", info };
+  }
+  /* 等值换算：同量纲才可换；比例必须真实（300米→30000厘米合法，300米→25000厘米拒绝） */
+  function exQuantityConvert(fromNum, fromUnit, toNum, toUnit) {
+    const a = exUnitInfo(fromUnit), b = exUnitInfo(toUnit);
+    if (!a || !b || a.dim === "unknown" || b.dim === "unknown") return { ok: true, unknown: true, err: "" };
+    if (a.dim !== b.dim || (a.rate !== b.rate)) return { ok: false, err: "量纲不同（" + fromUnit + " 是 " + a.dim + "，" + toUnit + " 是 " + b.dim + "），不能换算" };
+    const exp = Number(fromNum) * a.factor / b.factor;
+    const got = Number(toNum);
+    if (!Number.isFinite(got) || Math.abs(got - exp) > Math.max(0.01, Math.abs(exp) * 0.005))
+      return { ok: false, err: fromNum + fromUnit + " 换算成 " + toUnit + " 应为 " + exPlanRound4(exp) + toUnit + "，而不是 " + toNum + toUnit };
+    return { ok: true, err: "", expected: exPlanRound4(exp) };
+  }
+  /* 完整候选事实集校验：量纲与单位一致；同一活跃 entity+property+scope+timeBase 不得无事件地出现两个不同余额 */
+  function exValidateFactSet(facts) {
+    const list = (facts || []).filter((f) => f && f.active !== false);
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i], info = exUnitInfo(a.unit);
+      const phys = info && ["length", "mass", "volume", "duration", "clock", "rate"].indexOf(info.dim) >= 0;
+      if (a.unit && phys && a.dimension) {
+        /* 速率事实常写成「数量+单位（如 0.5 升）+ timeBase（每分钟）」，所以 rate 允许带数量单位 */
+        const okDim = a.dimension === info.dim || (a.dimension === "rate" && ["volume", "mass", "length", "count", "rate"].indexOf(info.dim) >= 0);
+        if (!okDim) return "FACT_SET_INVALID: 事实 " + a.id + "（" + a.label + "）的单位「" + a.unit + "」属于 " + info.dim + " 量纲，与 dimension=" + a.dimension + " 不一致；长度不能当时间、时刻不能当时长";
+      }
+      if (a.dimension === "clock" && a.unit && info && ["duration", "length", "volume", "mass"].indexOf(info.dim) >= 0) return "FACT_SET_INVALID: 事实 " + a.id + "（" + a.label + "）是时刻（clock），不能再带时长单位「" + a.unit + "」";
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        if (!a.entity || !b.entity || a.entity !== b.entity) continue;
+        if (a.property && b.property && a.property === b.property && String(a.scope || "") === String(b.scope || "") && String(a.timeBase || "") === String(b.timeBase || "")
+          && a.unit === b.unit && a.num !== "" && b.num !== "" && Math.abs(Number(a.num) - Number(b.num)) > 1e-9)
+          return "FACT_SET_INVALID: 同一对象「" + a.entity + "」同一属性「" + a.property + "」在同一口径下出现两个不同值：" + a.id + "=" + a.num + a.unit + " 与 " + b.id + "=" + b.num + b.unit + "；除非有消耗/补给/修正事件，否则不能同时成立";
+      }
+    }
+    return "";
+  }
+  /* 推导复算：按 inputRefs 引用的有效事实/前序推导重新计算，num/unit 对不上就拒绝 */
+  function exValidateDerivations(derivs, facts, round) {
+    const list = Array.isArray(derivs) ? derivs : [];
+    if (!list.length) return { ok: true, err: "", items: [] };
+    const src = {};
+    (facts || []).forEach((f) => { if (f && f.active !== false) src[f.id] = { num: f.num, unit: f.unit, dim: f.dimension || "", entity: f.entity || "", value: f.value || "" }; });
+    const items = [];
+    const numOf = (v) => (v && v.num !== "" && v.num != null && /^-?\d+(\.\d+)?$/.test(String(v.num))) ? Number(v.num) : NaN;
+    const isCnt = (u) => { const i = exUnitInfo(u); return !!(i && (i.dim === "count" || i.dim === "ratio")); };
+    for (const d of list) {
+      if (!d || !d.id) return { ok: false, err: "DERIVATION_INVALID: 推导缺少 id" };
+      const vals = [];
+      for (const r of (d.inputRefs || [])) {
+        const loc = items.find((x) => x.id === r);
+        if (loc) { vals.push({ id: r, num: loc.num, unit: loc.unit, value: loc.num }); continue; }
+        const s = src[r];
+        if (!s) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + " 引用的 " + r + " 不存在或已失效（只能引用当前有效事实或本轮排在前面的推导）" };
+        vals.push({ id: r, num: s.num, unit: s.unit, dim: s.dim, value: s.value, entity: s.entity });
+      }
+      const A = vals[0] || {}, B = vals[1] || {};
+      const a = numOf(A), b = numOf(B), op = d.op;
+      let resNum = null, resUnit = "";
+      if (op === "add" || op === "sub" || op === "remaining") {
+        if (!vals.length || vals.some((v) => !Number.isFinite(numOf(v)))) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（" + op + "）的输入必须是带数字的事实" };
+        if (!vals.every((v) => String(v.unit || "") === String(A.unit || ""))) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（" + op + "）的输入单位必须相同（现在 " + vals.map((v) => v.unit || "无").join(" / ") + "）；请先统一单位或换算" };
+        resNum = op === "add" ? vals.reduce((s, v) => s + numOf(v), 0)
+          : (op === "remaining" && vals.length > 2 ? a - vals.slice(1).reduce((s, v) => s + numOf(v), 0) : a - b);
+        resUnit = A.unit || "";
+      } else if (op === "mul") {
+        if (!Number.isFinite(a) || !Number.isFinite(b)) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（mul）的输入必须是带数字的事实" };
+        resNum = a * b;
+        const biM = exUnitInfo(B.unit), aiM = exUnitInfo(A.unit);
+        if (isCnt(A.unit) && !isCnt(B.unit)) resUnit = (biM && biM.rate) ? biM.baseUnit : (B.unit || "");
+        else if (isCnt(B.unit) && !isCnt(A.unit)) resUnit = (aiM && aiM.rate) ? aiM.baseUnit : (A.unit || "");
+        else resUnit = A.unit || B.unit || "";
+      } else if (op === "div") {
+        if (!Number.isFinite(a) || !Number.isFinite(b) || b === 0) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（div）的输入必须是带数字的事实且除数不为 0" };
+        resNum = a / b;
+        const au = String(A.unit || ""), bu = String(B.unit || ""), bi = exUnitInfo(bu), aiD = exUnitInfo(au);
+        if (au === bu) resUnit = "";
+        else if (bi && bi.rate && au === bi.baseUnit) resUnit = bi.den;
+        else if (aiD && aiD.rate && bu === aiD.den) resUnit = aiD.baseUnit;
+        else resUnit = au + "/" + bu;
+      } else if (op === "unit_convert") {
+        if (!Number.isFinite(a)) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（unit_convert）的输入必须是带数字的事实" };
+        const cv = exQuantityConvert(a, A.unit, d.num, d.unit);
+        if (!cv.ok) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（unit_convert）" + cv.err };
+        resNum = Number(d.num); resUnit = d.unit;
+      } else if (op === "clock_add" || op === "clock_sub") {
+        const c0 = exPlanClock(A.value) != null ? exPlanClock(A.value) : (exPlanClock(A.num) != null ? exPlanClock(A.num) : null);
+        if (c0 == null) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（" + op + "）的第一个输入必须是时刻（HH:MM 或 X点Y分），不能拿时长当时刻" };
+        if (!Number.isFinite(b)) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（" + op + "）的第二个输入必须是带数字的时长" };
+        const bi2 = exUnitInfo(B.unit);
+        const mins = (bi2 && bi2.dim === "duration") ? b * bi2.factor / 60 : b;
+        const rc = op === "clock_add" ? c0 + mins : c0 - mins;
+        const want = exPlanFmtClock(rc);
+        const declared = exPlanClock(d.unit) != null ? d.unit : (exPlanClock(d.num) != null ? d.num : "");
+        if (!declared) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（" + op + "）必须写出结果时刻（unit 或 num 写成 HH:MM）" };
+        if (exPlanFmtClock(exPlanClock(declared)) !== want) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（" + op + "）复算结果应为 " + want + "，而不是 " + declared };
+        items.push({ id: d.id, op, num: want, unit: "时刻", clock: want, verified: true });
+        continue;
+      } else {
+        return { ok: false, err: "DERIVATION_INVALID: 不支持的运算 " + op };
+      }
+      if (!Number.isFinite(resNum)) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + " 无法复算" };
+      const dn = Number(d.num);
+      if (d.num === "" || !Number.isFinite(dn)) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（" + op + "）缺少 num（复算结果应为 " + exPlanRound4(resNum) + " " + resUnit + "）" };
+      if (Math.abs(dn - resNum) > Math.max(0.01, Math.abs(resNum) * 0.005))
+        return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（" + op + "）按引用条件复算应为 " + exPlanRound4(resNum) + " " + resUnit + "，而不是 " + d.num + " " + (d.unit || "") };
+      const du = String(d.unit || "");
+      if (resUnit && du && du !== resUnit) {
+        const ia = exUnitInfo(du), ib = exUnitInfo(resUnit);
+        const same = ia && ib && ia.dim === ib.dim && ia.dim !== "unknown" && Math.abs(dn * ia.factor - resNum * ib.factor) <= Math.max(0.01, Math.abs(resNum * ib.factor) * 0.005);
+        const cntOk = !resUnit && isCnt(du);
+        if (!same && !cntOk) return { ok: false, err: "DERIVATION_INVALID: 推导 " + d.id + "（" + op + "）的单位应为 " + resUnit + "，而不是 " + du };
+      }
+      items.push({ id: d.id, op, num: String(exPlanRound4(resNum)), unit: du || resUnit, verified: true });
+    }
+    return { ok: true, err: "", items };
+  }
+  /* 资源事件核对：事件 id 唯一、归属与单位一致、after=before+delta、消耗后不为负、before 必须等于事实当前值 */
+  function exValidateResourceEvents(events, facts, priorEvents, round) {
+    const list = Array.isArray(events) ? events : [];
+    if (!list.length) return { ok: true, err: "", applied: {} };
+    const seen = {};
+    (priorEvents || []).forEach((x) => { if (x && x.eventId) seen[x.eventId] = true; });
+    const fmap = {};
+    (facts || []).forEach((f) => { if (f && f.active !== false) fmap[f.id] = Object.assign({}, f); });
+    const applied = {};
+    for (const ev of list) {
+      if (!ev || !ev.eventId) return { ok: false, err: "EVENT_INVALID: 事件缺少 eventId" };
+      if (seen[ev.eventId]) return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 已经应用过，不能重复扣减或重复补给（eventId 必须唯一）" };
+      seen[ev.eventId] = true;
+      const f = fmap[ev.factId];
+      if (!f) return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 引用的 factId " + ev.factId + " 不存在" };
+      if (f.entity && ev.entity && f.entity !== ev.entity && ev.type !== "transfer") return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 的 entity（" + ev.entity + "）与事实 " + f.id + " 的归属（" + f.entity + "）不一致" };
+      if (f.unit && ev.unit && f.unit !== ev.unit) return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 的单位（" + ev.unit + "）与事实 " + f.id + " 的单位（" + f.unit + "）不一致；资源原单位不得直接改写" };
+      if (ev.type === "reveal") continue;
+      const b = Number(ev.before), dl = Number(ev.delta), a = Number(ev.after);
+      if (![b, dl, a].every(Number.isFinite)) return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 的 before/delta/after 必须是数字" };
+      if (Math.abs((b + dl) - a) > 1e-6) return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 不守恒：after(" + a + ") ≠ before(" + b + ") + delta(" + dl + ")" };
+      if (a < 0) return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 应用后 " + f.label + " 变成负数（" + a + " " + (ev.unit || f.unit) + "），资源不能为负" };
+      if (ev.type === "consume" && dl > 0) return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 类型为 consume，delta 应为负（现在是 +" + dl + "）" };
+      if (ev.type === "supply" && dl < 0) return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 类型为 supply，delta 应为正（现在是 " + dl + "）" };
+      if (ev.type === "transfer" && !/[→\->]/.test(String(ev.entity || ""))) return { ok: false, err: "EVENT_INVALID: 转移事件 " + ev.eventId + " 必须在 entity 写清转出→转入（如 氧气瓶→潜艇）" };
+      if (f.num !== "" && Number.isFinite(Number(f.num)) && Math.abs(Number(f.num) - b) > 1e-6)
+        return { ok: false, err: "EVENT_INVALID: 事件 " + ev.eventId + " 的 before(" + b + ") 与事实 " + f.id + " 当前值（" + f.num + " " + f.unit + "）不一致；已经发生的变化不能当作尚未发生" };
+      f.num = String(a); f.value = String(a) + (ev.unit || f.unit || ""); fmap[f.id] = f; applied[f.id] = a;
+    }
+    return { ok: true, err: "", applied };
+  }
+  /* 依赖失效：事实变化后，引用它的事实推导作废；用这些事实做证据的已证明条件标记待复核 */
+  function exInvalidateDependencies(t, changedIds, round) {
+    const hit = [];
+    if (!t || !changedIds || !changedIds.length) return hit;
+    (t.derived || []).forEach((d) => {
+      if (!d || !d.op) return;
+      if ((d.inputRefs || []).some((r) => changedIds.indexOf(r) >= 0)) {
+        if (d.stale !== true) hit.push(d.id || d.op);
+        d.stale = true; d.verified = false; d.staleRound = round;
+      }
+    });
+    (t.completion || []).forEach((c) => {
+      if (!c || !c.proven) return;
+      const uses = (c.evidence || []).some((ev) => (ev.factRefs || []).some((r) => changedIds.indexOf(r) >= 0));
+      if (uses && c.stale !== true) { c.stale = true; c.staleRound = round; hit.push(c.id); }
+    });
+    return hit;
+  }
+  /* 可信数字来源：只认当前有效结构化事实 + 已复算且未失效的推导 + 本轮合法事件（不再认计划全文或 feedback 里出现的数字） */
+  function exPlanTrustedTokens(e, facts, obj) {
+    const out = [];
+    const add = (t) => { if (t && out.indexOf(t) < 0) out.push(t); };
+    const addQty = (num, unit) => { if (num === "" || num == null || !unit) return; exPlanTokens(String(num) + String(unit)).forEach(add); };
+    (facts || []).forEach((f) => { if (f && f.active !== false) addQty(f.num, f.unit); });
+    ((e && e.derived) || []).forEach((d) => { if (d && d.op && d.verified === true && d.stale !== true) addQty(d.num, d.unit); });
+    const su = (obj && obj.stateUpdate) || {};
+    (su.events || []).forEach((ev) => { if (!ev) return; ["before", "delta", "after"].forEach((k) => { if (ev[k] !== "" && ev[k] != null) addQty(ev[k], ev.unit); }); });
     return out;
   }
   var EX_PLAN_LAST_ERR = "";
@@ -26989,12 +27249,9 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
         if (!u || typeof u !== "object" || Array.isArray(u)) { EX_PLAN_LAST_ERR = "factsUpdate 第 " + (i + 1) + " 条不是对象"; return null; }
         const id = exPlanClean(u.id, 16), value = exPlanClean(u.value, 180);
         if (!id || !value) { EX_PLAN_LAST_ERR = "factsUpdate 第 " + (i + 1) + " 条缺 id/value"; return null; }
-        const p = exPlanParseNum(value);
-        const num = exPlanClean(u.num, 24), unit = exPlanClean(u.unit, 16);
-        if (num !== "" && !/^-?\d+(\.\d+)?$/.test(num)) { EX_PLAN_LAST_ERR = "factsUpdate " + id + " 的 num 不是数字（" + num + "）"; return null; }
-        if (num !== "" && p.num && Number(num) !== Number(p.num)) { EX_PLAN_LAST_ERR = "factsUpdate " + id + " 的 num=" + num + " 与 value「" + value + "」中的数字 " + p.num + " 不一致"; return null; }
-        if (unit && p.unit && unit.indexOf(p.unit) !== 0) { EX_PLAN_LAST_ERR = "factsUpdate " + id + " 的 unit=" + unit + " 与 value「" + value + "」中的单位 " + p.unit + " 不一致"; return null; }
-        out.push({ id, value, num: num || p.num, unit: unit || p.unit, entity: exPlanClean(u.entity, 24), why: exPlanClean(u.why, 120) });
+        const qnU = exQuantityNormalize(u.num, u.unit, value);
+        if (!qnU.ok) { EX_PLAN_LAST_ERR = "factsUpdate " + id + "：" + qnU.err; return null; }
+        out.push({ id, value, num: qnU.num, unit: qnU.unit, entity: exPlanClean(u.entity, 24), why: exPlanClean(u.why, 120) });
       }
       return out;
     })();
@@ -27033,13 +27290,13 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       for (let i = 0; i < a.length; i++) {
         const v = a[i];
         if (!v || typeof v !== "object" || Array.isArray(v)) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条不是对象"; return null; }
-        const id = exPlanClean(v.id, 16), op = exPlanClean(v.op, 16);
+        const id = exPlanClean(v.id, 16), op = exDerivOp(v.op);
         if (!EX_ID_RE.test(id)) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 id 非法（" + (id || "空") + "）"; return null; }
-        if (EX_DERIV_OPS.indexOf(op) < 0) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 op 不在程序支持范围（add/sub/mul/div/unit_convert/clock_add/clock_sub/remaining）内（" + (op || "空") + "）"; return null; }
+        if (EX_DERIV_OPS.indexOf(op) < 0) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 op 不在程序支持范围（add/sub/mul/div/unit_convert/clock_add/clock_sub/remaining）内（" + (exPlanClean(v.op, 16) || "空") + "）"; return null; }
         const refs = exPlanIdListStrict(v.inputRefs == null ? [] : v.inputRefs, 1, 4);
         if (!refs) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 inputRefs 必须是 1—4 个合法 id"; return null; }
         const num = String(v.num == null ? "" : v.num).trim(), unit = exPlanClean(v.unit, 16);
-        if (num !== "" && !/^-?\d+(\.\d+)?$/.test(num)) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 num 不是数字（" + num + "）"; return null; }
+        if (num !== "" && !/^-?\d+(\.\d+)?$/.test(num) && !((op === "clock_add" || op === "clock_sub") && exPlanClock(num) != null)) { EX_PLAN_LAST_ERR = "derivations 第 " + (i + 1) + " 条 num 不是数字（" + num + "）"; return null; }
         out.push({ id, op, inputRefs: refs, num, unit, entity: exPlanClean(v.entity, 30), property: exPlanClean(v.property, 24), timeBase: exPlanClean(v.timeBase, 40) });
       }
       return out;
@@ -27138,6 +27395,8 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     while ((x = EX_PLAN_UNIT_RE.exec(String(text || ""))) !== null) out.push(x[1] + x[2]);
     return out;
   }
+  /* 人数单位同义归一：6名 / 6位 与 6人 视为同一条件数字（仅限人数单位，不跨量纲放宽） */
+  function exPlanTokNorm(t) { return String(t).replace(/^(\d+(?:\.\d+)?)(名|位)$/, "$1人"); }
   function exPlanKnownText(e, facts) {
     const p = e.plan || {};
     const parts = [p.background, p.role, p.situation, p.goal, p.completion, p.branchReturn,
@@ -27169,19 +27428,25 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
   /* 硬检查：题目/场景里作为「条件」的新数字必须有来源。若同一数字也在本轮 feedback 里出现，
      说明是当场算出的推导结果（例如「算出来能撑 180 分钟，最晚第几分钟出发」），放行不误杀。 */
   function exPlanNumericCheck(obj, e) {
+    /* UD-1.2 第3批（A16）：条件数字只认 当前有效结构化事实 + 已复算且未失效的推导 + 本轮合法事件；
+       不再因为数字出现在计划自然语言或 feedback 里就放行（feedback 里出现的数字只作 e.unclaimed 软提醒）。 */
     const facts = exPlanPreviewFacts(e, obj);
-    const known = exPlanTokens(exPlanKnownText(e, facts));
-    const cond = exPlanTokens([obj.q || "", obj.scene || ""].join(" "));
-    const derived = exPlanTokens(obj.feedback || "");
-    const traced = (e.derived || []).slice(-16).map((d) => d.token);   /* 前几轮已经算过并记下的结果 */
-    const bad = [...new Set(cond.filter((t) => known.indexOf(t) < 0 && derived.indexOf(t) < 0 && traced.indexOf(t) < 0))];
-    if (bad.length) return "题目条件里出现了事实表以外、也没有本轮或前几轮推导来源的数字与单位：" + bad.slice(0, 5).join("、") +
-      "。请把条件数字写进 stateUpdate 申报（含 num/unit/kind），或改用已有事实；算出的结果要在 feedback 里先说明，程序会记下来供下一题引用。";
-    /* 单位一致性：只拦「数量没变却换单位」；等值换算（num 一起变）放行并记进事实变更 */
+    const known = exPlanTrustedTokens(e, facts, obj);
+    const cond = exPlanTokens([obj.q || "", obj.scene || ""].join(" ")).map(exPlanTokNorm);
+    const knownN = known.map(exPlanTokNorm);
+    const bad = [...new Set(cond.filter((t) => knownN.indexOf(t) < 0))];
+    if (bad.length) return "NUMBER_SOURCE_INVALID: 题目条件里出现了事实表以外、也没有经过复算的推导或本轮合法事件来源的数字与单位：" + bad.slice(0, 5).join("、") +
+      "。请把条件数字写进 stateUpdate 申报（factsAdd/factsUpdate/events，含 num/unit/kind），或改用已有事实；算出的结果要写进 stateUpdate.derivations 并经程序复算，才能供下一题引用。";
+    /* 单位与换算：数量没变却换单位一律拦；等值换算必须按真实比例（如 300米 = 30000厘米），资源类事实仍不得改单位 */
     for (const u of ((obj.stateUpdate || {}).factsUpdate || [])) {
       const old = (e.facts || []).find((f) => f.id === u.id);
-      if (old && old.unit && u.unit && old.unit !== u.unit && old.num === u.num)
-        return "事实 " + u.id + "（" + old.label + "）数量没变却把单位从「" + old.unit + "」改成「" + u.unit + "」；若是等值换算请同时更新 num，若是另一种量请用 factsAdd 新增一条。";
+      if (!old || !old.unit || !u.unit || old.unit === u.unit) continue;
+      if (u.num === old.num)
+        return "NUMBER_SOURCE_INVALID: 事实 " + u.id + "（" + old.label + "）数量没变却把单位从「" + old.unit + "」改成「" + u.unit + "」；若是等值换算请同时更新 num，若是另一种量请用 factsAdd 新增一条。";
+      const cv = exQuantityConvert(old.num, old.unit, u.num, u.unit);
+      if (!cv.ok) return "NUMBER_SOURCE_INVALID: 事实 " + u.id + "（" + old.label + "）的换算不成立：" + cv.err;
+      if (EX_RESOURCE_KINDS.indexOf(old.kind) >= 0)
+        return "NUMBER_SOURCE_INVALID: 资源/人数类事实 " + u.id + "（" + old.label + "）不得直接改单位（" + old.unit + "→" + u.unit + "）；等值换算请写在 feedback 里，内部仍保存原单位";
     }
     return "";
   }
@@ -27269,12 +27534,22 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
         if (clashU) return "factsUpdate 修改 " + u.id + "（" + old.label + "）后单位（" + merged.unit + "）与同一对象「" + merged.entity + "」同类别事实 " + clashU.id + "（" + clashU.label + "，" + clashU.unit + "）不一致；同一对象的同类数量必须用同一单位";
       }
     }
+    /* UD-1.2 第3批：完整候选事实集、资源事件守恒、推导复算（都基于本轮申报后的候选状态） */
+    const pvNow = exPlanPreviewFacts(e, obj);
+    const fsErr = exValidateFactSet(pvNow);
+    if (fsErr) return fsErr;
+    const evChk = exValidateResourceEvents(su.events || [], pvNow, e.events || [], (Number(e.round) || 0) + 1);
+    if (!evChk.ok) return evChk.err;
+    const dvChk = exValidateDerivations(su.derivations || [], pvNow, (Number(e.round) || 0) + 1);
+    if (!dvChk.ok) return dvChk.err;
     if (obj.next === "finish") {
       if (e.pendingConfirm) return "CONFIRM_INVALID: 有待确认的方向变更时不能宣布完成";
+      const staleLed = (e.completion || []).filter((c) => c.proven && c.stale);
+      if (staleLed.length) return "FINISH_INVALID: 以下已证明的条件依赖的事实已经变化，旧结论失效：" + staleLed.map((c) => c.id + "「" + c.text + "」").join("、") + "；请按新条件重新确认后再收尾";
       if ((e.branchStack || []).length) return "FINISH_INVALID: 还有支线任务没有回到主线（branchStack 非空），不能宣布完成；请先把孩子带回主线任务";
       const pj = exPlanProjectCompletion(e, obj, kidText);
       const led = pj.led || [];
-      const miss = led.filter((c) => !c.proven);
+      const miss = led.filter((c) => !c.proven || c.stale);
       if (!led.length || miss.length) return "完成条件台账还没全绿，不能宣布完成：" + (miss.length ? miss.map((c) => c.id + "「" + c.text + "」").join("、") : "台账为空") + "。请继续出题让孩子证明（只有 demonstrated + 逐字证据才算证明）";
       const outs = (e.plan && e.plan.outcomes) || [];
       const oMiss = outs.filter((o) => !(o.completionIds || []).length || !o.completionIds.every((id) => { const c = led.find((x) => x.id === id); return !!(c && c.proven); }));
@@ -27486,7 +27761,7 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
   function exPlanCanFinish(d, obj) {
     if (!d || !obj || obj.next !== "finish") return false;
     const led = d.completion || [];
-    if (!led.length || !led.every((c) => c.proven)) return false;
+    if (!led.length || !led.every((c) => c.proven && !c.stale)) return false;
     const outs = d.outcomes || [];
     if (!outs.length || !outs.every((o) => (o.completionIds || []).length > 0 && o.completionIds.every((id) => { const c = led.find((x) => x.id === id); return !!(c && c.proven); }))) return false;
     if (d.pendingConfirm) return false;
@@ -27502,7 +27777,8 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     if (obj.next === "finish") {
       if (!exPlanCanFinish(d, obj)) {
         const miss = (d.completion || []).filter((c) => !c.proven).map((c) => c.id);
-        return "FINISH_INVALID: 还不能宣布完成（未证明：" + (miss.join("、") || "无") + "）；收尾要求全部完成条件已证明、承诺成果全部满足、无待确认方向、无未回到主线的支线";
+        const stale = (d.completion || []).filter((c) => c.proven && c.stale).map((c) => c.id);
+        return "FINISH_INVALID: 还不能宣布完成（未证明：" + (miss.join("、") || "无") + (stale.length ? "；旧结论已失效需按新条件重新确认：" + stale.join("、") : "") + "）；收尾要求全部完成条件已证明且未失效、承诺成果全部满足、无待确认方向、无未回到主线的支线";
       }
     }
     return "";
@@ -27569,6 +27845,16 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       const item = Object.assign({}, f, { from: "ai", round: r + 1, stage: stageId, source: "event", revision: 1, active: true });
       t.facts.push(item);
       log.push({ type: "add", id: item.id, label: f.label, value: f.value, round: r + 1 });
+    });
+    /* UD-1.2 第3批：资源事件（已通过守恒/非负/唯一性校验）按 after 落账到对应事实 */
+    (su.events || []).forEach((ev) => {
+      if (!ev || ev.type === "reveal") return;
+      const f = (t.facts || []).find((x) => x.id === ev.factId);
+      if (!f) return;
+      const prev = f.value; f.prev = prev;
+      f.num = String(ev.after); if (ev.unit) f.unit = ev.unit; f.value = String(ev.after) + (ev.unit || f.unit || "");
+      f.updatedRound = r + 1; f.revision = (Number(f.revision) || 1) + 1; f.source = "event";
+      log.push({ type: "event", id: f.id, label: f.label, from: prev, to: f.value, round: r + 1, eventId: ev.eventId });
     });
     /* 活跃事实不按数组位置丢弃（A20）：保留全部 active 事实，只清掉明确标为 inactive 的旧条目 */
     t.facts = (t.facts || []).filter((f) => f && f.active !== false);
@@ -27682,8 +27968,11 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       exPlanCommit(e, d);
       return "confirm";
     }
-    /* 6. 常规回合：事实候选写入草稿 */
+    /* 6. 常规回合：事实候选写入草稿；事实变化后让依赖它的旧推导与旧证据失效 */
     const stateLog = exPlanApplyState(d, obj, stageId, Number(e.round) || 0);
+    const changedIds = (stateLog || []).filter((x) => x && (x.type === "update" || x.type === "add" || x.type === "event")).map((x) => x.id);
+    const invHit = exInvalidateDependencies(d, changedIds, (Number(e.round) || 0) + 1);
+    if (invHit.length) d.lastInvalidated = { round: (Number(e.round) || 0) + 1, items: invHit.slice(0, 8) };
     /* 7. 完成条件台账：只认本轮原题范围 + 逐条证据核验（conflict 已校验，这里双保险） */
     (Array.isArray(obj.completionTouched) ? obj.completionTouched : []).forEach((id) => {
       if (acceptedIds.indexOf(id) < 0 && exPlanTouchAllowed(e, id, curIdx)) { const c = d.completion.find((x) => x.id === id); if (c) c.touched = true; }
@@ -27695,9 +27984,9 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
         const it = (obj.evidenceItems || []).find((x) => x.completionId === id) || {};
         const rec = { round: (Number(e.round) || 0) + 1, turnId: obj.turnId || "", taskId: cur.taskId || "", stageId: cur.stageId || stageId, planVersion: Number(e.planVersion) || 1,
           status: obj.judge.status, evidence: String(it.quote || obj.completionEvidence || "").slice(0, 200), quote: String(it.quote || "").slice(0, 200),
-          relation: String(it.relation || "").slice(0, 200), quoteVerified: true, mappingVerified: true, constraintVerified: true,
+          relation: String(it.relation || "").slice(0, 200), factRefs: (it.factRefs || []).slice(), quoteVerified: true, mappingVerified: true, constraintVerified: true,
           modelJudgment: obj.judge.status + "/resolved=" + (obj.judge.resolved === true), accepted: true, proven: true, source: "model_assessment", guard: e.childGuardNote || "" };
-        c.touched = true; c.proven = true; c.proofStatus = "proven";
+        c.touched = true; c.proven = true; c.proofStatus = "proven"; c.stale = false; delete c.staleRound;
         c.coveredBy = (c.coveredBy || []).concat([(Number(e.round) || 0) + 1]).slice(-6);
         c.evidence = (c.evidence || []).concat([rec]).slice(-8);
         const eid = "ev" + ((Number(e.round) || 0) + 1) + "_" + id;
@@ -27878,7 +28167,7 @@ ${exCheckersText()}
     const products = (e.products || []).slice(-6).map((x) =>
       `  - [${x.id || "—"}] 第 ${x.acceptedRound || "—"} 轮｜${x.type || "—"}｜${String(x.text || "").slice(0, 120)}｜依据证据：${(x.evidenceIds || []).join("、") || "—"}`).join("\n");
     const derived = (e.derived || []).slice(-8).map((d) =>
-      d && d.op ? `  - [${d.id || "—"}] ${d.op}（${(d.inputRefs || []).join("、")}）＝ ${d.num || "—"} ${d.unit || ""}${d.verified === false ? "（待复核）" : ""}` :
+      d && d.op ? `  - [${d.id || "—"}] ${d.op}（${(d.inputRefs || []).join("、")}）＝ ${d.num || "—"} ${d.unit || ""}${d.stale ? "（已失效：依赖的事实已变化，不能当来源，需要重新计算）" : d.verified === false ? "（待复核）" : ""}` :
         `  - ${d && d.token ? d.token : "—"}（第 ${d && d.round ? d.round : "—"} 轮 feedback 中出现的数字，未登记为结构化推导）`).join("\n");
     const guardNote = e.childGuardNote ? ("\n\n【孩子本轮输入守卫（程序提示，不是判定）】" + e.childGuardNote +
       "\n  - 这只是风险提示：孩子的话在上下文里意思清楚就正常接住；不清楚就追问确认或请她补充；不得只因字少判错，也不得仅凭这几个字给 demonstrated。") : "";
@@ -28024,10 +28313,14 @@ ${scope}`;
         const isCustom = !!(t && t.custom);
         let pf = exNormalizePlanFirst(r.o, t && t.blueprint, isCustom);
         if (pf && pf.conflict) { conflict = pf.conflict; pf = null; }
-        if (!pf) {
+        /* UD-1.2 第3批：自定义主题的蓝图约束更强（先修顺序 / 活动-产物规则），模型一次写对较难；
+           允许最多 3 次生成尝试，并在重写提示里给出针对 BLUEPRINT_INVALID 的具体修法。内置主题仍为 2 次。 */
+        const maxGenTry = isCustom ? 3 : 2;
+        const BP_FIX = "若拒因是「使用了知识节点 kX，但它的先修节点 kY 还没有在更早阶段出现」：把 knowledgeNodes 按阶段顺序排成一条链（k1 的 requires 为空，k2 requires [k1]，k3 requires [k2]，k4 requires [k3]），并让 s1 只用 k1、s2 只用 k2、s3 只用 k3、s4 只用 k4；不要跳号引用后面的节点，也不要在同一阶段里引用还没在更早阶段出现过的先修节点；若拒因是「活动 X 在蓝图 activityRules 里只允许产物类型 …」：把该阶段 productType 改成 activityRules 里对应活动列出的产物类型之一（如 phenomenon→explanation、apply→decision、allocate→decision 或 calculation、weigh→decision 或 report、express→communication 或 report、revise→revision 或 report）。";
+        for (let att = 1; att < maxGenTry && !pf; att++) {
           cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题未通过程序校验，重试一次");
           const sys2 = sys + "\n\n【上一次输出未通过程序校验】" + (conflict || "缺少必需字段或结构不合规") +
-            "。请严格按系统提示的输出结构重写：plan 含 outcomes(1—4项，每项 {id,text,completionIds})、completion(1—4条，每条 {id,text,productType,requiredChecks})、stages(3—6个，每个含 knowledgeGoal/actionProduct/advanceBasis/activity/thinkingOp/priorLink/completionIds/productType/usesStageIds/knowledgeIds/newDemand；相邻阶段 thinkingOp 不同；除第一阶段外 usesStageIds 非空、newDemand≥4字)、facts(2—12条，每条含 id/label/value/num/unit/kind/entity/property/dimension/scope/timeBase；id 不得重复；num/unit 与 value 一致)；所有 completion 被阶段覆盖且属于某项 outcome；opening 简短不剧透；first 含 scene/question/why/key/hint/judgeType/mode/completionIds/targetProduct/factRefs/decision/thinkingOp/remainingNeed，条件数字必须来自 plan.facts 并由 factRefs 引用。" + (isCustom ? "本主题是自定义主题：顶层还必须输出合法 blueprint（含 knowledgeNodes 2—8个/activityRules/decisionTargets）。" : "");
+            "。请严格按系统提示的输出结构重写：plan 含 outcomes(1—4项，每项 {id,text,completionIds})、completion(1—4条，每条 {id,text,productType,requiredChecks})、stages(3—6个，每个含 knowledgeGoal/actionProduct/advanceBasis/activity/thinkingOp/priorLink/completionIds/productType/usesStageIds/knowledgeIds/newDemand；相邻阶段 thinkingOp 不同；除第一阶段外 usesStageIds 非空、newDemand≥4字)、facts(2—12条，每条含 id/label/value/num/unit/kind/entity/property/dimension/scope/timeBase；id 不得重复；num/unit 与 value 一致)；所有 completion 被阶段覆盖且属于某项 outcome；opening 简短不剧透；first 含 scene/question/why/key/hint/judgeType/mode/completionIds/targetProduct/factRefs/decision/thinkingOp/remainingNeed，条件数字必须来自 plan.facts 并由 factRefs 引用。" + (isCustom ? "本主题是自定义主题：顶层还必须输出合法 blueprint（含 knowledgeNodes 2—8个/activityRules/decisionTargets）。" + BP_FIX : "");
           r = await askNet(sys2, user, 5200, 0.65);
           ms = r.ms;
           pf = exNormalizePlanFirst(r.o, t && t.blueprint, isCustom);
@@ -28075,7 +28368,7 @@ ${scope}`;
       if (!obj) {
         cwApiLog("plan_round", ms, false, conflict + "，重写一次");
         const sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict +
-          "。被拒后的重写规则：按拒因前缀逐条修正（PLAN_*/TASK_*/OUTCOME_MAP_INVALID/NO_NEW_ACTION/ANSWER_LEAK/NUMBER_SOURCE_INVALID/FACT_INVALID/EVENT_INVALID/DERIVATION_INVALID/EVIDENCE_INVALID/REPLAN_INVALID/CONFIRM_INVALID/NON_TASK_HAS_QUESTION 等；REPLAN_INVALID 时注意：若拒因是候选摘要不一致或缺少字段，replan.stages 必须把材料【待孩子确认的方向变更】里「已确认候选阶段」的数组原样复制（同顺序、同字段、同取值，字段名不得改写），且 replan 回合要同时给出新阶段的第一道正式任务、completionIds 取自新阶段第一段映射；CONFIRM_INVALID/REPLAN_INVALID 的 proposedStages/replan.stages 每个阶段必须与原计划阶段字段一致，逐项照下面模板输出，缺一项或枚举不对都会被拒：{'name':'阶段名','task':'阶段任务（≥6字）','kind':'知识应用','subject':'科学','knowledge':'本阶段知识','knowledgeGoal':'知识目标（≥6字）','actionProduct':'行动产物（≥6字）','advanceBasis':'进阶依据（≥6字）','activity':'phenomenon','thinkingOp':'认识现象','priorLink':'前序衔接（非首阶段≥6字）','completionIds':['c1'],'productType':'decision','usesStageIds':['s1'],'knowledgeIds':['k1'],'newDemand':'新增要求（非首阶段≥4字）'}；kind 只能取 知识应用/观点权衡/观察推理/…七类之一（不能写「数学逻辑」等），subject 只能取 数学/语文/英语/科学/综合，activity 只能取本主题蓝图活动，thinkingOp 只能取九类思考操作；只改被指出的问题，不要删掉其它必需字段；条件数字只能来自事实表、本轮申报或合法推导；新任务的 completionIds 只能取材料【下一题可出题范围】；completionCovered 只能取材料【本轮可证明的完成条件】并附逐字 quote，不确定就留空；finish/pause/stop/topic_change 不得附带新问题。只输出 JSON。";
+          "。被拒后的重写规则：按拒因前缀逐条修正（PLAN_*/TASK_*/OUTCOME_MAP_INVALID/NO_NEW_ACTION/ANSWER_LEAK/NUMBER_SOURCE_INVALID/FACT_INVALID/EVENT_INVALID/DERIVATION_INVALID/EVIDENCE_INVALID/REPLAN_INVALID/CONFIRM_INVALID/NON_TASK_HAS_QUESTION 等；若拒因是 TASK_MAPPING_INVALID（新任务的 completionIds 不在当前阶段映射内）：要么把 completionIds 改回材料【下一题可出题范围】里列出的当前阶段条件；要么如果当前阶段任务确已完成（intent=answer 或 mixed、judge.status=demonstrated 或 with_hint、judge.resolved=true），就用 next=advance 进入下一阶段后再出下一阶段的题；next=stay 时不能出下一阶段条件（例如 c2、c3）的题。若拒因是 NUMBER_SOURCE_INVALID：题目和场景里每个「数字+单位」都必须能在材料【结构化事实】【有效推导】或本轮 stateUpdate 申报（factsAdd/factsUpdate/events/derivations，derivations 的 op 只能用 add/sub/mul/div/unit_convert/clock_add/clock_sub/remaining 且 num/unit 要与复算结果一致）里找到；不要引用既没申报也没复算的新数字。若拒因是 ANSWER_LEAK：feedback 里不能写出本题 key 里的结果数字，把结果留给孩子算。若拒因是 NO_NEW_ACTION：换一个新的必要条件或新任务，不要换说法重复上一题。REPLAN_INVALID 时注意：若拒因是候选摘要不一致或缺少字段，replan.stages 必须把材料【待孩子确认的方向变更】里「已确认候选阶段」的数组原样复制（同顺序、同字段、同取值，字段名不得改写），且 replan 回合要同时给出新阶段的第一道正式任务、completionIds 取自新阶段第一段映射；CONFIRM_INVALID/REPLAN_INVALID 的 proposedStages/replan.stages 每个阶段必须与原计划阶段字段一致，逐项照下面模板输出，缺一项或枚举不对都会被拒：{'name':'阶段名','task':'阶段任务（≥6字）','kind':'知识应用','subject':'科学','knowledge':'本阶段知识','knowledgeGoal':'知识目标（≥6字）','actionProduct':'行动产物（≥6字）','advanceBasis':'进阶依据（≥6字）','activity':'phenomenon','thinkingOp':'认识现象','priorLink':'前序衔接（非首阶段≥6字）','completionIds':['c1'],'productType':'decision','usesStageIds':['s1'],'knowledgeIds':['k1'],'newDemand':'新增要求（非首阶段≥4字）'}；kind 只能取 知识应用/观点权衡/观察推理/…七类之一（不能写「数学逻辑」等），subject 只能取 数学/语文/英语/科学/综合，activity 只能取本主题蓝图活动，thinkingOp 只能取九类思考操作；只改被指出的问题，不要删掉其它必需字段；条件数字只能来自事实表、本轮申报或合法推导；新任务的 completionIds 只能取材料【下一题可出题范围】；completionCovered 只能取材料【本轮可证明的完成条件】并附逐字 quote，不确定就留空；finish/pause/stop/topic_change 不得附带新问题。只输出 JSON。";
         r = await askNet(sys2, user, 4000, 0.6);
         ms = r.ms;
         obj = exNormalizePlanHost(r.o, e);
@@ -28097,8 +28390,8 @@ ${scope}`;
       const act = exPlanAdvance(e, obj);
       const newDer = (obj.stateUpdate && Array.isArray(obj.stateUpdate.derivations)) ? obj.stateUpdate.derivations : [];
       if (act !== "confirm" && act !== "confirmKeep") {
-        e.derived = (e.derived || []).concat(unclaimedNow.map((tk) => ({ token: tk, round: e.round + 1, from: "feedback" })))
-          .concat(newDer.map((d) => Object.assign({ round: e.round + 1, verified: false, source: "model" }, d))).slice(-24);
+        /* UD-1.2 第3批：只把通过复算的推导记入可信 derived；feedback 里出现的数字只留作软提醒（e.unclaimed），不再当来源 */
+        e.derived = (e.derived || []).concat(newDer.map((d) => Object.assign({ round: e.round + 1, verified: true, source: "model", recomputed: true }, d))).slice(-24);
       }
       if (live) live.textContent = obj.feedback;
       FS.turns.push({ role: "ai", text: obj.feedback, at: new Date().toISOString() });
@@ -29061,6 +29354,14 @@ ${scope}
     proposals: () => (((exEnsure() || {}).proposals) || []).slice(),
     canFinish: (o) => exPlanCanFinish(exPlanBuildDraft(exEnsure() || {}), o || {}),
     conflict: (o) => exPlanConflict(o || {}, exEnsure() || {}),
+    /* UD-1.2 第3批钩子：数量归一化、事实集、推导复算、资源事件、可信来源 */
+    quantity: (n, u, v) => exQuantityNormalize(n, u, v),
+    validateFactSet: (a) => exValidateFactSet(a || []),
+    validateDerivations: (d, f) => exValidateDerivations(d || [], f || [], 1),
+    validateEvents: (ev, f, pr) => exValidateResourceEvents(ev || [], f || [], pr || [], 1),
+    trustedTokens: (o) => exPlanTrustedTokens(exEnsure() || {}, exPlanPreviewFacts(exEnsure() || {}, o || {}), o || {}),
+    derivedAll: () => (((exEnsure() || {}).derived) || []).slice(),
+    completionAll: () => (((exEnsure() || {}).completion) || []).map((c) => ({ id: c.id, proven: !!c.proven, stale: !!c.stale, touched: !!c.touched })),
     intro: () => (exEnsure() || {}).intro || null,
     introSpec: () => exIntroSpec(),
     introText: () => exIntroText(exIntroSpec()),
