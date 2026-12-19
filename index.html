@@ -26224,7 +26224,7 @@ knowledgeNodes每项含id、text、scope、requires。scope为available、suppor
 stages共3—6个，数量由任务复杂度决定。阶段不是一题一关，同一阶段可以有多轮讨论、提示、不同方案和实际行动。
 每阶段填写name、task、kind、subject、knowledge、knowledgeGoal、actionProduct、advanceBasis、activity、thinkingOp、priorLink、completionIds、productType、usesStageIds、knowledgeIds、newDemand。
 knowledgeGoal写孩子要理解或使用什么；actionProduct写孩子最终需要给出什么具体成果；advanceBasis写出现什么真实表现才适合继续；三者均不能空泛。
-activity属于本主题蓝图，顺序服从该蓝图，至少覆盖3类。thinkingOp取认识现象、理解知识、应用知识、推断结论、比较权衡、分配决策、设计创造、修正判断、表达沟通之一，相邻主要操作不同。
+activity属于本主题蓝图，顺序服从该蓝图，至少覆盖3类。thinkingOp取认识现象、理解知识、应用知识、推断结论、比较权衡、分配决策、设计创造、修正判断、表达沟通之一（第九类原名就是「表达沟通」，不要写成 kind 的「沟通表达」），相邻主要操作不同。
 第一阶段说明它建立什么基础，usesStageIds为空。其余阶段引用已经安排的前序阶段，如s1、s2，说明如何使用此前的成果，并在newDemand写出新增加的知识关系、条件、推理、决定或创造要求。不能只换场景重复同一种操作。
 每阶段completionIds含1—2个合法条件id。所有完成条件都必须有承担它的阶段。knowledgeIds引用蓝图知识节点。
 kind取知识应用、观察推理、数学逻辑、资源分配、观点权衡、沟通表达、创造解决之一。subject取数学、语文、英语、科学、综合之一。
@@ -26273,7 +26273,7 @@ mixed：既有实际回答又有追问。分别处理，只有回答部分真正
 followup：单纯知识追问。先认真答清，再用未完成的行动自然接续。不得把追问当作原任务已经完成，不替孩子作出原本待定的决定。
 challenge：孩子质疑题目。优先核对自己的条件、事实和判据。她说得有道理就承认问题，补足条件或修正题目，不把你的错误包装成孩子答错。合理怀疑可以成为有价值的思考证据，但不能自动证明别的任务。
 alternative：孩子提出不同方案。具体分析可行处、限制和代价，记录哪些后续安排需要改变。能够采用就让后面的任务实际使用这个办法；尚未执行的设想不是事实。
-direction_change：孩子希望实质改变行动路线。说明影响，提出候选并等待确认。不能直接改写计划。
+direction_change：孩子希望实质改变行动路线。说明影响，提出候选并等待确认。不能直接改写计划。孩子明确要求改变后面的路线（如“换个方向”“后面先不按原来那样做”“改成先做……再……”）时，本轮就必须填写 confirm（含 reason、question、proposedStages），同时 next=stay、mode=confirm、question=只问是否同意采用新方向的确认问题，不能只口头答应、不能直接按新方向出题、也不能replan。
 confirmation：回应待确认候选。只有程序材料明确表示已同意该候选，才可replan。拒绝则恢复原任务，含糊或继续询问则解释候选，不当作同意。
 pause：孩子想停一停或暂时不回答。温和接住，可以不提问。
 stop：孩子要求结束，不追加问题，不声称任务完成。
@@ -26314,7 +26314,7 @@ main：正常推进主线。support：保持同一行动产物，缩小尚缺的
 【新问题】
 正式问题必须有scene、question、kind、subject、why、key、hint、judgeType、completionIds、targetProduct、factRefs、decision、thinkingOp、remainingNeed。
 completionIds描述下一道题，只能从程序给出的对应出题范围中选择，不得省略。targetProduct写本题需要孩子完成的具体行动；decision写此行动如何改变后续；remainingNeed写现在还需要孩子完成的那一步。
-kind取知识应用、观察推理、数学逻辑、资源分配、观点权衡、沟通表达、创造解决之一。subject取数学、语文、英语、科学、综合之一。judgeType取factual、reasoning、opinion、scheme、challenge之一。thinkingOp取认识现象、理解知识、应用知识、推断结论、比较权衡、分配决策、设计创造、修正判断、表达沟通之一。
+kind取知识应用、观察推理、数学逻辑、资源分配、观点权衡、沟通表达、创造解决之一。subject取数学、语文、英语、科学、综合之一。judgeType取factual、reasoning、opinion、scheme、challenge之一。thinkingOp取认识现象、理解知识、应用知识、推断结论、比较权衡、分配决策、设计创造、修正判断、表达沟通之一（注意与 kind 区分：kind 写「沟通表达」，thinkingOp 写「表达沟通」）。
 只提一个主要行动。不要在feedback和scene先问一遍，再在question问第二遍。需要观察就给出可以读取的观察结果；需要计算就给足条件；需要比较必须真的存在可比较的选择。观点题和设计题用依据与可行性作为内部判据，不列唯一正确立场。
 已解决的问题不重复出。孩子只说了方法，就让她把方法用在眼前的一步；孩子答错，先解释一个关键关系，不一次性代做全部推理。孩子主动要求完整讲解时可以讲清，然后用不同的真实行动检查迁移，不让她复述你的答案。
 
@@ -26327,7 +26327,7 @@ kind取知识应用、观察推理、数学逻辑、资源分配、观点权衡�
 已发现线索写cluesAdd。孩子提出但尚未采用的方案写proposal，不当作已发生事实。没有变化时相应数组填空。
 
 【方向确认】
-提出新方向时，confirm含reason、question、proposedStages；next=stay、mode=confirm，问题只问是否同意，不同时出主线题。候选阶段使用与原计划相同的阶段字段，并覆盖尚未完成的必要条件。
+提出新方向时，confirm含reason、question、proposedStages；next=stay、mode=confirm，问题只问是否同意，不同时出主线题。候选阶段使用与原计划相同的阶段字段，并覆盖尚未完成的必要条件。proposedStages 只写从当前阶段起要替换的未完成部分，并且按「从当前阶段起的后续序号」排列：当前在第 1 阶段时，候选第 1 段就是 s1——它的 usesStageIds 必须为空数组、priorLink 可留空（它是候选列表的第一段，不能写 ["s1"]）；当前在第 2 阶段时，候选第 1 段就是 s2，可引用 ["s1"]。注意：只有绝对阶段编号为 s1 的那一段（即当前在第 1 阶段时的候选第 1 段）才能把 priorLink 留空；当前已在第 2 阶段及以后时，候选第 1 段（s2 及以后）仍属于「非首阶段」，priorLink 必须写 ≥6 字、说明从上一阶段承接什么，usesStageIds 必须写上一阶段的 id（如 ["s1"]），newDemand 也必须填；不要因为它是候选列表的第一段就把 priorLink 留空。之后每段 usesStageIds 只能引用本候选列表里排在它前面的阶段 id（第 2 段写 ["s1"]，第 3 段写 ["s1","s2"] 或 ["s2"]），不能引用被替换掉的旧阶段 id；相邻候选阶段的 thinkingOp 也必须不同，completionIds 仍须覆盖尚未证明的条件。孩子只是提出一个做法（alternative）而没说改变后面的路线时，照常接住她的办法、不要提confirm；孩子明确要求改变后面的路线时则必须提confirm（见上）。
 收到程序明确确认后，replan含proposalId、reason、stages，使用已经同意的候选，不改变已有成果。confirmAnswer只是对孩子回应的建议分类，取yes、no或空字符串，不能替代程序确认。
 
 【输出结构】
@@ -26438,7 +26438,10 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     return Object.keys(EX_CHECKERS).filter((k) => EX_CHECKERS[k].on).map((k) => k + "（" + EX_CHECKERS[k].text + "）").join("；");
   }
   function exPlanSubjectStrict(s) { s = exPlanClean(s, 10); return ["数学", "语文", "英语", "科学", "综合"].indexOf(s) >= 0 ? s : ""; }
-  function exPlanThinkOp(x) { x = exPlanClean(x, 12); return EX_THINK_OPS.indexOf(x) >= 0 ? x : ""; }
+  /* thinkingOp 名称归一：kind 里有「沟通表达」，thinkingOp 第九类叫「表达沟通」，真实模型在长提示下会把两者写反；
+     同一概念的四字倒序只做名称归一（仍必须是九类之一，不接受其它别称）。 */
+  var EX_THINK_ALIAS = { "沟通表达": "表达沟通" };
+  function exPlanThinkOp(x) { x = exPlanClean(x, 12); if (EX_THINK_ALIAS[x]) x = EX_THINK_ALIAS[x]; return EX_THINK_OPS.indexOf(x) >= 0 ? x : ""; }
   function exPlanIdList(a, max) {
     if (!Array.isArray(a)) return [];
     const out = [];
@@ -26496,7 +26499,7 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       if (!/^s\d+$/.test(u)) { EX_PLAN_LAST_ERR = "usesStageIds 含非法引用：" + u; return null; }
       if (uses.indexOf(u) < 0) uses.push(u);
       const n = Number(u.slice(1));
-      if (n < 1 || n > abs) { EX_PLAN_LAST_ERR = "usesStageIds 只能引用排在前面的阶段（" + u + " 越界）"; return null; }
+      if (n < 1 || n > abs) { EX_PLAN_LAST_ERR = "usesStageIds 只能引用排在前面的阶段（本阶段是 s" + (abs + 1) + "，只能引用 " + (abs > 0 ? "s1—s" + abs : "无（它是候选/新阶段列表的第一段）") + "；" + u + " 越界）"; return null; }
     }
     if (abs === 0 && uses.length) { EX_PLAN_LAST_ERR = "第一阶段 usesStageIds 必须为空"; return null; }
     if (abs > 0 && !uses.length) { EX_PLAN_LAST_ERR = "usesStageIds 缺失：必须引用至少一个已安排的前序阶段（如 s" + abs + "）"; return null; }
@@ -26664,7 +26667,7 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       for (const k of (s.knowledgeIds || [])) {
         if (ids.length && ids.indexOf(k) < 0) return "BLUEPRINT_INVALID: 阶段 " + s.id + " 的 knowledgeIds 引用了蓝图里不存在的知识节点：" + k;
         const node = nodes.find((x) => x.id === k);
-        if (node) for (const r of (node.requires || [])) if (!covered[r] && r !== k) return "BLUEPRINT_INVALID: 阶段 " + s.id + " 使用了知识节点 " + k + "，但它的先修节点 " + r + " 还没有在更早阶段出现";
+        if (node) for (const r of (node.requires || [])) if (!covered[r] && r !== k) return "BLUEPRINT_INVALID: 阶段 " + s.id + " 使用了知识节点 " + k + "，但它的先修节点 " + r + " 还没有在更早阶段出现（同一阶段里同时写先修节点不算更早；请把 " + r + " 放到 " + s.id + " 之前的阶段并让 " + s.id + " 只用 " + k + "，或把 " + k + " 挪到更后的阶段）";
       }
       for (const k of (s.knowledgeIds || [])) covered[k] = 1;
     }
@@ -26696,7 +26699,7 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     if (seen && seen[id]) { EX_PLAN_LAST_ERR = "id 重复（" + id + "）；重复的事实 id 必须由模型改为唯一 id，程序不自动改名"; return null; }
     if (seen) seen[id] = true;
     const kind = exPlanClean(f.kind, 20);
-    if (EX_FACT_KINDS.indexOf(kind) < 0) { EX_PLAN_LAST_ERR = "kind 不在九类事实类型内（" + (kind || "空") + "）"; return null; }
+    if (EX_FACT_KINDS.indexOf(kind) < 0) { EX_PLAN_LAST_ERR = "kind 不在九类事实类型内（" + (kind || "空") + "）；kind 只能取：" + EX_FACT_KINDS.join("、") + "（上限/规则/约束类条件用「计算前提」，总量或余额用「资源总量」，速率用「消耗速率」）"; return null; }
     const qn = exQuantityNormalize(f.num, f.unit, value);
     if (!qn.ok) { EX_PLAN_LAST_ERR = qn.err; return null; }
     const num = qn.num, unit = qn.unit;
@@ -26813,7 +26816,7 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       if (a.unit && phys && a.dimension) {
         /* 速率事实常写成「数量+单位（如 0.5 升）+ timeBase（每分钟）」，所以 rate 允许带数量单位 */
         const okDim = a.dimension === info.dim || (a.dimension === "rate" && ["volume", "mass", "length", "count", "rate"].indexOf(info.dim) >= 0);
-        if (!okDim) return "FACT_SET_INVALID: 事实 " + a.id + "（" + a.label + "）的单位「" + a.unit + "」属于 " + info.dim + " 量纲，与 dimension=" + a.dimension + " 不一致；长度不能当时间、时刻不能当时长";
+        if (!okDim) return "FACT_SET_INVALID: 事实 " + a.id + "（" + a.label + "）的单位「" + a.unit + "」属于 " + info.dim + " 量纲，与 dimension=" + a.dimension + " 不一致；长度不能当时间、时刻不能当时长。请把该事实的 dimension 改为 " + info.dim + "（与单位同量纲；带分钟/小时/天等单位的事实只能是 duration，不能写 clock），若它确实是某个钟点时刻，则写成 HH:MM 或 X点Y分、num 与 unit 留空、dimension 写 clock";
       }
       if (a.dimension === "clock" && a.unit && info && ["duration", "length", "volume", "mass"].indexOf(info.dim) >= 0) return "FACT_SET_INVALID: 事实 " + a.id + "（" + a.label + "）是时刻（clock），不能再带时长单位「" + a.unit + "」";
       for (let j = i + 1; j < list.length; j++) {
@@ -27058,6 +27061,11 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
       const other = facts.find((x) => x.id !== f.id && x.entity === f.entity && x.kind === f.kind && x.label === f.label && x.unit && x.unit !== f.unit);
       if (other) return exPlanErr("PLAN_FACT_INVALID: 事实 " + f.id + "（" + f.label + "）与 " + other.id + "（" + other.label + "）属于同一对象「" + f.entity + "」且类别相同，但单位不一致（" + f.unit + " / " + other.unit + "）；同一对象的同类数量必须用同一单位");
     }
+    /* UD-1.2 第5批修正：完整事实集校验必须在「计划生成」时也执行。
+       此前只在主持回合校验 exValidateFactSet：若计划里出现 dimension 与单位量纲冲突（如 clock + 分钟）或同一对象同一属性两个值，
+       计划会被接收并落盘，之后每一轮主持都会因同一张事实集被拒 → 整个主题从第 1 轮起永远失败。现在生成期就拒，并按 PLAN_FACT_INVALID 重写。 */
+    const fsPlanErr = exValidateFactSet(facts);
+    if (fsPlanErr) return exPlanErr("PLAN_FACT_INVALID: " + String(fsPlanErr).replace(/^FACT_SET_INVALID:\s*/, ""));
     const list = (a, n) => (Array.isArray(a) ? a : []).map((x) => exPlanClean(x, 90)).filter(Boolean).slice(0, n);
     return { title, background, role, situation, goal, outcomes: outs, completion,
       constraints: list(o.constraints, 6), stages, facts,
@@ -28251,7 +28259,7 @@ ${led || "  （无）"}
 【下一题可出题范围】stay/support/review：${stayIds.join("、") || "（无）"}（含已到达阶段里尚未证明的条件，可出补证任务；只有孩子实际回答了补证任务，该条件才进入之后的证明范围）｜advance 用下一阶段映射：${nextIds.join("、") || "（无，已是最后阶段）"}｜confirm 只问是否同意候选
 【主线状态（程序）】当前阶段：${st.name || "—"}（${st.id || "—"}）｜本阶段起始轮次：${ml.sinceRound || "—"}｜待答问题：${(e.current && e.current.q) || ml.pendingQuestion || "—"}
 
-【阶段对象字段（程序）】confirm.proposedStages / replan.stages 的每个阶段必须是与计划阶段同结构的完整对象：name（≥2字）、task（≥6字）、kind（七类之一）、subject（五科之一）、knowledge、knowledgeGoal（≥6字）、actionProduct（≥6字）、advanceBasis（≥6字）、activity（本主题蓝图活动）、thinkingOp（九类之一）、priorLink（非首阶段≥6字）、completionIds（1—2个）、productType（九类之一）、usesStageIds（数组；非首阶段非空且只引用排在前面的 s 编号）、knowledgeIds（数组；引用本主题蓝图节点）、newDemand（非首阶段≥4字）。缺字段、枚举写错或用近义名都会被拒。
+【阶段对象字段（程序）】confirm.proposedStages / replan.stages 的每个阶段必须是与计划阶段同结构的完整对象：name（≥2字）、task（≥6字）、kind（七类之一）、subject（五科之一）、knowledge、knowledgeGoal（≥6字）、actionProduct（≥6字）、advanceBasis（≥6字）、activity（本主题蓝图活动）、thinkingOp（九类之一）、priorLink（绝对阶段 s2 及以后必填≥6字；只有绝对阶段 s1 可留空——当前在第 2 阶段时 confirm 候选第 1 段就是 s2，priorLink 必填）、completionIds（1—2个）、productType（九类之一）、usesStageIds（数组；绝对阶段 s2 及以后非空且只引用排在前面的 s 编号，只有绝对 s1 可为空）、knowledgeIds（数组；引用本主题蓝图节点）、newDemand（绝对阶段 s2 及以后必填≥4字，只有绝对 s1 可留空）。缺字段、枚举写错或用近义名都会被拒。
 【状态更新规矩】
 - 关键条件数字必须来自上面事实表，或写进 stateUpdate.factsAdd / factsUpdate / events 申报，或来自已校验的 derivations；不能把计划文字、未知信息、可能线索、内部判据或 feedback 里随口出现的数字当来源。
 - factsUpdate 只能改上面列出的 id，且单位必须一致；人数/资源总量/消耗速率/资源变化类事实修改必须写 why，且不得改 entity 或 unit（等值换算写在 feedback 里）；同一归属对象（entity）同类事实必须用同一单位；无变化填空数组。
@@ -28467,10 +28475,12 @@ ${scope}`;
       user = "孩子刚才说：" + String(kidText).slice(0, 600) +
         "\n请按系统提示完成本轮主持：feedback + intent + signal + judge（含 resolved/basis）+ completionTouched/completionCovered/evidenceItems + product + next（含 mode/keepCurrent/returnToMain）+ 下一题（如需出题）+ stateUpdate（factsAdd/factsUpdate/cluesAdd/events/derivations）。只输出 JSON。";
     }
-    /* UD-1.2 第4批：错误分类与尝试预算。
-       每个逻辑回合最多 3 次实际请求：首次 1 次；仅当明确识别为网络中断时原样重试 1 次；内容被拒后的重写 1 次。
+    /* UD-1.2 第4批 + 第5批：错误分类与尝试预算。
+       每个逻辑回合最多 4 次实际请求：首次 1 次；仅当明确识别为网络中断时原样重试 1 次；内容被程序拒绝后的按拒因重写最多 2 次。
+       第5批把内容重写从 1 次加到 2 次（首轮生成从 2 次尝试加到 3 次），因为真实回归发现首题/计划结构偶发被拒时
+       孩子会直接看到失败卡；仍为有限次数，拒因原样进入重写提示，不放松任何校验。
        共享 ask() 在 HTTP 400 且带 response_format 时会自动降级再发一次（隐式 +1，EX 层不可控，记入审计说明）。 */
-    let askBudget = { used: 0, max: 3 }, askRetryOK = true, askErr = null;
+    let askBudget = { used: 0, max: 4 }, askRetryOK = true, askErr = null;
     const askOnce = async (s, u, maxTok, temp) => {
       const t0 = performance.now();
       if (typeof clearAIFail === "function") clearAIFail();
@@ -28514,14 +28524,17 @@ ${scope}`;
         let pf = exNormalizePlanFirst(r.o, t && t.blueprint, isCustom);
         if (pf && pf.conflict) { conflict = pf.conflict; pf = null; }
         /* UD-1.2 第3批：自定义主题的蓝图约束更强（先修顺序 / 活动-产物规则），模型一次写对较难；
-           允许最多 3 次生成尝试，并在重写提示里给出针对 BLUEPRINT_INVALID 的具体修法。内置主题仍为 2 次。 */
-        const maxGenTry = isCustom ? 3 : 2;
-        const BP_FIX = "若拒因是「使用了知识节点 kX，但它的先修节点 kY 还没有在更早阶段出现」：把 knowledgeNodes 按阶段顺序排成一条链（k1 的 requires 为空，k2 requires [k1]，k3 requires [k2]，k4 requires [k3]），并让 s1 只用 k1、s2 只用 k2、s3 只用 k3、s4 只用 k4；不要跳号引用后面的节点，也不要在同一阶段里引用还没在更早阶段出现过的先修节点；若拒因是「活动 X 在蓝图 activityRules 里只允许产物类型 …」：把该阶段 productType 改成 activityRules 里对应活动列出的产物类型之一（如 phenomenon→explanation、apply→decision、allocate→decision 或 calculation、weigh→decision 或 report、express→communication 或 report、revise→revision 或 report）。";
+           允许最多 3 次生成尝试，并在重写提示里给出针对 BLUEPRINT_INVALID 的具体修法。
+           UD-1.2 第5批：真实回归显示内置主题首题也会偶发被拒（thinkingOp 重复 / facts 缺字段 / 首题出现事实表外数字），
+           内置主题同样允许最多 3 次生成尝试（首次 + 2 次按拒因重写），让孩子不因一次输出瑕疵就撞上失败卡。 */
+        const maxGenTry = 3;
+        const BP_FIX = "若拒因是「使用了知识节点 kX，但它的先修节点 kY 还没有在更早阶段出现」：把 knowledgeNodes 按阶段顺序排成一条链（k1 的 requires 为空，k2 requires [k1]，k3 requires [k2]，k4 requires [k3]），并让 s1 只用 k1、s2 只用 k2、s3 只用 k3、s4 只用 k4；不要跳号引用后面的节点，也不要在同一阶段里引用还没在更早阶段出现过的先修节点：s1 的 knowledgeIds 只能写先修节点为空的那一个节点（通常只写 k1 这一个，不能同时写 k1 和 k2——同一阶段里同时出现先修节点不算更早），s2 只能写先修已在 s1 出现过的节点（如只写 k2），之后依次解锁 k3、k4…；每个阶段还必须至少包含一个其 activity 在 activityRules.requires 里列出的节点，且 productType 取该活动 activityRules.productTypes 列出的值；若拒因是「活动 X 在蓝图 activityRules 里只允许产物类型 …」：把该阶段 productType 改成 activityRules 里对应活动列出的产物类型之一（如 phenomenon→explanation、apply→decision、allocate→decision 或 calculation、weigh→decision 或 report、express→communication 或 report、revise→revision 或 report）。";
+        const GEN_FIX = "若拒因是 PLAN_FACT_INVALID（事实缺字段、id 重复或 num/unit 与 value 不一致）：每条事实必须完整写出 id/label/value/num/unit/kind/entity/property/dimension/scope/timeBase 十个字段，value 写成含该数字和单位的短句，num 与 unit 与 value 里的数字单位逐字一致（没有数量的事实 num 与 unit 都写空字符串）；dimension 必须与单位同量纲（带分钟/小时/天等单位的事实 dimension 只能写 duration，不能写 clock；真正的钟点时刻写成 HH:MM 或 X点Y分且 num/unit 留空、dimension 写 clock）；kind 只能取 数量/时间/距离/人数/资源总量/消耗速率/资源变化/任务时限/计算前提 之一（上限、规则、约束类条件用「计算前提」）；同一对象、同一属性、同一口径的事实不能出现两个不同值；若拒因是 PROGRESSION_INVALID（相邻阶段 thinkingOp 相同或缺少前序衔接）：相邻阶段的 thinkingOp 必须不同，按「认识现象→理解知识→应用知识→推断结论→比较权衡→分配决策→设计创造→修正判断→表达沟通」的顺序推进（thinkingOp 只能取这九个原名，可少选但不可相邻重复；不要写「沟通表达」「观察推理」「计算分配」「调整修订」这类别称），除 s1 外每个阶段的 priorLink 写清从上一阶段延续什么、usesStageIds 至少含上一阶段 id、newDemand 写清新增加的要求；若拒因是 NUMBER_SOURCE_INVALID（第一题条件里出现事实表以外的数字与单位）：第一题 scene 和 question 里出现的每个「数字+单位」都必须已写进 plan.facts 并有对应 factRefs，否则把这个条件补进 plan.facts（带全字段），不要只在题面里写新数字；若拒因是 TASK_SHAPE_INVALID：first.question 写成一个 10—160 字的明确提问句，不要写「答案是」、不要列选项、不要写「回到刚才」「接着想」；若拒因是 OUTCOME_MAP_INVALID：每条 completion 必须属于某个 outcome 的 completionIds，且被至少一个阶段引用，当前阶段的 completionIds 只能取该阶段映射内的条件。";
         for (let att = 1; att < maxGenTry && !pf; att++) {
           cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题未通过程序校验，重试一次");
           if (stale() || askBudget.used >= askBudget.max) break;
           const sys2 = sys + "\n\n【上一次输出未通过程序校验】" + (conflict || "缺少必需字段或结构不合规") +
-            "。请严格按系统提示的输出结构重写：plan 含 outcomes(1—4项，每项 {id,text,completionIds})、completion(1—4条，每条 {id,text,productType,requiredChecks})、stages(3—6个，每个含 knowledgeGoal/actionProduct/advanceBasis/activity/thinkingOp/priorLink/completionIds/productType/usesStageIds/knowledgeIds/newDemand；相邻阶段 thinkingOp 不同；除第一阶段外 usesStageIds 非空、newDemand≥4字)、facts(2—12条，每条含 id/label/value/num/unit/kind/entity/property/dimension/scope/timeBase；id 不得重复；num/unit 与 value 一致)；所有 completion 被阶段覆盖且属于某项 outcome；opening 简短不剧透；first 含 scene/question/why/key/hint/judgeType/mode/completionIds/targetProduct/factRefs/decision/thinkingOp/remainingNeed，条件数字必须来自 plan.facts 并由 factRefs 引用。" + (isCustom ? "本主题是自定义主题：顶层还必须输出合法 blueprint（含 knowledgeNodes 2—8个/activityRules/decisionTargets）。" + BP_FIX : "");
+            "。请严格按系统提示的输出结构重写：plan 含 outcomes(1—4项，每项 {id,text,completionIds})、completion(1—4条，每条 {id,text,productType,requiredChecks})、stages(3—6个，每个含 knowledgeGoal/actionProduct/advanceBasis/activity/thinkingOp/priorLink/completionIds/productType/usesStageIds/knowledgeIds/newDemand；相邻阶段 thinkingOp 不同；除第一阶段外 usesStageIds 非空、newDemand≥4字)、facts(2—12条，每条含 id/label/value/num/unit/kind/entity/property/dimension/scope/timeBase；id 不得重复；num/unit 与 value 一致)；所有 completion 被阶段覆盖且属于某项 outcome；opening 简短不剧透；first 含 scene/question/why/key/hint/judgeType/mode/completionIds/targetProduct/factRefs/decision/thinkingOp/remainingNeed，条件数字必须来自 plan.facts 并由 factRefs 引用。" + GEN_FIX + (isCustom ? "本主题是自定义主题：顶层还必须输出合法 blueprint（含 knowledgeNodes 2—8个/activityRules/decisionTargets）。" + BP_FIX : "");
           askRetryOK = false;
           r = await askNet(sys2, user, 5200, 0.65);
           if (stale()) return bail();
@@ -28532,7 +28545,7 @@ ${scope}`;
         if (stale() || ep0 !== FS_EP || !FS || !exEnsure()) return bail();
         release();
         if (!pf) {
-          cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题两次未通过程序校验");
+          cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题三次未通过程序校验");
           EX_LAST_ERR_CLS = { kind: "check", autoRetry: false, cfgFirst: false };
           exPlanFail(e, "这一趟的任务计划没生成完整：" + (conflict || "返回结构或题目条件不符合程序检查"), true);
           return false;
@@ -28571,26 +28584,26 @@ ${scope}`;
       let r = await askNet(sys, user, 4000, 0.8);
       if (stale()) return bail();
       ms = r.ms;
-      obj = exNormalizePlanHost(r.o, e);
-      if (obj) { obj.turnId = "t" + ((Number(e.round) || 0) + 1); conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
-      else conflict = (typeof EX_PLAN_LAST_ERR === "string" && EX_PLAN_LAST_ERR) ? EX_PLAN_LAST_ERR : "返回的 JSON 缺字段或不合规（feedback/signal/intent/judge/next/completionIds 等）";
-      if (!obj) {
-        cwApiLog("plan_round", ms, false, conflict + "，重写一次");
-        if (stale() || askBudget.used >= askBudget.max) { return bail(); }
-        const sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict +
-          "。被拒后的重写规则：按拒因前缀逐条修正（PLAN_*/TASK_*/OUTCOME_MAP_INVALID/NO_NEW_ACTION/ANSWER_LEAK/NUMBER_SOURCE_INVALID/FACT_INVALID/EVENT_INVALID/DERIVATION_INVALID/EVIDENCE_INVALID/REPLAN_INVALID/CONFIRM_INVALID/NON_TASK_HAS_QUESTION 等；若拒因是 TASK_MAPPING_INVALID（新任务的 completionIds 不在当前阶段映射内）：要么把 completionIds 改回材料【下一题可出题范围】里列出的当前阶段条件；要么如果当前阶段任务确已完成（intent=answer 或 mixed、judge.status=demonstrated 或 with_hint、judge.resolved=true），就用 next=advance 进入下一阶段后再出下一阶段的题；next=stay 时不能出下一阶段条件（例如 c2、c3）的题。若拒因是 NUMBER_SOURCE_INVALID：题目和场景里每个「数字+单位」都必须能在材料【结构化事实】【有效推导】或本轮 stateUpdate 申报（factsAdd/factsUpdate/events/derivations，derivations 的 op 只能用 add/sub/mul/div/unit_convert/clock_add/clock_sub/remaining 且 num/unit 要与复算结果一致）里找到；不要引用既没申报也没复算的新数字。若拒因是 ANSWER_LEAK：feedback 里不能写出本题 key 里的结果数字，把结果留给孩子算。若拒因是 NO_NEW_ACTION：换一个新的必要条件或新任务，不要换说法重复上一题。REPLAN_INVALID 时注意：若拒因是候选摘要不一致或缺少字段，replan.stages 必须把材料【待孩子确认的方向变更】里「已确认候选阶段」的数组原样复制（同顺序、同字段、同取值，字段名不得改写），且 replan 回合要同时给出新阶段的第一道正式任务、completionIds 取自新阶段第一段映射；CONFIRM_INVALID/REPLAN_INVALID 的 proposedStages/replan.stages 每个阶段必须与原计划阶段字段一致，逐项照下面模板输出，缺一项或枚举不对都会被拒：{'name':'阶段名','task':'阶段任务（≥6字）','kind':'知识应用','subject':'科学','knowledge':'本阶段知识','knowledgeGoal':'知识目标（≥6字）','actionProduct':'行动产物（≥6字）','advanceBasis':'进阶依据（≥6字）','activity':'phenomenon','thinkingOp':'认识现象','priorLink':'前序衔接（非首阶段≥6字）','completionIds':['c1'],'productType':'decision','usesStageIds':['s1'],'knowledgeIds':['k1'],'newDemand':'新增要求（非首阶段≥4字）'}；kind 只能取 知识应用/观点权衡/观察推理/…七类之一（不能写「数学逻辑」等），subject 只能取 数学/语文/英语/科学/综合，activity 只能取本主题蓝图活动，thinkingOp 只能取九类思考操作；只改被指出的问题，不要删掉其它必需字段；条件数字只能来自事实表、本轮申报或合法推导；新任务的 completionIds 只能取材料【下一题可出题范围】；completionCovered 只能取材料【本轮可证明的完成条件】并附逐字 quote，不确定就留空；finish/pause/stop/topic_change 不得附带新问题。只输出 JSON。";
-        askRetryOK = false;
-        r = await askNet(sys2, user, 4000, 0.6);
-        if (stale()) return bail();
-        ms = r.ms;
+      for (let att = 1; att <= 3 && !obj; att++) {
+        if (att > 1) {
+          cwApiLog("plan_round", ms, false, conflict + "，按拒因重写（第" + (att - 1) + "次）");
+          if (stale() || askBudget.used >= askBudget.max) { return bail(); }
+          const sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict +
+            "。被拒后的重写规则：按拒因前缀逐条修正（PLAN_*/TASK_*/OUTCOME_MAP_INVALID/NO_NEW_ACTION/ANSWER_LEAK/NUMBER_SOURCE_INVALID/FACT_INVALID/EVENT_INVALID/DERIVATION_INVALID/EVIDENCE_INVALID/REPLAN_INVALID/CONFIRM_INVALID/NON_TASK_HAS_QUESTION 等；若拒因是 TASK_MAPPING_INVALID（新任务的 completionIds 不在当前阶段映射内）：要么把 completionIds 改回材料【下一题可出题范围】里列出的当前阶段条件；要么如果当前阶段任务确已完成（intent=answer 或 mixed、judge.status=demonstrated 或 with_hint、judge.resolved=true），就用 next=advance 进入下一阶段后再出下一阶段的题；next=stay 时不能出下一阶段条件（例如 c2、c3）的题。若拒因是 NUMBER_SOURCE_INVALID：题目和场景里每个「数字+单位」都必须能在材料【结构化事实】【有效推导】或本轮 stateUpdate 申报（factsAdd/factsUpdate/events/derivations，derivations 的 op 只能用 add/sub/mul/div/unit_convert/clock_add/clock_sub/remaining 且 num/unit 要与复算结果一致）里找到；不要引用既没申报也没复算的新数字。若拒因是 ANSWER_LEAK：feedback 里不能写出本题 key 里的结果数字，把结果留给孩子算。若拒因是 NO_NEW_ACTION：换一个新的必要条件或新任务，不要换说法重复上一题。REPLAN_INVALID 时注意：若拒因是候选摘要不一致或缺少字段，replan.stages 必须把材料【待孩子确认的方向变更】里「已确认候选阶段」的数组原样复制（同顺序、同字段、同取值，字段名不得改写），且 replan 回合要同时给出新阶段的第一道正式任务、completionIds 取自新阶段第一段映射；CONFIRM_INVALID/REPLAN_INVALID 的 proposedStages/replan.stages 每个阶段必须与原计划阶段字段一致，逐项照下面模板输出，缺一项或枚举不对都会被拒（注意：priorLink/newDemand 的「非首阶段」按绝对阶段编号 s2 及以后判断——当前在第 2 阶段时 confirm 候选第 1 段就是 s2，priorLink 必填 ≥6 字、usesStageIds 至少引用 s1，不能因为它是候选列表第一段就留空；只有绝对 s1 才能留空）：{'name':'阶段名','task':'阶段任务（≥6字）','kind':'知识应用','subject':'科学','knowledge':'本阶段知识','knowledgeGoal':'知识目标（≥6字）','actionProduct':'行动产物（≥6字）','advanceBasis':'进阶依据（≥6字）','activity':'phenomenon','thinkingOp':'认识现象','priorLink':'前序衔接（非首阶段≥6字）','completionIds':['c1'],'productType':'decision','usesStageIds':['s1'],'knowledgeIds':['k1'],'newDemand':'新增要求（非首阶段≥4字）'}；kind 只能取 知识应用/观点权衡/观察推理/…七类之一（不能写「数学逻辑」等），subject 只能取 数学/语文/英语/科学/综合，activity 只能取本主题蓝图活动，thinkingOp 只能取九类思考操作；只改被指出的问题，不要删掉其它必需字段；条件数字只能来自事实表、本轮申报或合法推导；新任务的 completionIds 只能取材料【下一题可出题范围】；completionCovered 只能取材料【本轮可证明的完成条件】并附逐字 quote，不确定就留空；finish/pause/stop/topic_change 不得附带新问题。若拒因是 FACT_INVALID 且提示 kind 不在九类事实类型内：factsAdd/factsUpdate 的 kind 只能取 数量/时间/距离/人数/资源总量/消耗速率/资源变化/任务时限/计算前提 之一（上限/约束/规则类条件用「计算前提」）。若拒因是 FACT_SET_INVALID：带分钟/小时/天等单位的事实 dimension 只能写 duration，不能写 clock；真正的钟点时刻写成 HH:MM 或 X点Y分且 num/unit 留空、dimension 写 clock。只输出 JSON。";
+          askRetryOK = false;
+          r = await askNet(sys2, user, 4000, 0.6);
+          if (stale()) return bail();
+          ms = r.ms;
+        }
         obj = exNormalizePlanHost(r.o, e);
         if (obj) { obj.turnId = "t" + ((Number(e.round) || 0) + 1); conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
+        else conflict = (typeof EX_PLAN_LAST_ERR === "string" && EX_PLAN_LAST_ERR) ? EX_PLAN_LAST_ERR : "返回的 JSON 缺字段或不合规（feedback/signal/intent/judge/next/completionIds 等）";
       }
       if (stale("commit") || ep0 !== FS_EP || !FS || !exEnsure()) return bail();
       release();
       if (!obj) {
         if (live) live.remove();
-        cwApiLog("plan_round", ms, false, conflict || "主持动作两次未通过程序校验");
+        cwApiLog("plan_round", ms, false, conflict || "主持动作三次未通过程序校验");
         EX_LAST_ERR_CLS = { kind: "check", autoRetry: false, cfgFirst: false };
         exPlanFail(e, conflict ? "AI 这一步没接住程序记着的事实：" + conflict : (classifyFail() || "这一轮的内容没接完整"), false);
         return false;
@@ -29505,7 +29518,7 @@ ${scope}
       } else if (failed || e.fail) {
         const fk = exFailKind(e.failWhy);
         const unk = (e.failure && e.failure.unknown) ? `<p class="ex-fail-tip">上一次是等太久没回来：服务端是否已经处理完不确定，重发这一轮不会重复记进度。</p>` : "";
-        body = `<div class="ex-card ex-fail" data-ex-fail-kind="${fk.kind}"><b>${esc(fk.title)}</b>
+        body = `<div class="ex-card ex-fail" data-ex-fail-kind="${fk.kind}">${banner}<b>${esc(fk.title)}</b>
           <p>${esc(e.failWhy || "这一轮没能接上，没有用编好的话冒充。")}</p>
           <p class="ex-fail-tip">${esc(fk.tip)}</p>${unk}
           <div class="ex-acts">${fk.cfgFirst ? `<button type="button" data-ex-cfg-check>检查通道配置</button><button type="button" data-ex-retry>再试一次</button>` : `<button type="button" data-ex-retry>再试一次</button><button type="button" data-ex-cfg-check>检查通道配置</button>`}<button type="button" data-ex-exit>今天先到这里</button></div></div>`;
