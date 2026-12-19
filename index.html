@@ -9064,7 +9064,37 @@ select.input {
 .ex-cfg-fixed { flex: 1 1 auto; min-width: 0; padding: 7px 9px; border: 1.5px dashed var(--line); border-radius: 10px; font-size: 12.5px; color: var(--ink-soft); background: var(--cream); }
 .ex-cfg-note { font-size: 11.5px; line-height: 1.6; color: var(--ink-faint); }
 .ex-cfg-err { font-size: 12px; color: #b23a48; line-height: 1.6; }
-.ex-stage-goal { font-size: 12px; line-height: 1.6; color: var(--ink-soft); background: var(--cream); border-radius: 10px; padding: 7px 10px; margin-bottom: 7px; }
+/* ===== UD-1.2 第4批：儿童界面（世界+终点+情境+唯一问题）与窄屏 / 可点击区域 ===== */
+.ex-goal { font-size: 12.5px; line-height: 1.6; color: var(--ink); background: var(--cream); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 11px; margin-bottom: 8px; }
+.ex-resume-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); background: var(--pink-soft); border: 1.5px dashed var(--pink); border-radius: 12px; padding: 8px 11px; margin-bottom: 8px; }
+.ex-resume-note .ex-acts { margin: 0; }
+.ex-fin-goals, .ex-fin-prods { margin: 8px 0; font-size: 13px; line-height: 1.65; color: var(--ink); }
+.ex-fin-goals > span, .ex-fin-prods > span { display: block; font-size: 12px; color: var(--ink-faint); margin-bottom: 4px; }
+.ex-fin-goals ul, .ex-fin-prods ul { margin: 0; padding-left: 18px; }
+.ex-fin-item { margin: 4px 0; }
+.ex-fin-item span { color: var(--ink); }
+.ex-fin-item i { font-style: normal; font-size: 11.5px; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--cream); color: var(--ink-faint); border: 1px solid var(--line); }
+.ex-fin-item.is-done i { background: var(--pink-soft); color: var(--pink-deep); border-color: var(--pink); }
+.ex-theme-last { font-size: 11px; line-height: 1.5; color: var(--pink-deep); }
+.ex-acts button, .ex-theme-card, .ex-theme-shuffle, .ex-theme-custom-row button { min-height: 40px; }
+.ex-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex-acts button { flex: 1 1 auto; min-width: 108px; padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--cream); color: var(--ink); font-size: 13px; cursor: pointer; }
+.ex-acts button:hover { border-color: var(--pink); }
+.ex-acts.ex-confirm button { border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); font-weight: 600; }
+.ex-cfg-row { flex-wrap: wrap; }
+.ex-cfg-row label { width: auto; min-width: 64px; }
+.ex-cfg-fixed { word-break: break-all; }
+@media (max-width: 520px) {
+  .ex-theme-grid { grid-template-columns: 1fr; }
+  .ex-theme-card { min-height: 0; padding: 10px 12px; }
+  .ex-theme-custom-row input { flex: 1 1 100%; }
+  .ex-theme-custom-row button { flex: 1 1 100%; }
+  .ex-theme-head { flex-wrap: wrap; }
+  .ex-theme-history { min-height: 96px; }
+  .ex-acts button { flex: 1 1 100%; }
+  .ex-resume-note .ex-acts { flex: 1 1 100%; }
+  .ex-fin-item i { display: inline-block; margin-top: 2px; }
+}
 </style>
 </head>
 <body>
@@ -26349,7 +26379,8 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     if (e.plan && typeof e.plan.version !== "number") e.plan.version = e.planVersion || 1;
     if (typeof e.schemaRevision !== "number") e.schemaRevision = 12;
     if (typeof e.revision !== "number") e.revision = 0;
-    if (!e.sessionId) e.sessionId = "s_" + String((FS && FS.key) || "x").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) + "_" + Date.now().toString(36);
+    if (!e.sessionId) e.sessionId = (FS && FS.sessionId) || ("s_" + String((FS && FS.key) || "x").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) + "_" + Date.now().toString(36));
+    if (FS && !FS.sessionId) FS.sessionId = e.sessionId;
     if (typeof e.requestState !== "string") e.requestState = "idle";
     if (typeof e.failure === "undefined") e.failure = null;
     if (typeof e.pauseState !== "string") e.pauseState = "active";
@@ -27166,8 +27197,8 @@ finish、pause、stop、topic_change及合法keepCurrent时不生成新任务：
     const tOp = exPlanThinkOp(f.thinkingOp);
     if (!tOp) return { conflict: "TASK_SHAPE_INVALID: 第一题 thinkingOp 缺失或不在九类内" };
     /* 条件数字只能来自 plan.facts（首轮没有其他来源） */
-    const known = exPlanTokens(plan.facts.map((x) => (x.num || "") + (x.unit || "")).join(" "));
-    const bad = exPlanTokens([q, scene].join(" ")).filter((t) => known.indexOf(t) < 0);
+    const known = exPlanTokens(plan.facts.map((x) => (x.num || "") + (x.unit || "")).join(" ")).map(exPlanTokNorm);
+    const bad = exPlanTokens([q, scene].join(" ")).map(exPlanTokNorm).filter((t) => known.indexOf(t) < 0);
     if (bad.length) return { conflict: "NUMBER_SOURCE_INVALID: 第一题的条件里出现了事实表以外的数字与单位：" + [...new Set(bad)].slice(0, 5).join("、") + "。请把数字写进 plan.facts（含 num/unit/kind/entity/property/dimension/scope/timeBase）并由 first.factRefs 引用，或改用事实表里已有的条件。" };
     const first = { taskId: "v1:t1", stageId: "s1", planVersion: 1, mode, q, scene, feedback: "", kind, subject,
       why, key, hint, judgeType: jt, completionIds: cids, targetProduct, factRefs, decision,
@@ -28257,6 +28288,143 @@ ${scope}`;
     fsSave(); fsScroll();
   }
 
+  /* ===== UD-1.2 第4批：旧入口映射、主题实例身份、请求所有权、错误分类表、朗读文本 ===== */
+  /* 旧入口映射：旧 plan:* 入口对应到统一主题池；quest 没有有效对应主题，进入统一选择页 */
+  var legacyThemeMap = { "plan:sea": "deep_sea", "plan:dino": "prehistoric", "plan:build": "bridge" };
+  var EX_REQ_SEQ = 0;
+  var EX_LAST_ERR_CLS = null;
+  var EX_FAIL_HINT = "";
+  function exLegacyThemeId(id) {
+    const k = String(id || "");
+    return Object.prototype.hasOwnProperty.call(legacyThemeMap, k) ? legacyThemeMap[k] : "";
+  }
+  function exThemeSettingHash(str) {
+    const x = String(str || "").replace(/\s+/g, " ").trim();
+    let h = 5381;
+    for (let i = 0; i < x.length; i++) h = (((h << 5) + h) + x.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  /* 主题实例身份：内置主题按 id；自定义主题按「名称 + 设定描述」区分（同名不同设定不复用原计划） */
+  function exThemeKey(theme) {
+    const t = theme || {};
+    if (t.custom) return "theme:custom:" + String(t.name || "").slice(0, 24) + ":" + exThemeSettingHash(t.background);
+    return "theme:" + String(t.id || "");
+  }
+  function exNewSessionId() {
+    EX_REQ_SEQ += 1;
+    return "s" + Date.now().toString(36) + EX_REQ_SEQ.toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+  /* 请求所有权：主题实例 + 页面纪元 + 修订号 + 计划版本 + 回合号 */
+  function exRequestOwner(e) {
+    return { sessionId: (e && e.sessionId) || "", epoch: FS_EP, revision: Number(e && e.revision) || 0,
+      planVersion: Number(e && e.planVersion) || 0, turnId: (e && e.pendingTurn && e.pendingTurn.id) || "", nonce: ++EX_REQ_SEQ };
+  }
+  function exRequestIsCurrent(owner, stage) {
+    if (!owner || !FS || !FS.explore) return false;
+    if (FS_EP !== owner.epoch) return false;
+    const e = FS.explore;
+    if (String(e.sessionId || "") !== String(owner.sessionId || "")) return false;
+    if (e.reqInvalid) return false;
+    if (stage === "commit") {
+      if ((Number(e.revision) || 0) !== owner.revision) return false;
+      if ((Number(e.planVersion) || 0) !== owner.planVersion) return false;
+    } else if (stage === "release") {
+      if ((Number(e.revision) || 0) < owner.revision) return false;
+      if ((Number(e.planVersion) || 0) < owner.planVersion) return false;
+    }
+    return true;
+  }
+  /* 切主题、退出、清配置、恢复其他存档时显式作废旧请求（不等它返回才发现过期） */
+  function exInvalidateRequests(reason) {
+    if (FS && FS.explore) { FS.explore.reqInvalid = true; FS.explore.reqInvalidReason = String(reason || ""); }
+  }
+  function exReleaseBusy(owner) {
+    if (exRequestIsCurrent(owner, "release")) { EX_BUSY = false; FS_BUSY = false; return true; }
+    return false;
+  }
+  /* 错误分类表：类型 → 是否允许一次有限原样重试 / 是否优先引导检查配置 / 展示标题与下一步 */
+  var EX_ERR_CLASS = [
+    { kind: "auth", re: /API认证失败|HTTP\s*40[13]|401|403|密钥/, autoRetry: false, cfgFirst: true,
+      title: "密钥没通过，已保留当前主题和进度",
+      tip: "点「检查通道配置」重新填一次密钥（地址和模型是固定的，只填密钥），填好会接着当前任务继续；不会自动重发。" },
+    { kind: "model", re: /模型名称错误|模型名/, autoRetry: false, cfgFirst: true,
+      title: "模型名没被平台接受，已保留当前主题和进度",
+      tip: "本页面固定使用 deepseek-chat；点「检查通道配置」可查看当前固定值，再点「再试一次」。" },
+    { kind: "addr", re: /API地址错误|地址不对|地址连不上/, autoRetry: false, cfgFirst: true,
+      title: "通道地址连不上，已保留当前主题和进度",
+      tip: "本页面固定使用 https://api.deepseek.com/v1；先确认这台设备能正常上网，再点「再试一次」。" },
+    { kind: "timeout", re: /超时|限流|429/, autoRetry: false, cfgFirst: false,
+      title: "这次等太久没回来，已保留当前主题和进度",
+      tip: "这次服务端有没有处理完不确定（结果未知）：先点「再试一次」重发这一轮；刚才说的话和已有进度都还在。" },
+    { kind: "rate", re: /HTTP\s*429|429\s*限流/, autoRetry: false, cfgFirst: false,
+      title: "平台这会儿忙不过来，已保留当前主题和进度",
+      tip: "这是平台的限流提示：先等一会儿再点「再试一次」，程序不会自动反复重发；刚才说的话和进度都还在。" },
+    { kind: "empty", re: /返回内容为空|返回空内容/, autoRetry: false, cfgFirst: false,
+      title: "这次没有拿到内容，已保留当前主题和进度",
+      tip: "点「再试一次」重新发这一轮；不会用编好的话代替。" },
+    { kind: "json", re: /JSON|格式/, autoRetry: false, cfgFirst: false,
+      title: "这次内容没接完整，已保留当前主题和进度",
+      tip: "点「再试一次」重新生成这一轮；已完成的阶段和事实不会丢。" },
+    { kind: "net", re: /网络连接失败|跨域|网络|HTTP\s*5\d\d/, autoRetry: true, cfgFirst: false,
+      title: "网络断了一下，已保留当前主题和进度",
+      tip: "先确认网络正常，再点「再试一次」；程序已在本轮原样重发过一次，不会重复推进进度。" },
+    { kind: "check", re: /AI 这一步没接住|程序记着的事实|没通过程序核对/, autoRetry: false, cfgFirst: false,
+      title: "AI 这一步没通过程序核对，已保留当前主题和进度",
+      tip: "点「再试一次」让 AI 重答这一轮；程序记着的事实、阶段和完成台账都不会变。" }
+  ];
+  function exErrClass(info) {
+    const w = String((info && (info.why || info.msg || info.text)) || "");
+    const s = Number((info && info.status) || 0);
+    if (s === 401 || s === 403 || /API认证失败|HTTP\s*40[13]/.test(w)) return { kind: "auth", autoRetry: false, cfgFirst: true, status: s };
+    if (s === 429 || /HTTP\s*429/.test(w)) return { kind: "rate", autoRetry: false, cfgFirst: false, status: s };
+    if (s === 404 || /HTTP\s*404|地址不对|路径不对|ENOTFOUND/i.test(w)) return { kind: "addr", autoRetry: false, cfgFirst: true, status: s };
+    if (/模型名称错误|模型名|unknown model|model not|does not exist/i.test(w) || (s === 400 && /model|模型/i.test(w))) return { kind: "model", autoRetry: false, cfgFirst: true, status: s };
+    if (/超时|没响应|AbortError|ETIMEDOUT|timed?\s*out|timeout/i.test(w)) return { kind: "timeout", autoRetry: false, cfgFirst: false, unknown: true, status: s };
+    if (/返回空内容|空内容|思考用完了额度/.test(w)) return { kind: "empty", autoRetry: false, cfgFirst: false, status: s };
+    if (/JSON|格式|选项缺字|读不懂/.test(w)) return { kind: "json", autoRetry: false, cfgFirst: false, status: s };
+    if (/网络或跨域失败|Failed to fetch|TypeError|跨域|network|ECONN|HTTP\s*5\d\d/i.test(w)) return { kind: "net", autoRetry: true, cfgFirst: false, status: s };
+    if (/HTTP\s*4\d\d/.test(w)) return { kind: "addr", autoRetry: false, cfgFirst: true, status: s };
+    return { kind: "other", autoRetry: false, cfgFirst: false, status: s };
+  }
+  /* 朗读文本：新故事＝简短开场 + 必要场景 + 问题；主持回合＝反馈 + 当前行动（场景 + 问题）。
+     只组织文本，不在这里调用 speak；由调用点每回合只调用一次，避免多个 speak 互相取消。 */
+  function exTurnReadText(e, mode) {
+    const cur = e && e.current;
+    const clean = (x) => String(x || "").replace(/\s+/g, " ").trim();
+    const parts = [];
+    if (mode === "intro") {
+      if (e && e.intro && e.intro.text) parts.push(clean(e.intro.text));
+      if (cur && cur.scene) parts.push(clean(cur.scene));
+      if (cur && cur.q) parts.push(clean(cur.q));
+      return parts.join(" ");
+    }
+    const log = (e && e.log) || [];
+    for (let i = log.length - 1; i >= 0; i--) {
+      const x = log[i];
+      if (x && x.role === "ai" && !x.done) { if (x.feedback) parts.push(clean(x.feedback)); break; }
+    }
+    if (cur) {
+      if (cur.scene) parts.push(clean(cur.scene));
+      if (cur.q) parts.push(clean(cur.q));
+    }
+    return parts.join(" ");
+  }
+  /* 朗读记录（只读测试观测用）：所有朗读都经 exSpeak 调用，记录文本/键/是否强制，不改朗读行为 */
+  var EX_SPEAK_LOG = [];
+  function exSpeak(text, opts) {
+    const o = opts || {};
+    EX_SPEAK_LOG.push({ t: String(text || "").slice(0, 600), key: String(o.key || ""), force: !!o.force, at: Date.now() });
+    if (EX_SPEAK_LOG.length > 60) EX_SPEAK_LOG.shift();
+    try { return speak(text, opts); } catch (err) { return false; }
+  }
+  /* 同一主题是否已有可恢复的计划存档（供选择页提示与「继续上次 / 开始新的一趟」） */
+  function exSavedForTheme(theme) {
+    const saved = fsRead();
+    if (!saved || !saved.explore || saved.explore.case !== "plan" || !saved.explore.plan) return null;
+    if (saved.key !== exThemeKey(theme)) return null;
+    return saved;
+  }
+
   /* ===== 动态任务主循环：首轮生成计划+开场+首题；之后每轮一次请求完成反馈、判断、状态更新与下一步 ===== */
   async function exPlanRun(kidText, first) {
     const e = exEnsure();
@@ -28273,8 +28441,14 @@ ${scope}`;
     }
     e.configNeeded = false;
     EX_BUSY = true; FS_BUSY = true;
-    e.fail = false; e.failWhy = "";
+    e.fail = false; e.failWhy = ""; e.failure = null;
     e.requestState = "generating";
+    /* UD-1.2 第4批：本次请求的所有者（主题实例 + 页面纪元 + 修订号 + 计划版本 + 回合号） */
+    e.reqInvalid = false; e.reqInvalidReason = "";
+    if (!isGen) {
+      e.pendingTurn = { id: "t" + ((Number(e.round) || 0) + 1), text: String(kidText || "").slice(0, 600), at: new Date().toISOString(), status: "sending" };
+    }
+    const owner = exRequestOwner(e);
     if (!isGen && kidText) {
       if (!e.pending || e.pending !== kidText) e.pending = kidText;
       exPlanPushKid(e, kidText);
@@ -28293,22 +28467,48 @@ ${scope}`;
       user = "孩子刚才说：" + String(kidText).slice(0, 600) +
         "\n请按系统提示完成本轮主持：feedback + intent + signal + judge（含 resolved/basis）+ completionTouched/completionCovered/evidenceItems + product + next（含 mode/keepCurrent/returnToMain）+ 下一题（如需出题）+ stateUpdate（factsAdd/factsUpdate/cluesAdd/events/derivations）。只输出 JSON。";
     }
+    /* UD-1.2 第4批：错误分类与尝试预算。
+       每个逻辑回合最多 3 次实际请求：首次 1 次；仅当明确识别为网络中断时原样重试 1 次；内容被拒后的重写 1 次。
+       共享 ask() 在 HTTP 400 且带 response_format 时会自动降级再发一次（隐式 +1，EX 层不可控，记入审计说明）。 */
+    let askBudget = { used: 0, max: 3 }, askRetryOK = true, askErr = null;
     const askOnce = async (s, u, maxTok, temp) => {
       const t0 = performance.now();
+      if (typeof clearAIFail === "function") clearAIFail();
       const o = await askJSON("interest", s, u, { maxTokens: maxTok, temperature: temp, timeout: 6e4 });
-      return { o, ms: performance.now() - t0 };
+      const fi = o ? null : ((typeof aiFail === "function" && aiFail()) || null);
+      const r = { o, ms: performance.now() - t0, status: fi ? Number(fi.status) || 0 : 0, why: fi ? String(fi.why || "") : "" };
+      if (!o) { r.cls = exErrClass({ why: r.why, status: r.status }); askErr = r; }
+      return r;
     };
-    /* 异常恢复：空响应/无法解析通常是传输层中断。先原样重发一次（不把它当成模型答错、不消耗"拒因重写"机会）；
-       两次都空则抛出，由外层进入状态 B（保留进度、可点「再试一次」）。 */
+    /* 异常恢复：仅「网络中断/连接关闭」明确可识别时允许一次有限原样重发（不把它当成模型答错、不消耗「拒因重写」机会）；
+       401/403/404/429/超时/空内容/非法 JSON 不自动重发；两次都失败则抛出，由外层进入失败态 B（保留进度、可点「再试一次」）。 */
     const askNet = async (s, u, maxTok, temp) => {
-      let r = await askOnce(s, u, maxTok, temp);
-      if (!r.o) r = await askOnce(s, u, maxTok, temp);
+      const budget = askBudget;
+      const one = async () => {
+        if (budget.used >= budget.max) throw new Error("ATTEMPT_BUDGET");
+        budget.used += 1;
+        return askOnce(s, u, maxTok, temp);
+      };
+      let r = await one();
+      if (!r.o && askRetryOK && r.cls && r.cls.kind === "net" && budget.used < budget.max) {
+        cwApiLog("plan_net_retry", r.ms, false, "网络中断，原样重发一次");
+        r = await one();
+      }
       if (!r.o) throw new Error("EMPTY_RESPONSE");
       return r;
     };
+    /* 请求所有权检查：任何 await 返回后、重发前、重写前、提交前、释放 busy 前都要确认仍是当前请求 */
+    const stale = (stage) => !exRequestIsCurrent(owner, stage || "any");
+    const release = () => {
+      if (!exRequestIsCurrent(owner, "release")) return false;
+      fsWait(false); EX_BUSY = false; FS_BUSY = false;
+      return true;
+    };
+    const bail = () => { if (live) { try { live.remove(); } catch (e2) {} } release(); return false; };
     try {
       if (isGen) {
         let r = await askNet(sys, user, 5200, 0.8);
+        if (stale()) return bail();
         ms = r.ms;
         const isCustom = !!(t && t.custom);
         let pf = exNormalizePlanFirst(r.o, t && t.blueprint, isCustom);
@@ -28319,17 +28519,21 @@ ${scope}`;
         const BP_FIX = "若拒因是「使用了知识节点 kX，但它的先修节点 kY 还没有在更早阶段出现」：把 knowledgeNodes 按阶段顺序排成一条链（k1 的 requires 为空，k2 requires [k1]，k3 requires [k2]，k4 requires [k3]），并让 s1 只用 k1、s2 只用 k2、s3 只用 k3、s4 只用 k4；不要跳号引用后面的节点，也不要在同一阶段里引用还没在更早阶段出现过的先修节点；若拒因是「活动 X 在蓝图 activityRules 里只允许产物类型 …」：把该阶段 productType 改成 activityRules 里对应活动列出的产物类型之一（如 phenomenon→explanation、apply→decision、allocate→decision 或 calculation、weigh→decision 或 report、express→communication 或 report、revise→revision 或 report）。";
         for (let att = 1; att < maxGenTry && !pf; att++) {
           cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题未通过程序校验，重试一次");
+          if (stale() || askBudget.used >= askBudget.max) break;
           const sys2 = sys + "\n\n【上一次输出未通过程序校验】" + (conflict || "缺少必需字段或结构不合规") +
             "。请严格按系统提示的输出结构重写：plan 含 outcomes(1—4项，每项 {id,text,completionIds})、completion(1—4条，每条 {id,text,productType,requiredChecks})、stages(3—6个，每个含 knowledgeGoal/actionProduct/advanceBasis/activity/thinkingOp/priorLink/completionIds/productType/usesStageIds/knowledgeIds/newDemand；相邻阶段 thinkingOp 不同；除第一阶段外 usesStageIds 非空、newDemand≥4字)、facts(2—12条，每条含 id/label/value/num/unit/kind/entity/property/dimension/scope/timeBase；id 不得重复；num/unit 与 value 一致)；所有 completion 被阶段覆盖且属于某项 outcome；opening 简短不剧透；first 含 scene/question/why/key/hint/judgeType/mode/completionIds/targetProduct/factRefs/decision/thinkingOp/remainingNeed，条件数字必须来自 plan.facts 并由 factRefs 引用。" + (isCustom ? "本主题是自定义主题：顶层还必须输出合法 blueprint（含 knowledgeNodes 2—8个/activityRules/decisionTargets）。" + BP_FIX : "");
+          askRetryOK = false;
           r = await askNet(sys2, user, 5200, 0.65);
+          if (stale()) return bail();
           ms = r.ms;
           pf = exNormalizePlanFirst(r.o, t && t.blueprint, isCustom);
           if (pf && pf.conflict) { conflict = pf.conflict; pf = null; }
         }
-        fsWait(false); FS_BUSY = false; EX_BUSY = false;
-        if (ep0 !== FS_EP || !FS || !exEnsure()) return false;
+        if (stale() || ep0 !== FS_EP || !FS || !exEnsure()) return bail();
+        release();
         if (!pf) {
           cwApiLog("plan_create", ms, false, conflict || "计划/开场/首题两次未通过程序校验");
+          EX_LAST_ERR_CLS = { kind: "check", autoRetry: false, cfgFirst: false };
           exPlanFail(e, "这一趟的任务计划没生成完整：" + (conflict || "返回结构或题目条件不符合程序检查"), true);
           return false;
         }
@@ -28341,6 +28545,7 @@ ${scope}`;
         e.planHistory = []; e.understanding = []; e.pendingConfirm = null; e.current = null;
         e.round = 0; e.done = false; e.configNeeded = false; e.pauseState = "active";
         e.pendingTurn = null; e.finishRecord = null; e.failure = null; e.requestState = "idle";
+        e.resumeBanner = null; e.reqInvalid = false; e.reqInvalidReason = "";
         /* UD-1.1 修正2 / UD-1.2：完成条件台账初始化（已安排；类型与检查器来自计划） */
         e.completion = pf.plan.completion.map((c) => ({ id: c.id, text: c.text, productType: c.productType, planned: true, touched: false, proven: false, proofStatus: "none", coveredBy: [], evidence: [], acceptedEvidenceIds: [] }));
         e.mainline = { stageId: (pf.plan.stages[0] || {}).id || "s1", sinceRound: 1, taskId: pf.first.taskId || "", planVersion: 1,
@@ -28356,29 +28561,37 @@ ${scope}`;
           taskId: obj.taskId, stage: 0, round: e.round, planVersion: 1, at: obj.at, change: null });
         fsSave();
         cwApiLog("plan_create", ms, true, "《" + pf.plan.title + "》" + pf.plan.stages.length + " 阶段 / " + pf.plan.facts.length + " 条结构化事实 / 蓝图活动 " + [...new Set(pf.plan.stages.map((s) => s.activity))].join(","));
-        exPaint(); fsScroll(); speak(obj.q, { key: "plan|" + FS.key + "|" + e.round });
+        exPaint(); fsScroll();
+        /* 新故事只朗读一次：简短开场 + 必要场景 + 问题（不另起多个 speak 调用） */
+        const curQRead = exTurnReadText(e, "intro");
+        if (curQRead) exSpeak(curQRead, { key: "plan|" + FS.key + "|" + e.round + "|i" });
         return true;
       }
 
       let r = await askNet(sys, user, 4000, 0.8);
+      if (stale()) return bail();
       ms = r.ms;
       obj = exNormalizePlanHost(r.o, e);
       if (obj) { obj.turnId = "t" + ((Number(e.round) || 0) + 1); conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
       else conflict = (typeof EX_PLAN_LAST_ERR === "string" && EX_PLAN_LAST_ERR) ? EX_PLAN_LAST_ERR : "返回的 JSON 缺字段或不合规（feedback/signal/intent/judge/next/completionIds 等）";
       if (!obj) {
         cwApiLog("plan_round", ms, false, conflict + "，重写一次");
+        if (stale() || askBudget.used >= askBudget.max) { return bail(); }
         const sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict +
           "。被拒后的重写规则：按拒因前缀逐条修正（PLAN_*/TASK_*/OUTCOME_MAP_INVALID/NO_NEW_ACTION/ANSWER_LEAK/NUMBER_SOURCE_INVALID/FACT_INVALID/EVENT_INVALID/DERIVATION_INVALID/EVIDENCE_INVALID/REPLAN_INVALID/CONFIRM_INVALID/NON_TASK_HAS_QUESTION 等；若拒因是 TASK_MAPPING_INVALID（新任务的 completionIds 不在当前阶段映射内）：要么把 completionIds 改回材料【下一题可出题范围】里列出的当前阶段条件；要么如果当前阶段任务确已完成（intent=answer 或 mixed、judge.status=demonstrated 或 with_hint、judge.resolved=true），就用 next=advance 进入下一阶段后再出下一阶段的题；next=stay 时不能出下一阶段条件（例如 c2、c3）的题。若拒因是 NUMBER_SOURCE_INVALID：题目和场景里每个「数字+单位」都必须能在材料【结构化事实】【有效推导】或本轮 stateUpdate 申报（factsAdd/factsUpdate/events/derivations，derivations 的 op 只能用 add/sub/mul/div/unit_convert/clock_add/clock_sub/remaining 且 num/unit 要与复算结果一致）里找到；不要引用既没申报也没复算的新数字。若拒因是 ANSWER_LEAK：feedback 里不能写出本题 key 里的结果数字，把结果留给孩子算。若拒因是 NO_NEW_ACTION：换一个新的必要条件或新任务，不要换说法重复上一题。REPLAN_INVALID 时注意：若拒因是候选摘要不一致或缺少字段，replan.stages 必须把材料【待孩子确认的方向变更】里「已确认候选阶段」的数组原样复制（同顺序、同字段、同取值，字段名不得改写），且 replan 回合要同时给出新阶段的第一道正式任务、completionIds 取自新阶段第一段映射；CONFIRM_INVALID/REPLAN_INVALID 的 proposedStages/replan.stages 每个阶段必须与原计划阶段字段一致，逐项照下面模板输出，缺一项或枚举不对都会被拒：{'name':'阶段名','task':'阶段任务（≥6字）','kind':'知识应用','subject':'科学','knowledge':'本阶段知识','knowledgeGoal':'知识目标（≥6字）','actionProduct':'行动产物（≥6字）','advanceBasis':'进阶依据（≥6字）','activity':'phenomenon','thinkingOp':'认识现象','priorLink':'前序衔接（非首阶段≥6字）','completionIds':['c1'],'productType':'decision','usesStageIds':['s1'],'knowledgeIds':['k1'],'newDemand':'新增要求（非首阶段≥4字）'}；kind 只能取 知识应用/观点权衡/观察推理/…七类之一（不能写「数学逻辑」等），subject 只能取 数学/语文/英语/科学/综合，activity 只能取本主题蓝图活动，thinkingOp 只能取九类思考操作；只改被指出的问题，不要删掉其它必需字段；条件数字只能来自事实表、本轮申报或合法推导；新任务的 completionIds 只能取材料【下一题可出题范围】；completionCovered 只能取材料【本轮可证明的完成条件】并附逐字 quote，不确定就留空；finish/pause/stop/topic_change 不得附带新问题。只输出 JSON。";
+        askRetryOK = false;
         r = await askNet(sys2, user, 4000, 0.6);
+        if (stale()) return bail();
         ms = r.ms;
         obj = exNormalizePlanHost(r.o, e);
         if (obj) { obj.turnId = "t" + ((Number(e.round) || 0) + 1); conflict = exPlanConflict(obj, e); if (conflict) obj = null; }
       }
-      fsWait(false); FS_BUSY = false; EX_BUSY = false;
-      if (ep0 !== FS_EP || !FS || !exEnsure()) return false;
+      if (stale("commit") || ep0 !== FS_EP || !FS || !exEnsure()) return bail();
+      release();
       if (!obj) {
         if (live) live.remove();
         cwApiLog("plan_round", ms, false, conflict || "主持动作两次未通过程序校验");
+        EX_LAST_ERR_CLS = { kind: "check", autoRetry: false, cfgFirst: false };
         exPlanFail(e, conflict ? "AI 这一步没接住程序记着的事实：" + conflict : (classifyFail() || "这一轮的内容没接完整"), false);
         return false;
       }
@@ -28398,6 +28611,8 @@ ${scope}`;
       fsUpdateState(kidText, obj.feedback);
       e.round += 1;
       e.pending = "";
+      e.pendingTurn = null;
+      e.resumeBanner = null;
       const prevCur = e.current || null;
       const isPauseStop = act === "pause" || act === "stop" || act === "topic_change";
       const keepOld = isPauseStop || obj.keepCurrent === true || act === "keep" || act === "confirm";
@@ -28497,13 +28712,17 @@ ${scope}`;
       cwApiLog("plan_round", ms, true,
         "第" + e.round + "轮/阶段" + ((Number(e.stage) || 0) + 1) + "/" + obj.intent + "/" + obj.signal + "/" + obj.judge.type + ":" + obj.judge.status + "/" + obj.next + "/" + act);
       exPaint(); fsScroll();
-      if (curQ && freshQ) speak(curQ, { key: "plan|" + FS.key + "|" + e.round });
+      /* 主持回合只朗读一次：反馈 + 当前行动（场景 + 问题） */
+      const curQRead = exTurnReadText(e, "host");
+      if (curQ && freshQ && curQRead) exSpeak(curQRead, { key: "plan|" + FS.key + "|" + e.round + "|h" });
       return true;
     } catch (err) {
-      fsWait(false); FS_BUSY = false; EX_BUSY = false;
-      if (ep0 !== FS_EP || !FS) return false;
-      if (live) live.remove();
+      if (live) { try { live.remove(); } catch (e2) {} }
+      if (stale("release")) return false;
+      release();
       cwApiLog(isGen ? "plan_create" : "plan_round", ms, false, String((err && err.message) || err).slice(0, 120));
+      const cls = (askErr && askErr.cls) ? askErr.cls : exErrClass({ why: classifyFail() });
+      EX_LAST_ERR_CLS = cls;
       exPlanFail(e, classifyFail(), isGen);
       return false;
     }
@@ -28530,27 +28749,29 @@ ${scope}`;
   /* 状态 B：已配置但请求失败。明确显示失败与可操作提示，保留主题与已生成内容，不混入状态 A */
   function exPlanFail(e, why, isGen) {
     if (!e) return;
+    /* UD-1.2 第4批：失败类型来自请求时的错误分类（401/403、404、429、超时、空内容、非法 JSON、网络、内容校验） */
+    const cls = EX_LAST_ERR_CLS || exErrClass({ why: String(why || "") });
+    EX_LAST_ERR_CLS = null;
+    EX_FAIL_HINT = cls.kind || "";
     e.fail = true; e.failWhy = String(why || "这一轮没接好").slice(0, 400);
     e.configNeeded = false; e.pendingConfirm = e.pendingConfirm || null;
     e.requestState = "failed";
-    e.failure = { kind: exFailKind(e.failWhy).kind, code: "", phase: isGen ? "generate" : "host", retryable: true,
+    e.failure = { kind: cls.kind || "other", code: "", phase: isGen ? "generate" : "host", retryable: true,
+      unknown: !!cls.unknown, autoRetry: !!cls.autoRetry, status: Number(cls.status) || 0,
       turnId: (e.pendingTurn && e.pendingTurn.id) || null };
+    if (e.pendingTurn) e.pendingTurn.status = cls.unknown ? "unknown" : "failed";
     fsSave(); exPaint();
   }
-  /* ===== UD-1.1 第 4 批（F.2）：失败态分类展示 =====
-     只把 classifyFail 产出的文案归类，决定标题、说明与按钮顺序；不改 classifyFail 字节。
+  /* ===== UD-1.1 第 4 批（F.2）/ UD-1.2 第 4 批：失败态分类展示 =====
+     错误分类表 EX_ERR_CLASS 决定标题、说明、按钮顺序与是否允许自动原样重试；不改 classifyFail 字节。
      原则：不管哪一类失败，都保留当前主题与已有进度，重试不清空；分类只帮孩子/家长知道下一步点哪里。 */
   function exFailKind(why) {
     const w = String(why || "");
-    if (/API认证失败|401|403|密钥/.test(w)) return { kind: "auth", title: "密钥没通过，已保留当前主题和进度", tip: "点「检查通道配置」重新填一次密钥（地址和模型是固定的，只填密钥），填好会直接接着当前主题继续。", cfgFirst: true };
-    if (/模型名称错误|模型名/.test(w)) return { kind: "model", title: "模型名没被平台接受，已保留当前主题和进度", tip: "本页面固定使用 deepseek-chat；点「检查通道配置」可查看当前固定值，再点「再试一次」。", cfgFirst: true };
-    if (/API地址错误|地址不对|地址连不上/.test(w)) return { kind: "addr", title: "通道地址连不上，已保留当前主题和进度", tip: "本页面固定使用 https://api.deepseek.com/v1；先确认这台设备能正常上网，再点「再试一次」。", cfgFirst: true };
-    if (/超时|限流|429/.test(w)) return { kind: "timeout", title: "这次等太久没回来，已保留当前主题和进度", tip: "稍等几秒再点「再试一次」，刚才说的话和已有进度都还在。", cfgFirst: false };
-    if (/返回内容为空|返回空内容/.test(w)) return { kind: "empty", title: "这次没有拿到内容，已保留当前主题和进度", tip: "点「再试一次」原样重发；不会用编好的话代替。", cfgFirst: false };
-    if (/JSON|格式/.test(w)) return { kind: "json", title: "这次内容没接完整，已保留当前主题和进度", tip: "点「再试一次」重新生成这一轮；已完成的阶段和事实不会丢。", cfgFirst: false };
-    if (/网络连接失败|跨域|网络|HTTP\s*5\d\d/.test(w)) return { kind: "net", title: "网络断了一下，已保留当前主题和进度", tip: "先确认网络正常，再点「再试一次」；程序会先原样重发一次，不会重复推进进度。", cfgFirst: false };
-    if (/AI 这一步没接住|程序记着的事实|没通过程序核对/.test(w)) return { kind: "check", title: "AI 这一步没通过程序核对，已保留当前主题和进度", tip: "点「再试一次」让 AI 重答这一轮；程序记着的事实、阶段和完成台账都不会变。", cfgFirst: false };
-    return { kind: "other", title: "请求没成功，已保留当前主题和进度", tip: "点「再试一次」；若反复失败，可点「检查通道配置」。", cfgFirst: false };
+    const hint = String(EX_FAIL_HINT || "");
+    const pack = (c) => ({ kind: c.kind, title: c.title, tip: c.tip, cfgFirst: !!c.cfgFirst, autoRetry: !!c.autoRetry });
+    if (hint) { const h = EX_ERR_CLASS.find((x) => x.kind === hint); if (h) return pack(h); }
+    for (let i = 0; i < EX_ERR_CLASS.length; i++) if (EX_ERR_CLASS[i].re.test(w)) return pack(EX_ERR_CLASS[i]);
+    return { kind: "other", title: "请求没成功，已保留当前主题和进度", tip: "点「再试一次」；若反复失败，可点「检查通道配置」。", cfgFirst: false, autoRetry: false };
   }
   /* ===== 统一主题入口（任务书三）与首次配置状态 A/B/C（任务书四）===== */
   function exThemePickerHTML() {
@@ -28558,10 +28779,12 @@ ${scope}`;
     const cards = ids.map((id) => {
       const t = exThemeById(id);
       if (!t) return "";
+      const last = exSavedForTheme(t);
+      const lastTxt = last ? `<span class="ex-theme-last">上次走到第 ${Number((last.explore || {}).round) || 0} 轮${(last.explore || {}).done ? "（已完成）" : ""} · 进去后可继续上次或开始新的一趟</span>` : "";
       return `<button type="button" class="ex-theme-card" data-ex-theme="${esc(t.id)}">
         <b>${esc(t.name)}</b><span class="ex-theme-tag">${esc(t.tag)}</span>
         <span class="ex-theme-bg">${esc(t.background)}</span>
-        <span class="ex-theme-goal">探索目标：${esc(t.goal)}</span>
+        <span class="ex-theme-goal">探索目标：${esc(t.goal)}</span>${lastTxt}
       </button>`;
     }).join("");
     return `<div class="ex-theme-pick">
@@ -28579,24 +28802,37 @@ ${scope}`;
       </div>
     </div>`;
   }
-  function exThemeLaunch(theme) {
+  /* UD-1.2 第4批：主题实例身份——同一主题（或同名同设定的自定义主题）再次进入时，
+     若本机有该主题的进度，恢复它并在卡片上给出「继续上次 / 开始新的一趟」两个选择；
+     同名但设定不同的自定义主题使用不同的存档键，不复用原计划。 */
+  function exThemeLaunch(theme, opts) {
     if (!theme) return;
     stopSpeak(); micAbort();
-    const s = cwStore(); s.exCase = "plan"; s.pendingTheme = ""; s.pendingThemeObj = null; cwWriteStore(s);
+    /* 切主题/重开先显式作废旧请求（旧请求迟到时不得再写状态或释放新请求的 busy） */
+    exInvalidateRequests("theme_switch");
     FS_EP++;
-    const key = "theme:" + theme.id;
+    EX_BUSY = false; FS_BUSY = false; fsWait(false);
+    const s = cwStore(); s.exCase = "plan"; s.pendingTheme = ""; s.pendingThemeObj = null; cwWriteStore(s);
+    const key = exThemeKey(theme);
     const saved = fsRead();
-    if (saved && saved.key === key && saved.explore && saved.explore.case === "plan" && saved.explore.plan) {
+    const fresh = !!(opts && opts.fresh);
+    if (!fresh && saved && saved.key === key && saved.explore && saved.explore.case === "plan" && saved.explore.plan) {
       FS = saved; FS.themeId = theme.id; FS.themeObj = theme.custom ? theme : null;
-      fsRender(); exResume();
-      const e = exEnsure(), p = (e && e.plan) || {};
+      const e = exEnsure();
+      e.reqInvalid = false; e.reqInvalidReason = "";
+      if (!FS.sessionId) FS.sessionId = e.sessionId;
+      const p = (e && e.plan) || {};
       const stg = (p.stages || [])[Math.min(Number(e.stage) || 0, (p.stages || []).length - 1)] || {};
-      fsSys(e.done ? "这一趟任务已经完成了。想再走一遍，回到世界选择重新开始。" : "回到「" + (stg.name || "当前任务") + "」，接着想吧。");
+      e.resumeBanner = { round: Number(e.round) || 0, stageName: stg.name || "", done: !!e.done, at: saved.at || "", legacy: false };
+      fsSave(); fsRender(); exResume();
+      fsSys(e.done ? "这一趟上次已经完成了。可以看上次的成果，或点「开始新的一趟」重新出发。" : "上次的进度还在：走到「" + (stg.name || "当前任务") + "」。点「继续上次」接着来，或点「开始新的一趟」重新出发。");
       return;
     }
+    const sid = exNewSessionId();
     FS = {
       v: 2, key, title: theme.name, setting: theme.background + "\n探索目标：" + theme.goal,
-      themeId: theme.id, themeObj: theme.custom ? theme : null,
+      themeId: theme.id, themeObj: theme.custom ? theme : null, sessionId: sid,
+      previous: (saved && saved.explore && saved.explore.sessionId) ? { sessionId: saved.explore.sessionId, round: Number(saved.explore.round) || 0, at: saved.at || "", title: saved.title || "" } : null,
       adventure: null, opening: null,
       pref: { scale: "", challenges: "", style: "", difficulty: "", goal: theme.goal, extra: "", toggles: {} },
       state: { place: "", happening: "", characters: [], events: [], clues: [], lastIdea: "", inventory: [], itemsUsed: [] },
@@ -28610,13 +28846,71 @@ ${scope}`;
     exStart(true);
   }
   function exThemeEnter(id) {
+    const legacy = exLegacyThemeId(id);
+    if (legacy) return exLegacyEnter(String(id));
     const t = exThemeById(id);
-    if (!t) return;
+    if (!t) return false;
     exThemeLaunch(t);
+    return true;
+  }
+  function exLegacyEnter(oldId, themeIdOpt) {
+    /* 旧入口（plan:sea / plan:dino / plan:build / quest）：存在有效存档时优先恢复其原始主题；
+       没有有效对应主题的旧入口（quest、未知 plan:*）进入统一选择页，不一律替换为深海 */
+    const old = String(oldId || "");
+    const tid = themeIdOpt || exLegacyThemeId(old);
+    const theme = tid ? exThemeById(tid) : null;
+    const legacyKey = "case:" + old;
+    const saved = fsRead();
+    if (theme && saved && saved.key === legacyKey && saved.explore && saved.explore.case === "plan" && saved.explore.plan) {
+      stopSpeak(); micAbort();
+      exInvalidateRequests("legacy_restore");
+      FS_EP++; EX_BUSY = false; FS_BUSY = false; fsWait(false);
+      FS = saved;
+      FS.themeId = FS.themeId || tid;
+      FS.themeObj = null;
+      FS.key = exThemeKey(theme);
+      const e = exEnsure();
+      e.reqInvalid = false; e.reqInvalidReason = "";
+      if (!FS.sessionId) FS.sessionId = e.sessionId;
+      const p = (e && e.plan) || {};
+      const stg = (p.stages || [])[Math.min(Number(e.stage) || 0, (p.stages || []).length - 1)] || {};
+      e.resumeBanner = { round: Number(e.round) || 0, stageName: stg.name || "", done: !!e.done, at: saved.at || "", legacy: true };
+      fsSave(); fsRender(); exResume();
+      fsSys(e.done ? "上次这一趟已经完成了。想再走一遍，点「开始新的一趟」。" : "已恢复你上次的探索，接着想吧。");
+      return true;
+    }
+    if (!theme) { exThemePickOpen(); return false; }
+    exThemeLaunch(theme);
+    return true;
+  }
+  function exThemePickOpen() {
+    /* 进入统一主题选择页：作废旧请求、清掉当前探索入口、回到世界选择面板 */
+    exInvalidateRequests("open_picker");
+    FS_EP++; EX_BUSY = false; FS_BUSY = false; fsWait(false);
+    stopSpeak(); micAbort();
+    const s = cwStore();
+    if (s.exCase) { delete s.exCase; cwWriteStore(s); }
+    if (typeof closeSheet === "function") closeSheet();
+    if (typeof paintPicker === "function") paintPicker();
   }
   function exThemeEnterCustom(theme) {
     const s = cwStore(); s.pendingThemeObj = theme; cwWriteStore(s);
     exThemeLaunch(theme);
+  }
+  /* 「开始新的一趟」：同一主题重新出发（新 sessionId；旧进度记入 previous 后覆盖） */
+  function exThemeFresh() {
+    const t = exActiveTheme();
+    if (!t) return false;
+    exThemeLaunch(t, { fresh: true });
+    return true;
+  }
+  /* 「继续上次」：确认已恢复的进度，收起提示条 */
+  function exThemeResumeDismiss() {
+    const e = exEnsure();
+    if (!e) return false;
+    e.resumeBanner = null;
+    fsSave(); exPaint();
+    return true;
   }
   /* 配置引导卡（状态 A）：预填官方非秘密默认值，只让输入密钥；不回显、不进 URL/日志/截图 */
   /* 运行时固定 DeepSeek 官方通道（任务书 12.3）；引导页只让填密钥，地址与模型只展示、不可改 */
@@ -28644,19 +28938,32 @@ ${scope}`;
     p.channels = p.channels || {};
     p.channels.interest = { base: EX_OFFICIAL_BASE, model: EX_OFFICIAL_MODEL, key };
     saveProfile(p);
-    /* 不做额外探测：直接用当前主题的真实首轮生成验证连接，省一次请求（第一轮审核 §2） */
+    /* 不做额外探测：直接用当前主题的真实请求验证连接，省一次请求（第一轮审核 §2） */
     const e = exEnsure();
-    if (e) { e.configNeeded = false; e.fail = false; e.failWhy = ""; fsSave(); }
-    cwApiLog("plan_config", 0, true, "官方通道已保存，直接以首轮生成验证");
-    exPlanRun("", true);
+    if (!e) { cwApiLog("plan_config", 0, true, "官方通道已保存"); return; }
+    const hadPlan = !!e.plan, hadCurrent = !!e.current, wasFail = !!e.fail || e.requestState === "failed";
+    e.configNeeded = false; e.fail = false; e.failWhy = ""; e.failure = null; e.requestState = "idle";
+    e.reqInvalid = false; e.reqInvalidReason = "";
+    cwApiLog("plan_config", 0, true, "官方通道已保存，直接以真实请求验证");
+    if (e.case === "plan") {
+      if (!hadPlan) { fsSave(); exPlanRun("", true); return; }
+      /* 已有计划：按当前状态恢复——有待重试回合就重发那一轮，不重新生成计划；已完成或进行中就回到当前任务 */
+      if (wasFail || e.pending) { fsSave(); exRetry(); return; }
+      if (!hadCurrent && !e.done) { fsSave(); exPlanRun("", true); return; }
+      fsSave(); exPaint(); return;
+    }
+    fsSave(); exPaint();
   }
   function exConfigClear() {
     const p = loadProfile();
     p.channels = p.channels || {};
     p.channels.interest = { base: "", model: "", key: "" };
     saveProfile(p);
+    /* 清配置：显式作废正在进行的请求；旧请求迟到不得再写状态或释放 busy */
+    exInvalidateRequests("config_clear");
+    FS_EP++; EX_BUSY = false; FS_BUSY = false; fsWait(false);
     const e = exEnsure();
-    if (e) { e.configNeeded = true; e.fail = false; e.failWhy = ""; fsSave(); }
+    if (e) { e.configNeeded = true; e.fail = false; e.failWhy = ""; e.failure = null; e.requestState = "idle"; fsSave(); }
     exPaint();
   }
   function exEnsure() {
@@ -29090,13 +29397,14 @@ ${scope}
   function exRetry() {
     const e = exEnsure();
     if (!e || EX_BUSY) return;
-    e.fail = false; e.failWhy = "";
+    e.fail = false; e.failWhy = ""; e.failure = null;
     if (e.configNeeded) { exPaint(); return; }
     if (e.case === "plan") {
       if (!hasChannel("interest")) { e.configNeeded = true; fsSave(); exPaint(); return; }
-      if (e.plan && e.pending) { const t = e.pending; exRun(t, false); return; }
-      exRun("", true);
-      return;
+      if (!e.plan) { exPlanRun("", true); return; }
+      if (e.pending) { const t = e.pending; exRun(t, false); return; }
+      if (!e.current && !e.done) { exPlanRun("", true); return; }
+      exPaint(); return;
     }
     exRun("", true);
   }
@@ -29114,7 +29422,14 @@ ${scope}
   }
   function exSay() {
     const e = exEnsure(), cur = e && e.current;
-    if (cur) speak(cur.q, { key: `exsay|${FS.key}|${e.round}`, force: true });
+    if (!cur) return;
+    if (e.case === "plan") {
+      /* UD-1.2 第4批：再听一遍＝本回合完整内容（反馈 + 场景 + 问题），一次 speak 调用 */
+      const tx = exTurnReadText(e, "host") || cur.q || "";
+      if (tx) exSpeak(tx, { key: "exsay|" + FS.key + "|" + e.round + "|" + tx.length, force: true });
+      return;
+    }
+    if (cur) exSpeak(cur.q, { key: `exsay|${FS.key}|${e.round}`, force: true });
   }
   function exExitCase() {
     const s = cwStore();
@@ -29126,8 +29441,8 @@ ${scope}
   }
   /* 开箱标准案例：只写 qq.v2.cw.exCase 与 qq.v2.fs，不动创建草稿与 API 配置 */
   function exCaseEnter(id) {
-    if (String(id || "").indexOf("plan") === 0) return exThemeEnter("deep_sea");
-    if (id === "quest") return exThemeEnter("deep_sea");   /* 旧入口统一并入主题选择 */
+    if (String(id || "").indexOf("plan") === 0 || id === "quest") return exLegacyEnter(id);
+    if (exThemeById(id)) return exThemeEnter(id);
     const c = EX_CASES[id];
     if (!c) return;
     stopSpeak(); micAbort();
@@ -29167,35 +29482,49 @@ ${scope}
       const cur = e.current;
       const world = String((FS && FS.title) || (plan && plan.title) || "兴趣世界");
       let body = "";
+      const goalTxt = String((plan && plan.goal) || "");
+      const banner = (e.resumeBanner && (e.resumeBanner.done || !e.resumeBanner.dismissed))
+        ? `<div class="ex-resume-note"><span>${e.resumeBanner.done ? "这一趟上次已经完成" : "上次的进度还在：第 " + (Number(e.resumeBanner.round) || 0) + " 轮"}${e.resumeBanner.legacy ? "（旧存档已恢复）" : ""}</span><div class="ex-acts"><button type="button" data-ex-resume-last>继续上次</button><button type="button" data-ex-fresh>开始新的一趟</button></div></div>` : "";
       if (e.configNeeded || (!hasChannel("interest") && !e.plan)) {
         body = exConfigHTML("");
       } else if (e.done) {
-        body = `<div class="ex-card ex-fin"><b>这一趟任务完成了</b><p>最终目标：${esc((plan && plan.goal) || "")}</p>
-          <p>完成条件：${esc((plan && plan.completion) || "")}</p></div>`;
+        /* 完成卡逐项读取条件文本和实际成果：不把对象数组直接交给 esc，不展示未证明的掌握结论 */
+        const defs = Array.isArray(plan && plan.completion) ? plan.completion : ((plan && typeof plan.completion === "string") ? [{ id: "c1", text: plan.completion }] : []);
+        const led = e.completion || [];
+        const items = defs.map((c) => {
+          const l = led.find((x) => x.id === c.id) || {};
+          const ok = !!l.proven && !l.stale;
+          return `<li class="ex-fin-item${ok ? " is-done" : ""}"><span>${esc(String(c.text || ""))}</span><i>${ok ? "已做到" : "还没做到"}</i></li>`;
+        }).join("");
+        const prods = (e.products || []).slice(-6).map((p2) => `<li><span>${esc(String((p2 && p2.text) || ""))}</span></li>`).join("");
+        body = `<div class="ex-card ex-fin"><b>这一趟任务完成了</b>
+          <p>这一趟要做成的事：${esc(goalTxt)}</p>
+          <div class="ex-fin-goals"><span>完成情况（按每一条分别对照）</span><ul>${items || "<li><span>（没有登记完成条件）</span></li>"}</ul></div>
+          ${prods ? `<div class="ex-fin-prods"><span>你这一趟实际拿出的成果</span><ul>${prods}</ul></div>` : ""}
+          <div class="ex-acts"><button type="button" data-ex-fresh>开始新的一趟</button><button type="button" data-ex-exit>回到世界选择</button></div></div>`;
       } else if (failed || e.fail) {
         const fk = exFailKind(e.failWhy);
+        const unk = (e.failure && e.failure.unknown) ? `<p class="ex-fail-tip">上一次是等太久没回来：服务端是否已经处理完不确定，重发这一轮不会重复记进度。</p>` : "";
         body = `<div class="ex-card ex-fail" data-ex-fail-kind="${fk.kind}"><b>${esc(fk.title)}</b>
           <p>${esc(e.failWhy || "这一轮没能接上，没有用编好的话冒充。")}</p>
-          <p class="ex-fail-tip">${esc(fk.tip)}</p>
+          <p class="ex-fail-tip">${esc(fk.tip)}</p>${unk}
           <div class="ex-acts">${fk.cfgFirst ? `<button type="button" data-ex-cfg-check>检查通道配置</button><button type="button" data-ex-retry>再试一次</button>` : `<button type="button" data-ex-retry>再试一次</button><button type="button" data-ex-cfg-check>检查通道配置</button>`}<button type="button" data-ex-exit>今天先到这里</button></div></div>`;
       } else if (cur) {
-        const topStage = st ? `${si + 1} / ${stages.length} · ${st.name}` : "";
-        const actName = st && st.activity ? (EX_ACTS[st.activity] || "") : "";
         body = `<div class="ex-card">
-          <div class="ex-top"><b>第 ${e.round} 轮 · ${esc(topStage)}</b><span>${esc(cur.kind)} · ${esc(cur.subject)} · 第 ${e.level} 级</span></div>
-          ${st ? `<div class="ex-stage-goal">当前阶段：知识目标 ${esc(st.knowledgeGoal || "—")}｜要完成 ${esc(st.actionProduct || "—")}${actName ? "｜" + esc(actName) : ""}</div>` : ""}
+          ${banner}
+          ${goalTxt ? `<div class="ex-goal">这一趟要做成：${esc(goalTxt)}</div>` : ""}
           ${cur.scene ? `<div class="ex-scene">${esc(cur.scene)}</div>` : ""}
           <p class="ex-q">${esc(cur.q)}</p>
           ${cur.mode === "confirm" && e.pendingConfirm && !e.pendingConfirm.answered ? `<div class="ex-acts ex-confirm"><button type="button" data-ex-confirm="yes">试试新方向</button><button type="button" data-ex-confirm="no">按原计划继续</button></div>` : ""}
           <div class="ex-acts"><button type="button" data-ex-hint>给点提示</button><button type="button" data-ex-say>再听一遍</button><button type="button" data-ex-exit>今天先到这里</button></div>
         </div>`;
       } else if (EX_BUSY) {
-        body = `<div class="ex-card ex-busy"><b>${plan ? "正在想下一步…" : "正在为这趟任务设计计划与第一项任务…"}</b><p>还没想好，不会用编好的话代替。</p></div>`;
+        body = `<div class="ex-card ex-busy">${banner}<b>${plan ? "正在想下一步…" : "正在为这趟任务设计计划与第一项任务…"}</b><p>还没想好，不会用编好的话代替。</p></div>`;
       } else {
-        body = `<div class="ex-card ex-wait"><b>准备出发</b><p>把你的想法写下来或说出来，AI 会先回应，再主动推进下一步。</p></div>`;
+        body = `<div class="ex-card ex-wait">${banner}<b>准备出发</b><p>把你的想法写下来或说出来，AI 会先回应，再主动推进下一步。</p></div>`;
       }
-      return `<div class="ex-head"><b>${esc(world)}</b><span>AI 规划并主持 · 程序记住任务、进度与事实</span></div>` +
-        body + `<div class="ex-tally">${plan ? "阶段 " + (si + 1) + " / " + stages.length + "　·　已完成 " + (e.tasksDone || []).length + " 项任务　·　" : ""}已走 ${e.round} 轮　·　答错不扣分、不阻断，随时可以追问、质疑或换想法</div>`;
+      return `<div class="ex-head"><b>${esc(world)}</b><span>AI 主动主持 · 答错不扣分、不阻断</span></div>` +
+        body + `<div class="ex-tally">${e.done ? "" : "已走 " + (Number(e.round) || 0) + " 轮　·　"}答错不扣分、不阻断，随时可以追问、质疑或换想法</div>`;
     }
     const qm = exQuestMode();
     const ph = qm ? { name: "第 " + (Math.min(Number(e.quest) || 0, EX_QUESTS.length - 1) + 1) + " 关" }
@@ -29266,6 +29595,8 @@ ${scope}
     }
     const cfBtn = t.closest("[data-ex-confirm]");
     if (cfBtn) { exPlanConfirm(cfBtn.getAttribute("data-ex-confirm")); return; }
+    if (t.closest("[data-ex-fresh]")) { exThemeFresh(); return; }
+    if (t.closest("[data-ex-resume-last]")) { exThemeResumeDismiss(); return; }
     if (!FS) return;
     if (t.closest("[data-ex-hint]")) { exHint(); return; }
     if (t.closest("[data-ex-say]")) { exSay(); return; }
@@ -29362,6 +29693,27 @@ ${scope}
     trustedTokens: (o) => exPlanTrustedTokens(exEnsure() || {}, exPlanPreviewFacts(exEnsure() || {}, o || {}), o || {}),
     derivedAll: () => (((exEnsure() || {}).derived) || []).slice(),
     completionAll: () => (((exEnsure() || {}).completion) || []).map((c) => ({ id: c.id, proven: !!c.proven, stale: !!c.stale, touched: !!c.touched })),
+    /* UD-1.2 第4批钩子：请求所有权、错误分类、主题实例身份、朗读文本、继续上次/开始新的一趟 */
+    sessionId: () => String((exEnsure() || {}).sessionId || ""),
+    revision: () => Number((exEnsure() || {}).revision) || 0,
+    requestState: () => String((exEnsure() || {}).requestState || ""),
+    failure: () => { const x = (exEnsure() || {}).failure; return x ? Object.assign({}, x) : null; },
+    owner: () => exRequestOwner(exEnsure() || {}),
+    requestIsCurrent: (ow, stage) => exRequestIsCurrent(ow || null, stage || "any"),
+    invalidateRequests: (why) => exInvalidateRequests(why || ""),
+    errClass: (info) => exErrClass(info || {}),
+    failTable: () => EX_ERR_CLASS.map((x) => ({ kind: x.kind, autoRetry: !!x.autoRetry, cfgFirst: !!x.cfgFirst, title: x.title })),
+    legacyTheme: (id) => exLegacyThemeId(id),
+    themeKey: (t) => exThemeKey(t || {}),
+    legacyEnter: (id) => exLegacyEnter(id),
+    themeFresh: () => exThemeFresh(),
+    resumeDismiss: () => exThemeResumeDismiss(),
+    resumeBanner: () => { const x = (exEnsure() || {}).resumeBanner; return x ? Object.assign({}, x) : null; },
+    readText: (mode) => exTurnReadText(exEnsure() || {}, mode || "host"),
+    savedForTheme: (id) => { const t = exThemeById(id); const sv = t ? exSavedForTheme(t) : null; return sv ? { key: sv.key, round: Number((sv.explore || {}).round) || 0, done: !!(sv.explore || {}).done, sessionId: String((sv.explore || {}).sessionId || "") } : null; },
+    pendingTurn: () => { const x = (exEnsure() || {}).pendingTurn; return x ? Object.assign({}, x) : null; },
+    speakLog: () => EX_SPEAK_LOG.slice(),
+    clearSpeak: () => { EX_SPEAK_LOG.length = 0; },
     intro: () => (exEnsure() || {}).intro || null,
     introSpec: () => exIntroSpec(),
     introText: () => exIntroText(exIntroSpec()),
