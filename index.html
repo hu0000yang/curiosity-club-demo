@@ -9095,6 +9095,71 @@ select.input {
   .ex-resume-note .ex-acts { flex: 1 1 100%; }
   .ex-fin-item i { display: inline-block; margin-top: 2px; }
 }
+/* ===== 第三版：故事搭建 + 闯关（清掉固定主题，入口改为「你出主题 → AI 构思整趟闯关」） ===== */
+.ex-builder { background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 10px; }
+.ex-b-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.ex-b-head b { font-size: 16px; color: var(--ink); }
+.ex-b-head span { font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); }
+.ex-b-field { margin-bottom: 10px; }
+.ex-b-field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 5px; }
+.ex-b-field textarea, .ex-b-field input[type="text"] { width: 100%; box-sizing: border-box; font-size: 15px; line-height: 1.55; color: var(--ink); background: var(--cream); border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 11px; resize: vertical; font-family: inherit; }
+.ex-b-field textarea:focus, .ex-b-field input[type="text"]:focus { outline: none; border-color: var(--pink); background: #fff; }
+.ex-b-count { display: flex; gap: 8px; }
+.ex-b-cbtn { flex: 1 1 0; min-height: 40px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--cream); color: var(--ink); font-size: 14px; cursor: pointer; }
+.ex-b-cbtn.is-on { border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); font-weight: 700; }
+.ex-b-acts { margin-top: 4px; }
+.ex-b-go { width: 100%; min-height: 46px; border-radius: 14px; border: 1.5px solid var(--pink); background: var(--pink); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ex-b-last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: var(--pink-soft); border: 1.5px dashed var(--pink); border-radius: 14px; padding: 10px 12px; }
+.ex-b-last-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ex-b-last-t b { font-size: 13.5px; color: var(--ink); }
+.ex-b-last-t span { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+.ex-b-empty { font-size: 12.5px; color: var(--ink-faint); line-height: 1.6; padding: 4px 2px 0; }
+.fs-panel.ex-story-nofoot .fs-input { display: none; }
+.ex-story-kicker { display: inline-block; font-size: 11.5px; color: var(--pink-deep); background: var(--pink-soft); border-radius: 999px; padding: 2px 10px; margin-bottom: 6px; }
+.ex-story-title { margin: 2px 0 8px; font-size: 19px; line-height: 1.35; color: var(--ink); }
+.ex-story-sec { margin: 9px 0; font-size: 13.5px; line-height: 1.65; color: var(--ink); }
+.ex-story-sec > b { display: block; font-size: 12px; color: var(--ink-faint); margin-bottom: 3px; font-weight: 600; }
+.ex-story-sec p { margin: 0; }
+.ex-story-goal { color: var(--pink-deep); font-weight: 600; }
+.ex-story-stages, .ex-story-done { list-style: none; margin: 0; padding: 0; }
+.ex-story-stages li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.ex-story-stages li:last-child { border-bottom: none; }
+.ex-story-stages li > i { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: var(--pink-soft); color: var(--pink-deep); font-style: normal; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.ex-story-stages li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ex-story-stages li b { font-size: 13.5px; color: var(--ink); }
+.ex-story-stages li span { font-size: 12.5px; color: var(--ink-soft); line-height: 1.55; }
+.ex-story-stages li em, .ex-curitem em { font-style: normal; font-size: 11.5px; color: var(--pink-deep); }
+.ex-story-items { display: flex; flex-direction: column; gap: 6px; }
+.ex-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; background: var(--cream); border: 1.5px solid var(--line); border-radius: 12px; padding: 7px 10px; }
+.ex-item b { font-size: 13.5px; color: var(--ink); }
+.ex-item small { font-size: 12px; color: var(--ink-soft); }
+.ex-item em { flex: 1 1 100%; font-style: normal; font-size: 11.5px; color: var(--pink-deep); }
+.ex-item.is-used { border-color: var(--pink); background: var(--pink-soft); }
+.ex-story-goacts { margin-top: 12px; }
+.ex-story-go { background: var(--pink) !important; border-color: var(--pink) !important; color: #fff !important; font-weight: 700; }
+.ex-story-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ex-story-prog { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.ex-dots { display: flex; gap: 5px; }
+.ex-dots i { width: 22px; height: 22px; border-radius: 50%; font-style: normal; font-size: 11.5px; display: flex; align-items: center; justify-content: center; background: var(--cream); color: var(--ink-faint); border: 1.5px solid var(--line); }
+.ex-dots i.is-done { background: var(--pink-soft); color: var(--pink-deep); border-color: var(--pink); }
+.ex-dots i.is-now { background: var(--pink); color: #fff; border-color: var(--pink); font-weight: 700; }
+.ex-bag { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 8px; }
+.ex-bag-lb { font-size: 12px; color: var(--ink-faint); }
+.ex-bag-it { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; background: var(--cream); border: 1.5px solid var(--line); color: var(--ink); }
+.ex-bag-it.is-cur { border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); font-weight: 600; }
+.ex-bag-it.is-used { opacity: .68; }
+.ex-curitem { background: var(--pink-soft); border: 1.5px solid var(--pink); border-radius: 12px; padding: 8px 11px; margin-bottom: 8px; font-size: 12.5px; line-height: 1.55; display: flex; flex-direction: column; gap: 2px; }
+.ex-curitem b { font-size: 13.5px; color: var(--pink-deep); }
+.ex-curitem span { color: var(--ink-soft); }
+.ex-reply { background: var(--cream); border-left: 3px solid var(--pink); border-radius: 10px; padding: 8px 11px; margin: 8px 0; font-size: 13.5px; line-height: 1.65; color: var(--ink); }
+.ex-reply span { display: block; font-size: 11.5px; color: var(--ink-faint); margin-bottom: 2px; }
+.ex-reply p { margin: 0; }
+.ex-task { font-size: 13px; color: var(--ink-soft); margin: 6px 0 2px; }
+.ex-follow-tag { display: inline-block; font-size: 11.5px; color: var(--ink-faint); background: var(--cream); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; margin-top: 4px; }
+.ex-story-thinking { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-faint); margin-top: 8px; }
+.ex-story-done { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.ex-story-done li { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; background: var(--pink-soft); border-radius: 999px; padding: 3px 10px 3px 5px; color: var(--ink); }
+.ex-story-done li i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--pink); color: #fff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
 </style>
 </head>
 <body>
@@ -23492,14 +23557,7 @@ ${aiPrompt(meta, []).split("只输出这一种结构：")[0].split("写法（一
       </div>
 
       <div class="pick-main">
-        ${exThemePickerHTML()}
-        <div class="ex-theme-history">
-          <div class="pick-lead">
-            <b>你搭过的世界</b>
-            <span>想接着上次的探索，点上面的世界卡片；换个主题就回到世界选择。</span>
-          </div>
-          <div class="theme-grid cw-past-grid">${cwPastWorlds()}</div>
-        </div>
+        ${exStoryEntryHTML()}
         <div class="prize-shelf">
           <div class="shelf-head">
             <b>\u5E03\u8C37\u8001\u5E08\u7684\u793C\u7269</b>
@@ -28979,6 +29037,797 @@ ${scope}`;
     if (e) { e.configNeeded = true; e.fail = false; e.failWhy = ""; e.failure = null; e.requestState = "idle"; fsSave(); }
     exPaint();
   }
+
+  /* =====================================================================
+     故事搭建 + 闯关模式（2026-12-19 第三版，按用户指令重做入口与玩法）
+     - 清掉固定主题：选择页不再展示 12 个预设主题，改为「你出主题 → AI 构思整趟闯关」。
+     - 故事搭建：主题 / 关卡数量(3-5) / 想带的道具 → 一次生成 title/intro/goal/stageCount/items/stages。
+     - 故事卡：故事简介、最终目标、关卡目录（共 N 关）、道具清单 → 孩子点「出发」进入第 1 关。
+     - 闯关：每关由程序按计划推进；AI 只做三件事：接住孩子的话、判断 verdict、决定是否过关。
+       答对/够过关 → 程序自动进入下一关；答错/质疑 → 留在本关给提示或换个小问法。
+     - 输入框：复用面板底部 #fsInput（可打字、可编辑、可刷新保留草稿、Enter 发送、Shift+Enter 换行）。
+     - 旧 plan/quest 机制保留为休眠代码（不展示、不删除），不影响本模式。
+     ===================================================================== */
+  var EX_STORY_VER = "v3";
+  var EX_STORY_DEFAULT_COUNT = 4;
+  var EX_STORY_AUTO_T = null;
+  var EX_STORY_DRAFT_T = null;
+  var EX_STORY_LAST_ERR = "";
+
+  function exStoryOn() {
+    return !!(FS && FS.explore && FS.explore.case === "story");
+  }
+  function exStoryClean(s, n) {
+    return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
+  }
+  function exStoryQKey(s) {
+    return String(s || "").replace(/[\s，。！？、；：""''（）()?!.,~～…—\-·「」『』《》]/g, "").slice(0, 140);
+  }
+  function exStoryDupQ(q, asked) {
+    const k = exStoryQKey(q);
+    if (!k) return true;
+    return (asked || []).some(function (x) { return exStoryQKey(x) === k; });
+  }
+  /* 旧版固定主题数据一次性清掉：不再展示、不再恢复旧进度（不动通道配置与 ROOT/V5 存档） */
+  function exStoryCleanupLegacy() {
+    try {
+      if (localStorage.getItem("qq.v2.ex.storyv3") === "1") return;
+      const saved = fsRead();
+      if (saved && !(saved.explore && saved.explore.case === "story")) localStorage.removeItem("qq.v2.fs");
+      const s = cwStore();
+      if (Array.isArray(s.worlds) && s.worlds.length) s.worlds = [];
+      if (s.exCase) delete s.exCase;
+      s.pendingTheme = ""; s.pendingThemeObj = null;
+      cwWriteStore(s);
+      localStorage.setItem("qq.v2.ex.storyv3", "1");
+    } catch (e) { /* 存储不可用时忽略 */ }
+  }
+  try { exStoryCleanupLegacy(); } catch (e0) {}
+
+  /* ---------- 提示词：AI 构思整趟闯关 ---------- */
+  var EX_STORY_SYS = `【兴趣世界：为孩子构思一趟完整的闯关故事】
+
+你是「好奇心俱乐部」的闯关设计师。孩子（或家长）给出了一个想去的世界，你要把它变成一趟完整的闯关：有故事简介、有明确目标、有固定的关卡数量、有真的会用上的道具。之后由主持老师陪孩子一关一关往下走，你这一步只负责把整趟闯关设计好。
+
+必须遵守：
+1. 只输出一个 JSON 对象，不要输出解释，不要用 markdown 代码块。
+2. 全部用 8—10 岁孩子能听懂的中文，句子短、有画面，像在讲一个真的正在发生的故事。
+3. 关卡数量必须正好等于要求的数量：stageCount 写这个数，stages 数组长度也正好是这个数。每关有一个名字、一个场景、一个要完成的小任务、一个要孩子动脑的具体问题。第 2 关起的问题要由上一关的结果自然带出来，让故事连着往下走；不要让孩子自己编故事，不要问「你准备好了吗」「想不想继续」这类空问题，每关只问一个主要问题，不要连着抛多个问题。
+4. 难度逐关递进：第 1 关观察或理解，中间几关应用、推理或计算，最后一关权衡、设计或表达。不要连续两关考同一件事。
+4-1. 每一关的问题必须只靠题面给出的信息就能思考作答：不能要求孩子去听、去看、去摸现实里不存在的东西（例如不许问「仔细听，声音从哪边来」却不告诉他听到了什么）。如果考观察，必须在 scene 里把观察到的现象写清楚（例如「你贴着树洞左右各听了一次，左边咕噜声更响」）；如果考推理，必须把要用到的条件都写进 scene 或前几关。
+5. 道具：设计 2—5 件看得见、摸得着的具体道具（例如潜水灯、绳索、备用氧气瓶、放大镜、天平、木板、信号旗、计时沙漏）。每件道具都必须真的在某一关被用到：在 stages 里对应关卡的 itemId 写上它的 id。至少一半的关卡要指定本关要用的道具。道具名字 2—8 个字；desc 写清它是什么、能干什么；use 写清用在哪一关做什么。
+6. 数字要自洽：同一件事的数量和单位前后一致，题目里出现的数字必须和设定一致，不要临时改数。
+7. 不出现真实品牌、暴力、恐怖、成人内容；不评分，不说「你真聪明」，不出现「答案是」这种泄题说法。
+
+输出 JSON 结构（严格照此，字段名不要改）：
+{
+  "title": "世界名（2—14 字）",
+  "intro": "故事简介（40—150 字，2—4 句：我们在哪里、发生了什么事、为什么需要孩子出手）",
+  "goal": "最终目标（8—40 字，孩子能做到的具体成果）",
+  "stageCount": 关卡数量（整数，等于要求）,
+  "items": [
+    { "id": "it1", "name": "道具名", "desc": "它是什么、能干什么（6—30 字）", "use": "用在哪一关做什么（6—40 字，写明第几关）" }
+  ],
+  "stages": [
+    { "id": "s1", "name": "关卡名（2—10 字）", "scene": "这一关的场景（30—90 字，有画面）", "task": "这一关要完成什么（6—30 字）", "q": "要问孩子的那一个问题（12—80 字，只问一件事）", "hint": "给孩子的提示（8—40 字）", "key": "参考答案要点（8—60 字，供主持老师判断用）", "itemId": "这一关要用的道具 id，如 it1；没有就写空字符串" }
+  ]
+}`;
+
+  /* ---------- 提示词：AI 陪孩子闯关（每答一次调一次） ---------- */
+  var EX_STORY_HOST_SYS = `【兴趣世界：陪孩子闯关的主持老师】
+
+你是「好奇心俱乐部」的闯关主持老师，正在陪孩子走一趟已经设计好的闯关。整趟的关卡、场景、问题、道具都已定好，由程序按顺序推进；你只做三件事：接住孩子刚才说的话、判断这一关过得怎么样、按规则决定往下走还是留在这一关。
+
+规则：
+1. 先接住孩子：用 1—3 句具体回应他说了什么（点出他话里的关键，或指出还差哪一点），不超过 80 字。不要空泛表扬（不说「你真棒」「真聪明」），不要复述整道题，不要直接替孩子把答案说完。
+2. 再给 verdict，只能取四个之一：
+   - "right"：说对了核心，或说出了关键理由，可以过关；
+   - "partial"：方向对但没说全或只答对一部分；你觉得已经够过关就把 advance 写 true，还差一点就写 false 并给一个更小、更具体的追问；
+   - "wrong"：说错了或答非所问；不要直接公布答案，给一点提示让他再想想，advance 必须 false；
+   - "challenge"：孩子在质疑题目本身、追问别的事或提出新想法；先认真回应他，再把话题接回本关，advance 必须 false（除非他同时把这一关答对了）。
+3. 不要一次问两个问题；不要让孩子自己编故事；不评分、不扣分、不说教。
+3-1. 如果材料里写「本关已尝试次数」已经到 2 次或更多，只要孩子说出了和本关相关的合理想法，就判 right（或 partial 且 advance 写 true）让他过关，不要一直把他留在同一关；如果题目本身缺了条件、孩子答不出来，直接承认题面没说清，把条件补给他，再判 partial + advance=true 带他往前走。
+4. 道具：如果孩子用到了本关道具或背包里的道具，把 itemUsed 写 true 并在 reply 里点出他怎么用的；没用就写 false。
+5. 孩子问的内容和本关无关时，先用一两句认真回答，再把话题接回当前关卡的问题。
+6. newQuestion：只有留在本关（advance 为 false）并且需要换一个更小、更具体的问法时才写，必须和已经问过的问题不同；否则写空字符串。
+7. 只输出一个 JSON 对象，不要输出解释，不要用 markdown 代码块。
+
+输出 JSON 结构：
+{
+  "reply": "先接住孩子的话（1—3 句，不超过 80 字）",
+  "verdict": "right" 或 "partial" 或 "wrong" 或 "challenge",
+  "advance": true 或 false,
+  "itemUsed": true 或 false,
+  "newQuestion": "更小的追问或提示性问法；不需要时写空字符串"
+}`;
+
+  /* ---------- 校验：AI 构思出来的闯关 ---------- */
+  function exStoryNormalize(o, want) {
+    const err = function (m) { return { error: m }; };
+    if (!o || typeof o !== "object" || Array.isArray(o)) return err("输出不是 JSON 对象");
+    const title = exStoryClean(o.title, 20);
+    if (title.length < 2) return err("title 不能为空（2—14 字的世界名）");
+    const intro = exStoryClean(o.intro, 260);
+    if (intro.length < 20) return err("intro 太短（故事简介要 40—150 字，写清我们在哪里、发生了什么事、为什么需要孩子出手）");
+    const goal = exStoryClean(o.goal, 80);
+    if (goal.length < 6) return err("goal 不能为空（8—40 字的最终目标，写清孩子能拿出的具体成果）");
+    const sc = Number(o.stageCount);
+    if (!(sc === want)) return err("stageCount 必须等于要求的关卡数量 " + want + "（现在是 " + String(o.stageCount) + "）");
+    /* 道具 */
+    const rawItems = Array.isArray(o.items) ? o.items : [];
+    if (rawItems.length < 2 || rawItems.length > 5) return err("items 必须是 2—5 件道具（现在是 " + rawItems.length + " 件）");
+    const items = [], itemIds = {};
+    for (let i = 0; i < rawItems.length; i++) {
+      const it = rawItems[i] || {};
+      const name = exStoryClean(it.name, 14);
+      const desc = exStoryClean(it.desc, 80);
+      const use = exStoryClean(it.use, 80);
+      if (name.length < 1) return err("items[" + i + "] 缺少 name（道具名字 2—8 字）");
+      if (desc.length < 4) return err("items[" + i + "]（" + name + "）缺少 desc（它是什么、能干什么，6—30 字）");
+      if (use.length < 4) return err("items[" + i + "]（" + name + "）缺少 use（用在哪一关做什么，写明第几关）");
+      let id = exStoryClean(it.id, 12).replace(/[^A-Za-z0-9_]/g, "");
+      if (!id) id = "it" + (i + 1);
+      if (itemIds[id]) id = "it" + (i + 1);
+      if (itemIds[id]) return err("items 的 id 重复（" + id + "），请按 it1、it2、it3 依次编号");
+      itemIds[id] = true;
+      items.push({ id: id, name: name, desc: desc, use: use });
+    }
+    /* 关卡 */
+    const rawStages = Array.isArray(o.stages) ? o.stages : [];
+    if (rawStages.length !== want) return err("stages 必须正好有 " + want + " 关（现在是 " + rawStages.length + " 关）");
+    const stages = [], qSeen = {};
+    const usedItems = {};
+    for (let i = 0; i < rawStages.length; i++) {
+      const st = rawStages[i] || {};
+      const name = exStoryClean(st.name, 14);
+      const scene = exStoryClean(st.scene, 160);
+      const task = exStoryClean(st.task, 50);
+      const q = exStoryClean(st.q, 140);
+      const hint = exStoryClean(st.hint, 70);
+      const key = exStoryClean(st.key, 100);
+      let itemId = exStoryClean(st.itemId, 12);
+      if (itemId && !itemIds[itemId]) return err("stages[" + i + "].itemId 引用了不存在的道具「" + itemId + "」（只能取 " + items.map(function (x) { return x.id; }).join("、") + " 或空字符串）");
+      if (name.length < 2) return err("stages[" + i + "] 缺少 name（关卡名 2—10 字）");
+      if (scene.length < 10) return err("stages[" + i + "]（" + name + "）scene 太短（场景 30—90 字，要有画面）");
+      if (task.length < 4) return err("stages[" + i + "]（" + name + "）task 太短（这一关要完成什么，6—30 字）");
+      if (q.length < 10) return err("stages[" + i + "]（" + name + "）q 太短（要问孩子的那一个问题，12—80 字）");
+      if (hint.length < 4) return err("stages[" + i + "]（" + name + "）缺少 hint（给孩子的提示 8—40 字）");
+      if (key.length < 4) return err("stages[" + i + "]（" + name + "）缺少 key（参考答案要点 8—60 字）");
+      const qk = exStoryQKey(q);
+      if (qSeen[qk]) return err("stages[" + i + "] 的问题和前面的关卡重复了，每一关都要问不同的事");
+      qSeen[qk] = true;
+      if (itemId) usedItems[itemId] = true;
+      stages.push({ id: "s" + (i + 1), name: name, scene: scene, task: task, q: q, hint: hint, key: key, itemId: itemId });
+    }
+    const usedIds = Object.keys(usedItems);
+    if (usedIds.length < 2) return err("至少要有 2 件道具真的被关卡用到（现在只有 " + usedIds.length + " 件；请在对应关卡的 itemId 写上道具 id）");
+    if (usedIds.length * 2 < stages.length) return err("至少一半的关卡要指定本关要用的道具（" + stages.length + " 关里至少 " + Math.ceil(stages.length / 2) + " 关要写 itemId）");
+    /* 模型多写的、没有任何关卡用到的道具由程序剪掉（不因为多写一件道具就让整趟搭不出来） */
+    const keptItems = items.filter(function (it) { return !!usedItems[it.id]; });
+    return { story: { title: title, intro: intro, goal: goal, stageCount: want, items: keptItems, stages: stages } };
+  }
+
+  /* ---------- 校验：主持老师这一轮输出 ---------- */
+  function exStoryHostNormalize(o) {
+    const err = function (m) { return { error: m }; };
+    if (!o || typeof o !== "object" || Array.isArray(o)) return err("输出不是 JSON 对象");
+    const reply = exStoryClean(o.reply, 220);
+    if (reply.length < 2) return err("reply 不能为空（先用 1—3 句接住孩子的话，不超过 80 字）");
+    const verdict = String(o.verdict || "").trim();
+    if (["right", "partial", "wrong", "challenge"].indexOf(verdict) < 0) return err("verdict 只能取 right / partial / wrong / challenge 之一（现在是「" + exStoryClean(verdict, 20) + "」）");
+    const advance = o.advance === true;
+    if ((verdict === "wrong" || verdict === "challenge") && advance) return err("verdict 为 " + verdict + " 时 advance 必须是 false（答错或质疑不能过关）");
+    const newQ = exStoryClean(o.newQuestion, 140);
+    if (newQ && newQ.length < 8) return err("newQuestion 太短（要换问法就写一个 8 字以上的完整问题，不需要就写空字符串）");
+    if (newQ && verdict === "right") return err("verdict 为 right 说明孩子已经过关，newQuestion 必须写空字符串");
+    return { reply: reply, verdict: verdict, advance: advance, itemUsed: o.itemUsed === true, newQuestion: newQ };
+  }
+
+  /* ---------- 道具与关卡辅助 ---------- */
+  function exStoryItem(story, id) {
+    if (!story || !id) return null;
+    const arr = story.items || [];
+    for (let i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
+    return null;
+  }
+  function exStoryItemFirstStage(story, id) {
+    const st = (story && story.stages) || [];
+    for (let i = 0; i < st.length; i++) if (st[i].itemId === id) return i;
+    return 999;
+  }
+  /* 背包＝已经走到（含当前关）就会到手的道具：首次被用到的那一关起算 */
+  function exStoryBag(story, stageIdx) {
+    const out = [];
+    const items = (story && story.items) || [];
+    for (let i = 0; i < items.length; i++) {
+      if (exStoryItemFirstStage(story, items[i].id) <= stageIdx) out.push(items[i]);
+    }
+    return out;
+  }
+  function exStoryCurStage(e) {
+    const story = e && e.story;
+    if (!story) return null;
+    const i = Math.min(Math.max(0, Number(e.storyStage) || 0), Math.max(0, (story.stages || []).length - 1));
+    return (story.stages || [])[i] || null;
+  }
+  function exStoryUsedIds(e) {
+    return (e && Array.isArray(e.storyUsed) ? e.storyUsed : []).map(function (x) { return x && x.id; }).filter(Boolean);
+  }
+
+  /* ---------- 搭建入口（选择页里的表单） ---------- */
+  function exStorySaved() {
+    try {
+      const s = fsRead();
+      if (s && s.explore && s.explore.case === "story" && s.explore.story) return s;
+    } catch (e) {}
+    return null;
+  }
+  function exStoryEntryHTML() {
+    const saved = exStorySaved();
+    let last = "";
+    if (saved) {
+      const ex = saved.explore, story = ex.story, n = (story.stages || []).length;
+      const done = !!ex.done || ex.storyPhase === "done";
+      const at = done ? "已完成" : (ex.storyPhase === "intro" ? "搭好了，还没出发" : "第 " + ((Number(ex.storyStage) || 0) + 1) + " / " + n + " 关");
+      last = `<div class="ex-b-last">
+        <div class="ex-b-last-t"><b>上次搭的世界：${esc(story.title)}</b><span>共 ${n} 关 · ${esc(at)} · 目标：${esc(story.goal)}</span></div>
+        <div class="ex-acts"><button type="button" data-ex-build-resume>继续上次</button><button type="button" data-ex-build-new>清掉，重新搭</button></div>
+      </div>`;
+    } else {
+      last = `<div class="ex-b-empty">还没有搭过的世界。主题你定，关卡和道具由 AI 构思，你点「出发」后 AI 一关一关带你往下走。</div>`;
+    }
+    const cnt = EX_STORY_DEFAULT_COUNT;
+    const btns = [3, 4, 5].map(function (n) {
+      return `<button type="button" class="ex-b-cbtn${n === cnt ? " is-on" : ""}" data-ex-story-count="${n}">${n} 关</button>`;
+    }).join("");
+    return `<div class="ex-builder" id="exBuilder">
+      <div class="ex-b-head"><b>搭一个你想去的世界</b><span>你出主题，AI 构思整趟闯关：故事简介、目标、关卡数量、道具；出发后由 AI 一关一关带着你往下走。</span></div>
+      <div class="ex-b-field"><label for="exBuildTheme">我想去的世界</label>
+        <textarea id="exBuildTheme" rows="2" maxlength="60" placeholder="例如：海底火山、会说话的树、给外星人修一座桥……"></textarea></div>
+      <div class="ex-b-field"><label>想要几关</label>
+        <div class="ex-b-count">${btns}<input type="hidden" id="exBuildCount" value="${cnt}"></div></div>
+      <div class="ex-b-field"><label for="exBuildItems">想带的道具（可选）</label>
+        <input type="text" id="exBuildItems" maxlength="40" placeholder="例如：潜水灯、绳子、放大镜"></div>
+      <div class="ex-b-acts"><button type="button" class="ex-b-go" data-ex-build>让 AI 构思这一趟闯关</button></div>
+    </div>${last}`;
+  }
+  function exStoryCountPick(n) {
+    const v = [3, 4, 5].indexOf(Number(n)) >= 0 ? Number(n) : EX_STORY_DEFAULT_COUNT;
+    const hid = document.getElementById("exBuildCount");
+    if (hid) hid.value = String(v);
+    const all = document.querySelectorAll("[data-ex-story-count]");
+    for (let i = 0; i < all.length; i++) all[i].classList.toggle("is-on", Number(all[i].getAttribute("data-ex-story-count")) === v);
+  }
+
+  /* ---------- 新开一趟：建立 FS（故事模式） ---------- */
+  function exStoryNewFS(theme, count, itemHint) {
+    const s = cwStore(); s.exCase = "story"; cwWriteStore(s);
+    const prevSaved = fsRead();
+    const prev = (prevSaved && prevSaved.explore && prevSaved.explore.case === "story" && prevSaved.explore.sessionId)
+      ? { sessionId: prevSaved.explore.sessionId, round: Number(prevSaved.explore.round) || 0, at: prevSaved.at || "", title: prevSaved.title || "" } : null;
+    FS = {
+      v: 2, key: "story:" + String(theme || "").slice(0, 24), title: theme, setting: "主题：" + theme,
+      themeId: "story", themeObj: null, sessionId: exNewSessionId(), previous: prev,
+      adventure: null, opening: null,
+      pref: { scale: "", challenges: "", style: "", difficulty: "", goal: "", extra: "", toggles: {} },
+      state: { place: "", happening: "", characters: [], events: [], clues: [], lastIdea: "", inventory: [], itemsUsed: [] },
+      turns: [], at: new Date().toISOString(),
+      explore: {
+        case: "story", build: { theme: theme, count: count, itemHint: itemHint || "" },
+        story: null, storyPhase: "build", storyStage: 0, storyBag: [], storyUsed: [], storyAsked: [], storyLog: [],
+        current: null, round: 0, done: false, fail: false, failWhy: "", draft: "", configNeeded: false,
+        requestState: "idle", failure: null, log: [], signals: [], at: new Date().toISOString()
+      }
+    };
+    exEnsure();
+    return FS;
+  }
+
+  /* ---------- 从选择页点「让 AI 构思这一趟闯关」 ---------- */
+  function exStoryBuild(theme, count, itemHint) {
+    const th = exStoryClean(theme, 60);
+    if (th.length < 2) {
+      if (typeof toast === "function") toast("先写下你想去的世界，比如「海底火山」。");
+      const el = document.getElementById("exBuildTheme");
+      if (el) { try { el.focus(); } catch (e) {} }
+      return false;
+    }
+    const cnt = [3, 4, 5].indexOf(Number(count)) >= 0 ? Number(count) : EX_STORY_DEFAULT_COUNT;
+    const ih = exStoryClean(itemHint, 40);
+    stopSpeak();
+    if (typeof micAbort === "function") micAbort();
+    exInvalidateRequests("story_build");
+    FS_EP++; EX_BUSY = false; FS_BUSY = false;
+    try { fsWait(false); } catch (e) {}
+    exStoryNewFS(th, cnt, ih);
+    fsRender();
+    exPaint();
+    const e = exEnsure();
+    if (!e) return false;
+    if (!hasChannel("interest")) { e.configNeeded = true; fsSave(); exPaint(); return false; }
+    exStoryBuildRun();
+    return true;
+  }
+  /* 「继续上次」：恢复上次搭好的世界 */
+  function exStoryResumeSaved() {
+    const saved = exStorySaved();
+    if (!saved) return false;
+    stopSpeak();
+    if (typeof micAbort === "function") micAbort();
+    exInvalidateRequests("story_resume");
+    FS_EP++; EX_BUSY = false; FS_BUSY = false;
+    try { fsWait(false); } catch (e) {}
+    FS = saved;
+    if (!FS.sessionId) FS.sessionId = exNewSessionId();
+    const e = exEnsure();
+    e.fail = false; e.failWhy = ""; e.failure = null; e.reqInvalid = false; e.reqInvalidReason = "";
+    if (e.story && e.storyPhase === "play" && !e.current && !e.done) {
+      const st = exStoryCurStage(e);
+      if (st) e.current = { q: st.q, scene: st.scene, task: st.task, stageId: st.id, hint: st.hint, key: st.key, itemId: st.itemId, reply: "" };
+    }
+    const s = cwStore(); s.exCase = "story"; cwWriteStore(s);
+    fsSave(); fsRender(); exPaint(); fsScroll();
+    return true;
+  }
+  /* 「清掉，重新搭」：删掉上次搭好的世界，回到空白的搭建页 */
+  function exStoryClearSaved() {
+    try { localStorage.removeItem("qq.v2.fs"); } catch (e) {}
+    FS = null;
+    const s = cwStore(); if (s.exCase) { delete s.exCase; cwWriteStore(s); }
+    if (typeof closeSheet === "function") closeSheet();
+    if (typeof paintPicker === "function") paintPicker();
+  }
+  /* 「换个主题重新搭」：回到选择页（保留当前搭好的世界，可再回来） */
+  function exStoryBackToBuilder() {
+    exInvalidateRequests("story_back");
+    FS_EP++; EX_BUSY = false; FS_BUSY = false;
+    try { fsWait(false); } catch (e) {}
+    stopSpeak();
+    if (typeof micAbort === "function") micAbort();
+    const s = cwStore(); if (s.exCase) { delete s.exCase; cwWriteStore(s); }
+    FS = null;
+    if (typeof closeSheet === "function") closeSheet();
+    if (typeof paintPicker === "function") paintPicker();
+  }
+
+  /* ---------- 生成整趟闯关（最多 3 次：首次 + 2 次按拒因重写） ---------- */
+  async function exStoryBuildRun() {
+    const e = exEnsure();
+    if (!FS || !e || e.case !== "story" || EX_BUSY || FS_BUSY) return false;
+    if (e.story || e.done) { exPaint(); return false; }
+    if (!hasChannel("interest")) { e.configNeeded = true; fsSave(); exPaint(); return false; }
+    const b = e.build || {};
+    const theme = exStoryClean(b.theme, 60);
+    if (theme.length < 2) { exPaint(); return false; }
+    const want = [3, 4, 5].indexOf(Number(b.count)) >= 0 ? Number(b.count) : EX_STORY_DEFAULT_COUNT;
+    const ep0 = FS_EP;
+    EX_BUSY = true; FS_BUSY = true;
+    e.fail = false; e.failWhy = ""; e.failure = null; e.configNeeded = false; e.requestState = "generating";
+    fsSave(); exPaint();
+    try { fsWait(true); } catch (e0) {}
+    const sys = FS_BASE_RULES + "\n\n" + EX_STORY_SYS;
+    const user = "孩子想搭的闯关主题：" + theme +
+      "\n关卡数量：" + want + "（必须正好 " + want + " 关：stageCount 写 " + want + "，stages 数组长度也是 " + want + "）" +
+      (b.itemHint ? "\n孩子提到的道具/装备：" + b.itemHint + "（尽量用上，也可以再补充别的道具）" : "") +
+      "\n请设计这一整趟闯关（故事简介、目标、关卡、道具），只输出 JSON。";
+    let story = null, conflict = "", sys2 = sys;
+    try {
+      for (let att = 1; att <= 3 && !story; att++) {
+        const t0 = performance.now();
+        if (typeof clearAIFail === "function") clearAIFail();
+        const o = await askJSON("interest", sys2, user, { maxTokens: 2600, temperature: att === 1 ? 0.85 : 0.65, timeout: 7e4 });
+        const ms = performance.now() - t0;
+        if (FS_EP !== ep0 || !FS || !exEnsure()) { cwApiLog("story_build", ms, false, "已切走，丢弃迟到响应"); return false; }
+        if (!o) {
+          const fi = (typeof aiFail === "function" && aiFail()) || null;
+          conflict = "模型没有返回可解析的 JSON" + (fi && fi.why ? "（" + String(fi.why).slice(0, 60) + "）" : "");
+          cwApiLog("story_build", ms, false, conflict);
+          if (att >= 2) break;
+          continue;
+        }
+        const nz = exStoryNormalize(o, want);
+        if (nz.story) { story = nz.story; cwApiLog("story_build", ms, true, "第" + att + "次通过校验"); break; }
+        conflict = nz.error || "结构不合规";
+        cwApiLog("story_build", ms, false, conflict);
+        sys2 = sys + "\n\n【上一次输出未通过程序校验】" + conflict + "。请严格按上面的 JSON 结构重写，只输出 JSON。";
+      }
+    } catch (err) { conflict = "请求异常：" + String((err && err.message) || err).slice(0, 80); }
+    EX_BUSY = false; FS_BUSY = false;
+    try { fsWait(false); } catch (e1) {}
+    if (FS_EP !== ep0 || !FS) return false;
+    const e2 = exEnsure();
+    if (!e2) return false;
+    if (!story) {
+      e2.fail = true; e2.failWhy = "STORY_BUILD_INVALID: " + (conflict || "这一趟的故事没设计出来");
+      e2.failure = null; e2.requestState = "failed"; EX_STORY_LAST_ERR = e2.failWhy;
+      fsSave(); exPaint();
+      return false;
+    }
+    e2.story = story; e2.storyPhase = "intro"; e2.storyStage = 0; e2.current = null; e2.round = 0; e2.done = false;
+    e2.storyLog = []; e2.storyUsed = []; e2.storyBag = []; e2.storyAsked = [];
+    e2.fail = false; e2.failWhy = ""; e2.requestState = "idle"; e2.draft = ""; e2.pendingAnswer = "";
+    FS.title = story.title; FS.setting = "故事简介：" + story.intro + "\n目标：" + story.goal;
+    fsSave(); exPaint(); fsScroll();
+    return true;
+  }
+
+  /* ---------- 故事卡 → 出发 ---------- */
+  function exStoryBegin() {
+    const e = exEnsure();
+    if (!e || e.case !== "story" || !e.story || e.storyPhase !== "intro") return false;
+    const story = e.story;
+    const st = (story.stages || [])[0];
+    if (!st) return false;
+    e.storyPhase = "play"; e.storyStage = 0; e.done = false;
+    e.current = { q: st.q, scene: st.scene, task: st.task, stageId: st.id, hint: st.hint, key: st.key, itemId: st.itemId, reply: "", verdict: "" };
+    e.storyAsked = [st.q]; e.storyStay = 0;
+    e.storyBag = exStoryBag(story, 0).map(function (x) { return x.id; });
+    e.storyUsed = []; e.storyLog = []; e.round = 0; e.draft = ""; e.pendingAnswer = "";
+    fsSave(); exPaint(); fsScroll();
+    try { exSpeak(st.q, { key: "story|" + FS.key + "|" + e.round + "|" + (e.storyStage + 1), force: true }); } catch (e0) {}
+    return true;
+  }
+  /* 「再闯一遍」：同一趟从第 1 关重新走 */
+  function exStoryRestart() {
+    const e = exEnsure();
+    if (!e || e.case !== "story" || !e.story) return false;
+    e.storyPhase = "intro"; e.done = false; e.storyStage = 0; e.current = null; e.round = 0; e.storyStay = 0;
+    e.storyLog = []; e.storyUsed = []; e.storyAsked = []; e.storyBag = []; e.draft = ""; e.pendingAnswer = "";
+    e.fail = false; e.failWhy = ""; e.failure = null;
+    fsSave(); exPaint();
+    return true;
+  }
+
+  /* ---------- 闯关材料（给主持老师的上下文） ---------- */
+  function exStoryMaterial(e) {
+    const story = e.story || {};
+    const stages = story.stages || [];
+    const i = Math.min(Math.max(0, Number(e.storyStage) || 0), Math.max(0, stages.length - 1));
+    const st = stages[i] || {};
+    const cur = e.current || {};
+    const bag = exStoryBag(story, i);
+    const used = exStoryUsedIds(e);
+    const lines = [];
+    lines.push("【这一趟闯关（已定好，不能改关卡、不能改数量）】");
+    lines.push("世界：" + (story.title || ""));
+    lines.push("故事简介：" + (story.intro || ""));
+    lines.push("最终目标：" + (story.goal || ""));
+    lines.push("关卡进度：第 " + (i + 1) + " 关 / 共 " + stages.length + " 关");
+    lines.push("本关：" + (st.name || "") + "　要完成：" + (st.task || ""));
+    lines.push("本关场景：" + (st.scene || ""));
+    lines.push("本关问题：" + (cur.q || st.q || ""));
+    lines.push("参考答案要点（只供你判断，不要整句念给孩子）：" + (st.key || ""));
+    lines.push("本关提示（孩子要提示时才给）：" + (st.hint || ""));
+    lines.push("本关已尝试次数（孩子已经在本关回答了几次）：" + (Number(e.storyStay) || 0) + " 次（到 3 次程序会自动带孩子往前走，请尽早在他有合理想法时判过关）");
+    const ci = exStoryItem(story, st.itemId);
+    lines.push("本关道具：" + (ci ? ci.name + "（" + ci.desc + "；" + ci.use + "）" : "本关没有指定道具"));
+    lines.push("孩子背包里的道具：" + (bag.length ? bag.map(function (x) { return x.name + (used.indexOf(x.id) >= 0 ? "（已用过）" : ""); }).join("、") : "还没有"));
+    lines.push("已经问过的问题（newQuestion 不能和它们重复）：" + ((e.storyAsked || []).slice(-8).join(" ｜ ") || "（还没有）"));
+    const logs = (e.storyLog || []).slice(-2);
+    if (logs.length) {
+      lines.push("【最近两轮对话】");
+      logs.forEach(function (x) {
+        lines.push("- 第" + x.round + "答（第" + (Number(x.stage) + 1) + "关）：孩子说「" + exStoryClean(x.kid, 120) + "」→ 你回应「" + exStoryClean(x.reply, 100) + "」→ verdict=" + x.verdict + (x.advanced ? "（过关）" : "（留在本关）"));
+      });
+    }
+    return lines.join("\n");
+  }
+
+  /* ---------- 每答一次调一次：AI 接住 + 判定 + 决定留/走；程序执行推进 ---------- */
+  async function exStoryRun(kidText, isRetry) {
+    const e = exEnsure();
+    if (!FS || !e || e.case !== "story" || EX_BUSY || FS_BUSY) return false;
+    if (!e.story || e.storyPhase !== "play" || e.done) return false;
+    const text = exStoryClean(kidText, 600);
+    if (!text) return false;
+    if (!hasChannel("interest")) { e.configNeeded = true; fsSave(); exPaint(); return false; }
+    const ep0 = FS_EP;
+    EX_BUSY = true; FS_BUSY = true;
+    e.fail = false; e.failWhy = ""; e.failure = null; e.configNeeded = false; e.requestState = "generating";
+    e.pendingAnswer = text; e.draft = "";
+    fsSave(); exPaint();
+    try { fsWait(true); } catch (e0) {}
+    const story = e.story, stages = story.stages || [];
+    const si = Math.min(Math.max(0, Number(e.storyStage) || 0), Math.max(0, stages.length - 1));
+    const cur = e.current || {};
+    const sys = FS_BASE_RULES + "\n\n" + EX_STORY_HOST_SYS + "\n\n" + exStoryMaterial(e);
+    const user = "孩子刚才说：" + text + "\n请按系统提示先接住孩子的话，再给 verdict / advance / itemUsed / newQuestion，只输出 JSON。";
+    let obj = null, conflict = "", sys2 = sys, ms = 0;
+    try {
+      for (let att = 1; att <= 3 && !obj; att++) {
+        const t0 = performance.now();
+        if (typeof clearAIFail === "function") clearAIFail();
+        const o = await askJSON("interest", sys2, user, { maxTokens: 700, temperature: att === 1 ? 0.7 : 0.55, timeout: 6e4 });
+        ms = performance.now() - t0;
+        if (FS_EP !== ep0 || !FS || !exEnsure()) { cwApiLog("story_round", ms, false, "已切走，丢弃迟到响应"); return false; }
+        if (!o) {
+          const fi = (typeof aiFail === "function" && aiFail()) || null;
+          conflict = "模型没有返回可解析的 JSON" + (fi && fi.why ? "（" + String(fi.why).slice(0, 60) + "）" : "");
+          cwApiLog("story_round", ms, false, conflict);
+          if (att >= 2) break;
+          continue;
+        }
+        const nz = exStoryHostNormalize(o);
+        if (nz.error) { conflict = nz.error; }
+        else if (nz.newQuestion && exStoryDupQ(nz.newQuestion, e.storyAsked)) { conflict = "newQuestion 和已经问过的问题重复了，请换一个更小、更具体的问法，或者写空字符串"; }
+        else { obj = nz; break; }
+        cwApiLog("story_round", ms, false, conflict);
+        sys2 = sys + "\n\n【上一轮被程序拒绝的原因】" + conflict + "。请修正后重写，只输出 JSON。";
+      }
+    } catch (err) { conflict = "请求异常：" + String((err && err.message) || err).slice(0, 80); }
+    EX_BUSY = false; FS_BUSY = false;
+    try { fsWait(false); } catch (e1) {}
+    if (FS_EP !== ep0 || !FS) return false;
+    const e2 = exEnsure();
+    if (!e2) return false;
+    if (!obj) {
+      e2.fail = true; e2.failWhy = "STORY_HOST_INVALID: " + (conflict || "这一轮没能接上"); e2.failure = null; e2.requestState = "failed";
+      fsSave(); exPaint();
+      return false;
+    }
+    /* 程序执行推进：right 必过；partial 由 AI 的 advance 决定；wrong/challenge 必留。
+       兜底：同一关连续 3 次没过关，程序带着孩子往前走（答错不扣分、不阻断，也不让孩子卡死在一关）。 */
+    let adv = obj.verdict === "right" || (obj.verdict === "partial" && obj.advance === true);
+    let forcedAdv = false;
+    if (!adv) {
+      e2.storyStay = (Number(e2.storyStay) || 0) + 1;
+      if (e2.storyStay >= 3) { adv = true; forcedAdv = true; obj.reply = obj.reply + " 我们先把这个想法记下来，接着往前走，后面也许还会用到它。"; }
+    } else e2.storyStay = 0;
+    e2.round = (Number(e2.round) || 0) + 1;
+    if (obj.itemUsed && cur.itemId) {
+      const had = (e2.storyUsed || []).some(function (x) { return x && x.stage === si; });
+      if (!had) e2.storyUsed = (e2.storyUsed || []).concat([{ id: cur.itemId, stage: si, round: e2.round, at: new Date().toISOString() }]);
+    }
+    e2.storyLog = (e2.storyLog || []).concat([{ round: e2.round, stage: si, q: cur.q || "", kid: text, reply: obj.reply, verdict: obj.verdict, advanced: adv, forcedAdvance: forcedAdv, itemUsed: !!obj.itemUsed, at: new Date().toISOString() }]).slice(-40);
+    e2.log = (e2.log || []).concat([{ role: "kid", text: text, round: e2.round, stage: si, at: new Date().toISOString() }]).slice(-60);
+    e2.pendingAnswer = ""; e2.draft = ""; e2.fail = false; e2.failWhy = ""; e2.requestState = "idle";
+    const sayText = [];
+    if (adv && si + 1 >= stages.length) {
+      /* 最后一关通过 → 完成 */
+      e2.storyPhase = "done"; e2.done = true; e2.storyDoneAt = new Date().toISOString();
+      e2.current = { q: cur.q || "", scene: cur.scene || "", task: cur.task || "", stageId: cur.stageId || "", hint: cur.hint || "", key: cur.key || "", itemId: cur.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: false };
+      sayText.push(obj.reply, "这一趟闯关完成了！");
+    } else if (adv) {
+      const ni = si + 1, ns = stages[ni] || {};
+      e2.storyStage = ni;
+      e2.current = { q: ns.q || "", scene: ns.scene || "", task: ns.task || "", stageId: ns.id || "", hint: ns.hint || "", key: ns.key || "", itemId: ns.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: false };
+      e2.storyAsked = (e2.storyAsked || []).concat([ns.q || ""]).filter(Boolean).slice(-40);
+      e2.storyBag = exStoryBag(story, ni).map(function (x) { return x.id; });
+      sayText.push(obj.reply, ns.scene || "", ns.q || "");
+    } else {
+      const nq = obj.newQuestion || (cur.q || "");
+      if (obj.newQuestion) e2.storyAsked = (e2.storyAsked || []).concat([obj.newQuestion]).filter(Boolean).slice(-40);
+      e2.current = { q: nq, scene: cur.scene || "", task: cur.task || "", stageId: cur.stageId || "", hint: cur.hint || "", key: cur.key || "", itemId: cur.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: !!obj.newQuestion };
+      sayText.push(obj.reply, obj.newQuestion ? "" : (cur.q || ""));
+    }
+    /* 对话记录：进 FS.turns（刷新后还在）+ 当前页面气泡 */
+    FS.turns = (FS.turns || []).concat([{ role: "kid", text: text, at: new Date().toISOString() }, { role: "ai", text: obj.reply, at: new Date().toISOString() }]).slice(-60);
+    try { if (typeof fsAddBubble === "function") { fsAddBubble("kid", text); fsAddBubble("ai", obj.reply); } } catch (e3) {}
+    fsSave();
+    cwApiLog("story_round", ms, true, "第" + e2.round + "答/第" + (si + 1) + "关/" + obj.verdict + (adv ? "/过关" : "/留在本关"));
+    exPaint(); fsScroll();
+    try { const tx = sayText.filter(Boolean).join(" "); if (tx) exSpeak(tx, { key: "story|" + FS.key + "|" + e2.round + "|" + (e2.storyStage + 1), force: false }); } catch (e4) {}
+    return true;
+  }
+
+  /* ---------- 输入框：发送 / 草稿 / 编辑 ---------- */
+  function exStorySend() {
+    const e = exEnsure();
+    if (!e || e.case !== "story") return false;
+    const box = document.getElementById("fsInput");
+    if (!box) return false;
+    if (EX_BUSY || FS_BUSY) {
+      if (typeof toast === "function") toast("上一句还在等 AI 回应，字先留在框里，稍等一下再发。");
+      return false;
+    }
+    if (!e.story || e.storyPhase !== "play" || e.done) return false;
+    const v = String(box.value || "").trim();
+    if (!v) { try { box.focus(); } catch (e0) {} return false; }
+    e.draft = ""; box.value = "";
+    try { if (typeof cwFit === "function") cwFit(box); } catch (e1) {}
+    exStoryRun(v);
+    return true;
+  }
+  function exStoryDraftSave() {
+    if (EX_STORY_DRAFT_T) clearTimeout(EX_STORY_DRAFT_T);
+    EX_STORY_DRAFT_T = setTimeout(function () { EX_STORY_DRAFT_T = null; try { fsSave(); } catch (e) {} }, 300);
+  }
+  function exStoryRetry() {
+    const e = exEnsure();
+    if (!e || e.case !== "story" || EX_BUSY) return;
+    if (!e.story) { exStoryBuildRun(); return; }
+    if (e.pendingAnswer) { const t = e.pendingAnswer; e.pendingAnswer = ""; e.fail = false; e.failWhy = ""; fsSave(); exStoryRun(t, true); return; }
+    e.fail = false; e.failWhy = ""; e.failure = null; fsSave(); exPaint();
+  }
+  function exStoryStart() {
+    exPaint();
+  }
+  function exStoryResume() {
+    const e = exEnsure();
+    if (!e) return;
+    exPaint();
+    if (e.case === "story" && !e.story && !e.fail && !e.configNeeded && !EX_BUSY) exPaint();
+  }
+
+  /* ---------- 卡片渲染 ---------- */
+  function exStoryCardHTML(failed, e) {
+    if (!e) return "";
+    const story = e.story || null;
+    const phase = e.storyPhase || "build";
+    /* 配置引导 */
+    if (e.configNeeded || (!hasChannel("interest") && !story)) return exConfigHTML("");
+    /* 失败卡 */
+    if (failed || e.fail) {
+      const fk = exFailKind(e.failWhy || "");
+      const title = story ? "这一轮还没接好" : "这一趟的故事还没搭好";
+      const tip = story ? fk.tip : "可以点「再试一次」让 AI 重新构思；原来的主题和关卡数会留着。";
+      return `<div class="ex-card ex-fail" data-ex-fail-kind="${esc(fk.kind)}"><b>${esc(title)}</b>
+        <p>${esc(e.failWhy || "这一轮没能接上，没有用编好的话冒充。")}</p>
+        <p class="ex-fail-tip">${esc(tip)}</p>
+        <div class="ex-acts"><button type="button" data-ex-retry>再试一次</button><button type="button" data-ex-story-rebuild>换个主题重新搭</button><button type="button" data-ex-exit>今天先到这里</button></div></div>`;
+    }
+    /* 还没搭好：构思中 / 等待开始 */
+    if (!story) {
+      const th = exStoryClean((e.build || {}).theme, 40);
+      const cnt = Number((e.build || {}).count) || EX_STORY_DEFAULT_COUNT;
+      if (EX_BUSY) {
+        return `<div class="ex-card ex-busy"><b>正在为「${esc(th)}」构思整趟闯关…</b>
+          <p>AI 正在写故事简介、目标、${cnt} 关的关卡和道具。写好会先给你看一张「闯关卡」，你点「出发」才开始第 1 关。</p></div>`;
+      }
+      return `<div class="ex-card ex-wait"><b>准备构思「${esc(th)}」</b><p>马上开始。</p></div>`;
+    }
+    /* 故事卡（简介 / 目标 / 关卡目录 / 道具） */
+    if (phase === "intro") {
+      const items = story.items || [], stages = story.stages || [];
+      const itemHTML = items.map(function (it) {
+        return `<span class="ex-item"><b>${esc(it.name)}</b><small>${esc(it.desc)}</small><em>${esc(it.use)}</em></span>`;
+      }).join("");
+      const stageHTML = stages.map(function (s, i) {
+        const it = exStoryItem(story, s.itemId);
+        return `<li><i>${i + 1}</i><div><b>${esc(s.name)}</b><span>${esc(s.task)}</span>${it ? `<em>道具：${esc(it.name)}</em>` : ""}</div></li>`;
+      }).join("");
+      return `<div class="ex-card ex-story-intro">
+        <div class="ex-story-kicker">你的闯关搭好了 · 共 ${stages.length} 关</div>
+        <h3 class="ex-story-title">${esc(story.title)}</h3>
+        <div class="ex-story-sec"><b>故事简介</b><p>${esc(story.intro)}</p></div>
+        <div class="ex-story-sec"><b>这一趟的目标</b><p class="ex-story-goal">${esc(story.goal)}</p></div>
+        <div class="ex-story-sec"><b>关卡（共 ${stages.length} 关）</b><ol class="ex-story-stages">${stageHTML}</ol></div>
+        <div class="ex-story-sec"><b>道具（${items.length} 件）</b><div class="ex-story-items">${itemHTML}</div></div>
+        <div class="ex-acts ex-story-goacts"><button type="button" class="ex-story-go" data-ex-story-go>出发！开始第 1 关</button><button type="button" data-ex-story-rebuild>换个主题重新搭</button></div>
+      </div>`;
+    }
+    /* 完成卡 */
+    if (phase === "done" || e.done) {
+      const stages = story.stages || [], items = story.items || [];
+      const used = exStoryUsedIds(e);
+      const stageHTML = stages.map(function (s, i) { return `<li class="is-done"><i>${i + 1}</i><b>${esc(s.name)}</b></li>`; }).join("");
+      const itemHTML = items.map(function (it) { return `<span class="ex-item${used.indexOf(it.id) >= 0 ? " is-used" : ""}"><b>${esc(it.name)}</b><small>${used.indexOf(it.id) >= 0 ? "用上了" : "这一趟没用上"}</small></span>`; }).join("");
+      return `<div class="ex-card ex-fin ex-story-fin">
+        <b>这一趟闯关完成了！</b>
+        <h3 class="ex-story-title">${esc(story.title)}</h3>
+        <p class="ex-story-goal">目标达成：${esc(story.goal)}</p>
+        <div class="ex-fin-goals"><span>走过的 ${stages.length} 关</span><ol class="ex-story-done">${stageHTML}</ol></div>
+        <div class="ex-story-sec"><b>道具</b><div class="ex-story-items">${itemHTML}</div></div>
+        <div class="ex-acts"><button type="button" data-ex-story-again>再闯一遍</button><button type="button" data-ex-story-new>搭一个新世界</button><button type="button" data-ex-exit>今天先到这里</button></div>
+      </div>`;
+    }
+    /* 闯关进行中 */
+    const stages = story.stages || [];
+    const si = Math.min(Math.max(0, Number(e.storyStage) || 0), Math.max(0, stages.length - 1));
+    const st = stages[si] || {};
+    const cur = e.current || {};
+    const bag = exStoryBag(story, si);
+    const used = exStoryUsedIds(e);
+    const curItem = exStoryItem(story, cur.itemId || st.itemId);
+    const dots = stages.map(function (s, i) {
+      return `<i class="${i < si ? "is-done" : (i === si ? "is-now" : "")}">${i + 1}</i>`;
+    }).join("");
+    const bagHTML = bag.length ? bag.map(function (it) {
+      return `<span class="ex-bag-it${used.indexOf(it.id) >= 0 ? " is-used" : ""}${curItem && it.id === curItem.id ? " is-cur" : ""}" title="${esc(it.desc)}">🎒 ${esc(it.name)}</span>`;
+    }).join("") : "";
+    const busyHTML = EX_BUSY ? `<div class="ex-story-thinking"><span class="fs-dots"><i></i><i></i><i></i></span>正在想怎么接你的话…</div>` : "";
+    return `<div class="ex-card ex-story-play">
+      <div class="ex-story-bar"><span class="ex-story-prog">第 ${si + 1} / ${stages.length} 关 · ${esc(st.name || "")}</span><div class="ex-dots">${dots}</div></div>
+      <div class="ex-goal">这一趟要做成：${esc(story.goal)}</div>
+      ${bagHTML ? `<div class="ex-bag"><span class="ex-bag-lb">背包</span>${bagHTML}</div>` : ""}
+      ${curItem ? `<div class="ex-curitem"><b>本关道具：${esc(curItem.name)}</b><span>${esc(curItem.desc)}</span><em>${esc(curItem.use)}</em></div>` : ""}
+      ${cur.reply ? `<div class="ex-reply"><span>AI 回应</span><p>${esc(cur.reply)}</p></div>` : ""}
+      ${cur.scene ? `<div class="ex-scene">${esc(cur.scene)}</div>` : ""}
+      ${cur.task ? `<div class="ex-task">这一关要做的：${esc(cur.task)}</div>` : ""}
+      <p class="ex-q">${esc(cur.q || st.q || "")}</p>
+      ${cur.isFollowup ? `<div class="ex-follow-tag">换一个更小的问法</div>` : ""}
+      ${busyHTML}
+      <div class="ex-acts"><button type="button" data-ex-hint>给点提示</button><button type="button" data-ex-say>再听一遍</button><button type="button" data-ex-exit>今天先到这里</button></div>
+    </div>`;
+  }
+
+  /* ---------- 故事模式的界面刷新（隐藏/启用底部输入框、回填草稿） ---------- */
+  function exStoryPaint(failed) {
+    const slot = document.getElementById("exSlot");
+    if (!slot) return;
+    const e = exEnsure();
+    if (!e) return;
+    const wrap = document.querySelector(".fs-panel .fs-wrap");
+    if (wrap) wrap.classList.add("ex-on");
+    ["#sgBoardSlot", "#qzSlot", "#sgChapters"].forEach(function (sel) {
+      const x = document.querySelector(sel);
+      if (x) x.hidden = true;
+    });
+    slot.innerHTML = exStoryCardHTML(failed, e);
+    const phase = e.storyPhase || "build";
+    const showFoot = phase === "play" && !e.done;
+    const panel = document.querySelector(".fs-panel");
+    if (panel) panel.classList.toggle("ex-story-nofoot", !showFoot);
+    const box = document.getElementById("fsInput");
+    const sendBtn = document.getElementById("fsSend");
+    const ready = !!(e.story && phase === "play" && e.current && !e.done && !e.fail && !e.configNeeded && !EX_BUSY && hasChannel("interest"));
+    if (box) {
+      box.placeholder = "写下你的想法…（Enter 发送，Shift+Enter 换行）";
+      if (showFoot) {
+        box.value = String(e.draft || "");
+        box.disabled = !ready;
+        try { if (typeof cwFit === "function") cwFit(box); } catch (e1) {}
+      }
+    }
+    if (sendBtn) sendBtn.disabled = !ready;
+    const hint = document.querySelector(".fs-panel .fs-hint");
+    if (hint) hint.textContent = ready ? "AI 会接着你的话往下推进 · Enter 发送，Shift+Enter 换行" : (EX_BUSY ? "正在想…" : "现在还不能输入");
+    if (ready && box && showFoot) {
+      try { if (!document.activeElement || document.activeElement === document.body || document.activeElement !== box) box.focus(); } catch (e2) {}
+    }
+    /* 搭建态自动开始（配置刚保存 / 刷新后继续） */
+    if (e.case === "story" && phase === "build" && !e.story && !EX_BUSY && !e.fail && !e.configNeeded && hasChannel("interest") && !EX_STORY_AUTO_T) {
+      EX_STORY_AUTO_T = setTimeout(function () { EX_STORY_AUTO_T = null; const e3 = exEnsure(); if (e3 && e3.case === "story" && !e3.story && !e3.fail && !EX_BUSY && hasChannel("interest")) exStoryBuildRun(); }, 40);
+    }
+  }
+
+  /* ---------- 事件：搭建表单 / 故事卡按钮 ---------- */
+  document.addEventListener("click", function (ev) {
+    const t = ev.target;
+    if (!t || !t.closest) return;
+    const cntBtn = t.closest("[data-ex-story-count]");
+    if (cntBtn) { exStoryCountPick(cntBtn.getAttribute("data-ex-story-count")); return; }
+    if (t.closest("[data-ex-build]")) {
+      const th = document.getElementById("exBuildTheme"), ct = document.getElementById("exBuildCount"), it = document.getElementById("exBuildItems");
+      exStoryBuild((th && th.value) || "", (ct && ct.value) || EX_STORY_DEFAULT_COUNT, (it && it.value) || "");
+      return;
+    }
+    if (t.closest("[data-ex-build-resume]")) { exStoryResumeSaved(); return; }
+    if (t.closest("[data-ex-build-new]")) { exStoryClearSaved(); return; }
+    if (t.closest("[data-ex-story-go]")) { exStoryBegin(); return; }
+    if (t.closest("[data-ex-story-again]")) { exStoryRestart(); return; }
+    if (t.closest("[data-ex-story-new]") || t.closest("[data-ex-story-rebuild]")) { exStoryBackToBuilder(); return; }
+  });
+
+  /* ---------- 输入框拦截（捕获阶段，先于旧 fsSend / Enter 处理）：故事模式专用 ---------- */
+  document.addEventListener("click", function (ev) {
+    const t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest("#fsSend") && exStoryOn()) {
+      ev.preventDefault(); ev.stopPropagation();
+      exStorySend();
+    }
+  }, true);
+  document.addEventListener("keydown", function (ev) {
+    if (ev.isComposing) return;
+    if (ev.key !== "Enter" || ev.shiftKey) return;
+    const t = ev.target;
+    if (!t || !t.id) return;
+    if (t.id === "fsInput" && exStoryOn()) { ev.preventDefault(); ev.stopPropagation(); exStorySend(); return; }
+    if (t.id === "exBuildTheme" || t.id === "exBuildItems") {
+      ev.preventDefault(); ev.stopPropagation();
+      const b = document.querySelector("[data-ex-build]");
+      if (b && b.click) b.click();
+    }
+  }, true);
+  document.addEventListener("input", function (ev) {
+    const t = ev.target;
+    if (!t || t.id !== "fsInput") return;
+    if (!exStoryOn()) return;
+    const e = exEnsure();
+    if (e) { e.draft = String(t.value || ""); exStoryDraftSave(); }
+    try { if (typeof cwFit === "function") cwFit(t); } catch (e0) {}
+  }, true);
   function exEnsure() {
     if (!FS) return null;
     /* 废弃固定关卡链：旧 quest 存档 / 入口统一迁到动态任务机制（plan） */
@@ -29384,6 +30233,7 @@ ${scope}
     const e = exEnsure();
     exPaint();
     if (e.done || e.current) return;
+    if (e.case === "story") { exStoryStart(); return; }
     if (e.case === "plan") {
       /* 状态 A：没配置只显示引导，不进入没有题目与对话的空页面 */
       if (!hasChannel("interest")) { e.configNeeded = true; fsSave(); exPaint(); return; }
@@ -29403,6 +30253,7 @@ ${scope}
     exRecoverPlanState(e);
     exPaint();
     if (e.current || e.done) return;
+    if (e.case === "story") { exStoryResume(); return; }
     if (!hasChannel("interest")) { const ee = exEnsure(); ee.configNeeded = true; fsSave(); exPaint(); return; }
     if (EX_BUSY) return;
     exRun("", true);
@@ -29412,6 +30263,7 @@ ${scope}
     if (!e || EX_BUSY) return;
     e.fail = false; e.failWhy = ""; e.failure = null;
     if (e.configNeeded) { exPaint(); return; }
+    if (e.case === "story") { exStoryRetry(); return; }
     if (e.case === "plan") {
       if (!hasChannel("interest")) { e.configNeeded = true; fsSave(); exPaint(); return; }
       if (!e.plan) { exPlanRun("", true); return; }
@@ -29442,6 +30294,7 @@ ${scope}
       if (tx) exSpeak(tx, { key: "exsay|" + FS.key + "|" + e.round + "|" + tx.length, force: true });
       return;
     }
+    if (e.case === "story") { const tx = (((cur.reply || "") + " " + (cur.q || "")).trim()); if (tx) exSpeak(tx, { key: "exsay|" + FS.key + "|" + e.round + "|" + tx.length, force: true }); return; }
     if (cur) exSpeak(cur.q, { key: `exsay|${FS.key}|${e.round}`, force: true });
   }
   function exExitCase() {
@@ -29487,6 +30340,7 @@ ${scope}
   function exCardHTML(failed) {
     const e = exEnsure();
     if (!e) return "";
+    if (exStoryOn()) return exStoryCardHTML(failed, e);
     const pm = e.case === "plan";
     if (pm) {
       const plan = e.plan || null, stages = plan ? (plan.stages || []) : [];
@@ -29566,6 +30420,7 @@ ${scope}
       body + `<div class="ex-tally">${qm ? "关卡 " + (Math.min(Number(e.quest) || 0, EX_QUESTS.length - 1) + 1) + " / " + EX_QUESTS.length : "阶段 " + (e.phase + 1) + " / " + EX_PHASES.length}　·　已走 ${e.round} 轮　·　答错不扣分、不阻断，随时可以质疑题目或换个想法</div>`;
   }
   function exPaint(failed) {
+    if (exStoryOn()) { exStoryPaint(failed); return; }
     const slot = document.getElementById("exSlot");
     if (!slot) return;
     const wrap = document.querySelector(".fs-panel .fs-wrap");
