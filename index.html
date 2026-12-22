@@ -9193,6 +9193,10 @@ select.input {
 .ex-plan-st.is-now { border-color: var(--pink); color: var(--pink-deep); background: var(--pink-soft); font-weight: 600; }
 .ex-plan-st.is-done { border-color: #a8dcc0; color: #1f6b4a; background: #eaf7ef; }
 .ex-plan-st.is-done::before { content: "✓ "; }
+/* ===== 故事闯关 v3.6：语音异常状态栏提示 ===== */
+.ex-mic-note { flex: 1 1 100%; width: 100%; margin: 2px 0 0; padding: 6px 10px; font-size: 12.5px; line-height: 1.55; color: #a63d1c; background: #fff3ec; border: 1.5px solid #f0c2ab; border-radius: 10px; }
+.ex-mic-note[hidden] { display: none; }
+.fs-hint.is-warn { color: #a63d1c; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -29081,20 +29085,22 @@ ${scope}`;
   }
 
   /* =====================================================================
-     故事搭建 + 动态任务蓝图实时剧场（2026-12-22 v3.5）
-     v3.5（在 v3.4 实时对话剧场之上加「AI 先规划蓝图、再实时主持、程序存状态」）：
-     - 开场一次请求同时生成：简洁开场（交代角色、背景、阶段数、最终目标，不剧透）+ 动态任务蓝图；
-       蓝图存 storySession.plan（标题/背景/角色/最终目标/3~5 个阶段 name+aim），不写死固定剧情或关卡。
-     - 每轮主持根据孩子选项/插话更新线索 clue、事实 fact、分支 branch；孩子闲聊/岔路/唱反调时模型先接住，
-       再用一句自然的话主动接回当前阶段或主线（rejoin）；若模型没接回，程序下一轮注入【主线提醒】把当前阶段摆到最前。
-     - 程序管状态：s.stage 只在模型 stageDone 时前进；s.facts / s.branches / s.detour 由程序记录；
-       plan 缺失或阶段不够时用通用兜底阶段补齐（不写死任何主题）。
-     - 语音输入恢复为可选入口：[data-fs-mic] 不再强制隐藏；浏览器没有 SpeechRecognition 时提示用键盘听写/打字，不阻塞发送。
-     - 保留 v3.4 外壳：草稿 250ms 防抖落盘（qq.v2.cw.storyDraft）、exConfigSave 显式续跑、百宝箱礼物闭环
-       （每局最多 1 件/立刻进背包/结束时沉淀 qq.v2.storyGifts/下局默认不勾选手动勾）、每轮 3—4 个可点选项 + 输入框补充、
-       无 think/steps/kind 考试标签、离线示例明确标注、旧 plan/quest 机制保留为休眠代码。
+     故事搭建 + 动态任务蓝图实时剧场（2026-12-22 v3.6）
+     v3.6（在 v3.5 之上加「剧情加料：跨学科机制卡点」+「桌面语音防秒断降级」）：
+     - 每轮必须带 1 个真实的小卡点（数量/次数限制、时间顺序、冷热沉浮、光影、证词矛盾、材料取舍），
+       蓝图每段有 snag、每轮输出 snag/mech/snagWhy，程序记进 storySession.snags，不贴考试标签。
+     - 选项改为「带代价或验证目的的方案」，程序统计每轮 stakeCount（只记录不拒稿）。
+     - 难度分层：levelWorld 与 CW.rules.difficulty 共同决定 1/2/3 档（低档单条件观察 / 中档双条件对比 /
+       高档统筹、逆向排除、多轮伏笔回收），写进开场与每一轮上下文。
+     - 桌面语音：捕获 onerror 错误码与 <800ms 秒断，在输入区状态栏明确说明原因（权限/网络/不支持/秒断），
+       给出系统听写（Windows 按 Win+H）与点选/打字提示，不阻塞发送；按钮仍为可选入口。
+     - 保留 v3.5 外壳：草稿 250ms 防抖落盘（qq.v2.cw.storyDraft）、exConfigSave 显式续跑、礼物闭环
+       （每局最多 1 件/立刻进背包/结束时沉淀 qq.v2.storyGifts/下局默认不勾选手动勾）、离线示例明确标注、
+       旧 plan/quest 机制保留为休眠代码。
      ===================================================================== */
-  var EX_STORY_VER = "v3.5";
+  var EX_STORY_VER = "v3.6";
+  var EX_STORY_MIC_NOTE = "";
+  var EX_STORY_MIC_ST = null;
   var EX_STORY_DEFAULT_COUNT = 4;
   var EX_STORY_AUTO_T = null;
   var EX_STORY_DRAFT_T = null;
@@ -29152,6 +29158,41 @@ ${scope}`;
     lines.push("【说话与追问的分寸】难度只体现在你说话的长短、用词和追问的深度上：句子要像跟 8—10 岁孩子聊天，不用考试术语，不超纲、不用孩子没学过的知识；同一趟里后面的回合可以比前面多问一层，不要忽难忽易。");
     return lines.join("\n");
   }
+  /* ========== v3.6 卡点难度分层：levelWorld 与 CW.rules.difficulty 共同决定 1/2/3 档 ========== */
+  var EX_STORY_TIER_TEXT = {
+    1: {
+      key: "observe", label: "低档 · 单条件观察",
+      rule: "每一轮只放 1 个单一条件的小卡点：看一个现象、比两样东西的冷热/轻重/沉浮、数一数眼前有几样、听听声音从哪边来。孩子看一眼、估一估、试一下就明白；不要同时出现两个条件，不要两位数乘除。选项里给出 1 个明显靠谱的做法、1 个要花点小代价（如用掉唯一一次机会）的做法、1 个先观察验证的做法。"
+    },
+    2: {
+      key: "contrast", label: "中档 · 双条件 / 反常对比",
+      rule: "每一轮的卡点至少同时约束 2 个条件或给出一个反常对比：例如「只有 3 次机会，又要先测水温又要留一次回程」「两杯一样多的水，一杯先凉了」「绳子只够量 2 段，崖壁却有 4 段」。引导孩子比一比、估一估、排个先后；选项要有明确代价（耗掉次数/材料/时间）或验证目的（先试一小块、两样对照着比），至少 2 个选项带代价或验证。"
+    },
+    3: {
+      key: "plan", label: "高档 · 统筹 / 逆向排除 / 多轮伏笔回收",
+      rule: "每一轮的卡点涉及资源统筹、逆向排除或多轮伏笔回收：把前面几轮找到的线索/事实摆到一起，从结果倒推原因；或手里只有有限次机会/几样材料，要排出一个先后顺序并说明为什么这样排。每轮至少回收 1 条【已发现线索】或【已确认的事实】或孩子前面做过的选择；选项要有明确代价与验证目的（如「先拿 A 测一次，但会耗掉仅剩的 1 次机会」）；允许孩子推翻重来，但推翻要付出代价。"
+    }
+  };
+  /* 纯函数：lv（1~10）× 倾向（空/轻松探索/动脑挑战/综合冒险）→ 1/2/3 档 */
+  function exStoryTierOf(lv, diff) {
+    const L = Math.min(Math.max(Number(lv) || 3, 1), 10);
+    const lo = L <= 3 ? 0 : (L <= 6 ? 1 : 2);
+    const d = String(diff || "").trim();
+    const dOrd = d === "轻松探索" ? 0 : (d === "动脑挑战" ? 1 : (d === "综合冒险" ? 2 : lo));
+    const tier = Math.max(1, Math.min(3, Math.round((lo + dOrd) / 2) + 1));
+    const info = EX_STORY_TIER_TEXT[tier] || EX_STORY_TIER_TEXT[1];
+    return { tier: tier, key: info.key, label: info.label, lv: L, diff: d, lvOrd: lo, diffOrd: dOrd };
+  }
+  function exStoryTierInfo() {
+    let lv = 3;
+    try { const p = loadProfile(); lv = Math.min(Math.max(Number(p && p.levelWorld) || 3, 1), 10); } catch (e) {}
+    return exStoryTierOf(lv, exStoryDifficultyChosen());
+  }
+  function exStoryTierText() {
+    const t = exStoryTierInfo();
+    const info = EX_STORY_TIER_TEXT[t.tier] || EX_STORY_TIER_TEXT[1];
+    return ["【这一趟的卡点难度】第 " + t.tier + " 档（" + info.label + "）", "【卡点设计规则】" + info.rule].join("\n");
+  }
   /* 字符二元组 Dice（离线示例/兼容保留） */
   function exStoryDice(a, b) {
     const x = exStoryQKey(a), y = exStoryQKey(b);
@@ -29170,12 +29211,20 @@ ${scope}`;
     t = t.replace(/^[A-Da-d]\s*[.、．:：)）]\s*/, "").replace(/^[（(]\s*[A-Da-d1-4]\s*[)）]\s*/, "").replace(/^[①②③④]\s*/, "");
     return t.slice(0, 40);
   }
-  /* 选项兜底池：保证每轮至少 3 个可点行动，不因模型少给选项而卡死 */
+  /* 选项兜底池：保证每轮至少 3 个可点行动，不因模型少给选项而卡死；也带「代价/验证」的抓手 */
   var EX_LIVE_OPT_FALLBACK = [
-    "凑近仔细看看到底怎么回事",
-    "掏出随身带着的东西试一试",
-    "换个角度问问旁边的角色"
+    "先拿手边现成的东西试一小块",
+    "用掉一次机会，把两样摆一起比一比",
+    "先核对刚才的线索，再决定下一步"
   ];
+  /* 选项是否带「代价或验证目的」（只做程序记录/提示，不拒稿） */
+  var EX_LIVE_STAKE_RE = /(用掉|耗|只剩|只有|只能|只够|先.{1,12}再|换|借|拆|分给|留一|留给|机会|次数|一小块|一半|够不|不够|多花|花掉|腾出|放弃|退一步|比着|比一比|对比|对照|验证|量|数一数|测|称|核对|照一照|查一查|算一算|掂一掂|敲一敲|听一听|闻一闻|尝一点|但|不过|否则|不然|省下|省电|关灯|不开灯|先不|得先|得等|得花|得再|会少|会多|会短|会暗|会变|会惊|会掉|会松|会晃|可能|赌|试|看它|看.{0,6}(多|会不会|准不准|哪边|落点|反应)|再决定|万一|风险)/;
+  function exLiveOptStake(t) {
+    return EX_LIVE_STAKE_RE.test(String(t || ""));
+  }
+  function exLiveChoiceStakeCount(opts) {
+    return (Array.isArray(opts) ? opts : []).filter(function (x) { return exLiveOptStake(x); }).length;
+  }
   function exLiveOptionsFix(opts) {
     const out = [];
     (Array.isArray(opts) ? opts : []).forEach(function (x) {
@@ -29290,6 +29339,7 @@ ${scope}`;
         clues: [],
         facts: [],
         branches: [],
+        snags: [],
         detour: 0,
         stageRounds: 0,
         plan: null,
@@ -29325,6 +29375,7 @@ ${scope}`;
     if (!Array.isArray(s.clues)) s.clues = [];
     if (!Array.isArray(s.facts)) s.facts = [];
     if (!Array.isArray(s.branches)) s.branches = [];
+    if (!Array.isArray(s.snags)) s.snags = [];
     if (typeof s.detour !== "number") s.detour = Number(s.detour) || 0;
     if (typeof s.stageRounds !== "number") s.stageRounds = Number(s.stageRounds) || 0;
     if (s.plan === undefined) s.plan = null;
@@ -29337,7 +29388,7 @@ ${scope}`;
       s.v = 2; s.live = true;
       s.build = { theme: String((s.build && s.build.theme) || oldTitle || "").slice(0, 60), count: oldCount, itemHint: String((s.build && s.build.itemHint) || "").slice(0, 40), giftId: String(s.carriedGiftId || (s.build && s.build.giftId) || "") };
       s.story = null; s.phase = "build"; s.current = null; s.chatLog = []; s.log = []; s.clues = []; s.scene = "";
-      s.facts = []; s.branches = []; s.detour = 0; s.stageRounds = 0; s.plan = null;
+      s.facts = []; s.branches = []; s.snags = []; s.detour = 0; s.stageRounds = 0; s.plan = null;
       s.round = 0; s.done = false; s.doneAt = ""; s.offline = false; s.fail = false; s.failWhy = ""; s.failure = null;
       s.requestState = "idle"; s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.stage = 0; s.stay = 0;
       s.asked = []; s.used = []; s.bag = [];
@@ -29444,25 +29495,27 @@ ${scope}`;
   var EX_LIVE_SYS = `你是“布谷老师”，正带着贪吃蛇尼克和孩子一起在【兴趣世界】里进行一场有温度、有随机感、像真人聊天一样的互动故事冒险！
 
 【核心风格铁律（最高优先级）】
-1. 像聊天伙伴，绝不像出题机器：用短句、口语、有画面感的话推进剧情（每次 90~160 字左右），像在篝火旁一边讲故事一边商量接下来怎么办。
+1. 像聊天伙伴，绝不像出题机器：用短句、口语、有画面感的话推进剧情（每次 90~170 字左右），像在篝火旁一边讲故事一边商量接下来怎么办。
 2. 顺着孩子的话拐弯：孩子既可以点你给的行动选项，也可能随时打字提出怪点子、质疑规则或突然改变主意——你必须先接住孩子的想法并让剧情真的因此发生变化，再自然带出一个生活化的小麻烦或小发现。
 3. 主动带回主线：允许孩子插话、短聊、换做法或改方案；接住之后，你要主动把下一步接回当前阶段或最终目标，用一句自然的话把话题牵回来，绝不把“接下来怎么设计/下一关做什么”推给孩子。
-4. 严禁考试腔与应用题套路：禁止出现“请思考/请分析/A还是B/计算一下/测量水温/绳长几米”这类课本应用题；所有小知识（自然、生活常识、语言、简单推理）都要藏在具体角色反应和眼前状况里，聊着聊着顺便解决。
-5. 严禁提前剧透：在孩子还没决定怎么行动前，绝不提前说出“这样做会成功”或直接给出答案。
-6. 选项要求：每轮给 3~4 个短句选项，每个都要是具体的“做什么/怎么说”，让孩子一看就知道可以怎么行动、在想什么；不要只给猜测或判断题。
+4. 每轮必须有 1 个真实的小卡点（生活里的限制或冲突，不是考试题）：从数量/次数限制、时间和先后顺序、冷热/沉浮/温度等可见现象、光影明暗、两方说法对不上（证词矛盾）、材料不够要取舍里选一种，让孩子在选方案时估一估、比一比、排个先后或倒推原因。卡点要藏在角色反应和眼前状况里，不贴“数学题/科学题/计算题”标签，不说“请计算/请分析/A 还是 B”。
+5. 严禁考试腔与提前剧透：在孩子还没决定怎么行动前，绝不提前说出“这样做会成功”或直接给出答案；也不要用“请思考/请分析”这类课本应用题口吻。
+6. 选项要求：每轮给 3~4 个短句选项，每个都必须是“带代价或验证目的的方案”——说清楚做什么，以及要付出什么代价（耗掉 1 次机会/用掉一截绳子/多花一点时间/放弃另一样）或为了验证什么（先试一小块/两样对照着比/先量一量再决定）。用直白口语把代价或验证写出来（如“但会…”“只能…”“先…再…”“比一比”“试一下”“看它会不会…”），让人一眼看出要付出什么或验证什么。不要空洞的“看一看/问一问/劝一劝/想一想”，也不要只给猜测或判断题；至少 2 个选项带明确代价或验证目的。
 7. 礼物规则：整趟冒险最多送出 1 件有故事感的小礼物（放在合适的契机），若背景提示“本趟已发过礼物”或已带入百宝箱礼物，则不再重复发新礼物。
 
 【第一轮：先规划动态任务蓝图，再开场】
 第一次回答时，先在心里为这一趟设计一份简洁的动态任务蓝图（不是写死的固定剧情，后面可以随孩子改变），并和开场一起返回：
-- plan.stages 数量等于期望节奏（3~5 个阶段），每个阶段有 name（4~8字）和 aim（这一阶段要弄明白或做成什么，一句话）；
+- plan.stages 数量等于期望节奏（3~5 个阶段），每个阶段有 name（4~8字）、aim（这一阶段要弄明白或做成什么，一句话）和 snag（这一阶段要卡住孩子的现实限制或冲突，一句话，如「只剩 3 次机会，要测 4 处水温」）；
 - plan.goal 是这一趟最终要一起完成/弄明白的事；
 - plan.background 一句话交代这是哪儿、发生了什么；
 - plan.characters 列出故事里的关键角色（含布谷老师和尼克）；
-- reply 是开场第一幕：自然交代角色、背景、大概要走几段路（阶段数）和最终目标，带进第一个小麻烦，不剧透后面会发生什么；结尾只带 1 个问号。
+- reply 是开场第一幕：自然交代角色、背景、大概要走几段路（阶段数）和最终目标，带进第一个小卡点（数量/时间/冷热/光影/说法矛盾），不剧透后面会发生什么；结尾只带 1 个问号。
 
 【之后的每一轮】
 - 先接住孩子刚才的话，让剧情、事实、线索真的随之变化；
 - 如果孩子只是闲聊、质疑或拐到岔路，先用一小段回应他，再用一句自然的话把下一步带回当前阶段或主线（rejoin 写这句话；没有岔路就填 null）；
+- 每轮必须落地 1 个具体的小卡点：写进 snag（一句话说明限制/冲突），mech 标明类别（数量限制/时间顺序/冷热沉浮/光影/证词矛盾/材料取舍/其他；优先从前面六类里挑最贴近的一类，确实都不像才写“其他”，相邻两轮尽量换不同类别），snagWhy 写下这个卡点背后的道理（给程序记录，不直接念给孩子）；
+- 选项围绕这个卡点来：至少 2 个是带代价或验证目的的方案（例如「先用 A 测一次，但会耗掉仅剩的 1 次机会」「先拿一小块试试，再决定用不用整块」），另外的可以是换做法或质疑，但都要具体；
 - 按背景里的【动态任务蓝图】和【阶段进度】推进当前阶段；这一阶段的事做成了/弄明白了，就把 stageDone 设为 true；
 - 如果孩子改了方向、方案需要微调，把变化写进 branch（没有就填 null），并让后面的阶段自然服务最终目标，不要重新问孩子“接下来怎么设计”。
 
@@ -29474,15 +29527,18 @@ ${scope}`;
     "background": "一句话背景",
     "characters": ["布谷老师", "尼克", "关键角色"],
     "goal": "最终目标（一句话，孩子听得懂）",
-    "stages": [ {"name": "阶段名（4~8字）", "aim": "这一阶段要弄明白/做成什么"} ]
+    "stages": [ {"name": "阶段名（4~8字）", "aim": "这一阶段要弄明白/做成什么", "snag": "这一阶段的现实卡点（一句话）"} ]
   },
   "reply": "布谷老师和尼克此刻说的话与眼前发生的变化（自然对话体，结尾带一个让人想接话的小悬念或小抉择，只用 1 个问号）",
   "scene": "当前所在小场景名（4~10字）",
   "choices": [
-    "行动选项1（口语短句，6~16字，如：蹲下来摸摸发烫的石头）",
-    "行动选项2（换一种做法，6~16字）",
-    "行动选项3（带点好奇或质疑，6~16字）"
+    "行动选项1（带代价或验证目的的口语短句，6~22字，如：先用绳子量一截，但会耗掉一次机会）",
+    "行动选项2（带代价或验证目的，6~22字）",
+    "行动选项3（换个做法或带点质疑，6~22字）"
   ],
+  "snag": "开场这一轮的小卡点/限制（一句话）",
+  "mech": "数量限制|时间顺序|冷热沉浮|光影|证词矛盾|材料取舍|其他",
+  "snagWhy": "这个卡点背后的道理（给程序记录）",
   "clue": null,
   "gift": null,
   "usedItemId": null,
@@ -29494,10 +29550,13 @@ ${scope}`;
   "reply": "布谷老师和尼克此刻说的话与眼前发生的变化（自然对话体，结尾带一个让人想接话的小悬念或小抉择，只用 1 个问号）",
   "scene": "当前所在小场景名（4~10字）",
   "choices": [
-    "行动选项1（口语短句，6~16字）",
-    "行动选项2（换一种做法，6~16字）",
-    "行动选项3（带点好奇或质疑，6~16字）"
+    "行动选项1（带代价或验证目的的口语短句，6~22字）",
+    "行动选项2（带代价或验证目的，6~22字）",
+    "行动选项3（换个做法或带点质疑，6~22字）"
   ],
+  "snag": "本轮的小卡点/限制（一句话）",
+  "mech": "数量限制|时间顺序|冷热沉浮|光影|证词矛盾|材料取舍|其他",
+  "snagWhy": "这个卡点背后的道理（给程序记录，不直接念给孩子）",
   "clue": "本轮新发现的小线索（没有则填 null）",
   "fact": "本轮确认或改变的一条事实（没有则填 null）",
   "branch": "若孩子把方向拐到岔路或改了方案，一句话记下（没有则填 null）",
@@ -29513,11 +29572,11 @@ ${scope}`;
 
   /* 动态任务蓝图归一化：3~5 个阶段（与期望节奏一致）；模型没给/给少了用通用阶段补齐，不写死任何主题 */
   var EX_LIVE_PLAN_FALLBACK = [
-    ["看清眼前", "弄清楚这里发生了什么、身边有哪些人"],
-    ["找出线索", "找到能帮上忙的东西、说法或办法"],
-    ["动手试试", "试着做一步，看看会发生什么"],
-    ["换个办法", "遇到不顺就调整做法再试一次"],
-    ["收个尾", "把事情做成，说清是怎么做到的"]
+    ["看清眼前", "弄清楚这里发生了什么、身边有哪些人", "眼前只够先顾一件事，得先挑最要紧的看"],
+    ["找出线索", "找到能帮上忙的东西、说法或办法", "线索说法对不上，得挑一条先验证"],
+    ["动手试试", "试着做一步，看看会发生什么", "手边的材料和机会有限，得先试一小块"],
+    ["换个办法", "遇到不顺就调整做法再试一次", "原来的办法会耗掉剩下的机会，得换一种"],
+    ["收个尾", "把事情做成，说清是怎么做到的", "把前面用过的线索和剩下的东西对一对，别漏也别多"]
   ];
   function exLiveNormalizePlan(raw, theme, count) {
     const th = exStoryClean(theme, 30) || "奇幻街角";
@@ -29525,18 +29584,18 @@ ${scope}`;
     const o = (raw && typeof raw === "object") ? raw : {};
     const stages = [];
     (Array.isArray(o.stages) ? o.stages : []).forEach(function (st) {
-      let nm = "", aim = "";
-      if (st && typeof st === "object") { nm = exStoryClean(st.name || st.title, 16); aim = exStoryClean(st.aim || st.goal || st.desc, 60); }
+      let nm = "", aim = "", snag = "";
+      if (st && typeof st === "object") { nm = exStoryClean(st.name || st.title, 16); aim = exStoryClean(st.aim || st.goal || st.desc, 60); snag = exStoryClean(st.snag || st.conflict || st.limit, 60); }
       else { nm = exStoryClean(st, 16); }
-      if (nm && stages.length < want) stages.push({ name: nm, aim: aim || ("把「" + nm + "」这一步弄明白"), done: false });
+      if (nm && stages.length < want) stages.push({ name: nm, aim: aim || ("把「" + nm + "」这一步弄明白"), snag: snag || "先把眼前的小状况弄清楚，再决定下一步", done: false });
     });
     const pickIdx = want === 3 ? [0, 2, 4] : (want === 4 ? [0, 1, 2, 4] : [0, 1, 2, 3, 4]);
     for (let k = 0; stages.length < want && k < pickIdx.length; k++) {
       const fb = EX_LIVE_PLAN_FALLBACK[pickIdx[k]];
       if (stages.some(function (x) { return x.name === fb[0]; })) continue;
-      stages.push({ name: fb[0], aim: fb[1], done: false });
+      stages.push({ name: fb[0], aim: fb[1], snag: fb[2], done: false });
     }
-    for (let k2 = 0; stages.length < want; k2++) stages.push({ name: "第 " + (stages.length + 1) + " 段", aim: "跟着眼前的变化往前走一步", done: false });
+    for (let k2 = 0; stages.length < want; k2++) stages.push({ name: "第 " + (stages.length + 1) + " 段", aim: "跟着眼前的变化往前走一步", snag: "先弄清眼前的小状况，再选一个带代价的做法", done: false });
     const chars = [];
     ["布谷老师", "尼克"].forEach(function (c) { chars.push(c); });
     (Array.isArray(o.characters) ? o.characters : []).forEach(function (c) {
@@ -29588,8 +29647,10 @@ ${scope}`;
       "【礼物状态】" + (hasGiftAlready ? "本趟已拥有礼物，本轮 gift 必须为 null" : "尚未发放礼物，可在精彩时刻送出最多 1 件"),
       "孩子从百宝箱带来的小礼物：" + (carried ? carried.name + "（id=" + carried.id + "；" + (carried.desc || "") + "；可以在故事里用上，用了要记 usedItemId）" : "没有")
     ];
+    const tier = exStoryTierInfo();
     if (opening) {
-      lines.push("【开场任务】这一轮请先规划动态任务蓝图（plan 里正好 " + count + " 个阶段，每段有 name 和 aim），再写开场第一幕：自然交代角色、背景、大概要走几段路和最终目标，不剧透后面；开场与蓝图一起返回。");
+      lines.push("【开场任务】这一轮请先规划动态任务蓝图（plan 里正好 " + count + " 个阶段，每段有 name、aim 和 snag：snag 写清这一段要卡住孩子的现实限制或冲突），再写开场第一幕：自然交代角色、背景、大概要走几段路和最终目标，带进第一个小卡点（snag / mech / snagWhy），3~4 个选项要有带代价或验证目的的方案；不剧透后面；开场与蓝图一起返回。");
+      lines.push("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内给开场这一幕落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个选项里至少 2 个是带代价或验证目的的方案（把代价或验证用直白口语写出来，如“但会…”“只能…”“先…再…”“比一比”“试一下”），不要空洞的“看一看/问一问/劝一劝”。");
     } else {
       const plan = (session.plan && Array.isArray(session.plan.stages) && session.plan.stages.length) ? session.plan : exLiveNormalizePlan(null, theme, count);
       const stIdx = exLiveStageIdx(session, plan);
@@ -29598,14 +29659,19 @@ ${scope}`;
       const facts = Array.isArray(session.facts) ? session.facts.slice(-8) : [];
       const branches = Array.isArray(session.branches) ? session.branches.slice(-3) : [];
       lines.push("【动态任务蓝图】名称：" + plan.title + "；背景：" + plan.background + "；角色：" + ((plan.characters || []).join("、") || "布谷老师、尼克") + "；最终目标：" + plan.goal);
-      lines.push("【阶段进度】共 " + plan.stages.length + " 个阶段，现在在第 " + (stIdx + 1) + " 个：「" + stNow.name + "」——" + stNow.aim + "；已完成的阶段：" + (doneNames.length ? doneNames.join("、") : "还没有"));
+      lines.push("【阶段进度】共 " + plan.stages.length + " 个阶段，现在在第 " + (stIdx + 1) + " 个：「" + stNow.name + "」——" + stNow.aim + "；这一段的小卡点：" + (stNow.snag || "（见蓝图）") + "；已完成的阶段：" + (doneNames.length ? doneNames.join("、") : "还没有"));
       lines.push("【已确认的事实】" + (facts.length ? facts.join("；") : "暂无"));
       lines.push("【孩子带来的岔路/改动】" + (branches.length ? branches.map(function (b) { return "第" + b.round + "轮：" + b.note; }).join("；") : "暂无"));
+      lines.push("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个选项里至少 2 个是带代价或验证目的的方案，不要空洞的“看一看/问一问/劝一劝”。");
+      if (tier.tier >= 3 && (facts.length || (Array.isArray(session.clues) && session.clues.length))) {
+        lines.push("【多轮伏笔回收】这一轮至少回收 1 条【已发现线索】或【已确认的事实】（在 snag 或 reply 里自然用上，别另起炉灶）。");
+      }
       if (Number(session.detour) > 0) {
         lines.push("【主线提醒】孩子上一轮把方向带到了岔路或闲聊：这一轮 reply 要先接住孩子的想法，再用一句自然的话把下一步主动带回当前阶段「" + stNow.name + "」（" + stNow.aim + "），绝不把“接下来怎么设计/下一关做什么”推给孩子。");
       }
     }
     lines.push(exStoryLevelText());
+    lines.push(exStoryTierText());
     lines.push("【主持时怎么把握】按上面的难度决定你说话的长短、追问的深度和提示力度：孩子卡住时给更具体的小画面或小提示，不直接说答案；孩子说出自己的想法就先接住，不要像考试那样连续追问。");
     if (itemHint) lines.push("孩子提到的道具/装备：" + itemHint + "（可自然带进故事，不必硬塞）");
     return lines.join("\n");
@@ -29642,7 +29708,7 @@ ${scope}`;
     if (isOpening) {
       msgs.push({
         role: "user",
-        content: "请直接开场！开场前先在心里规划这一趟的动态任务蓝图，把蓝图（plan）和开场第一幕一起返回：自然交代角色、背景、大概 " + ((session.build && session.build.count) || 4) + " 段路和最终目标，把我们带进【" + ((session.build && session.build.theme) || "奇幻街角") + "】的第一个生动画面里，遇到一件有点反常或需要搭把手的小事，给出 3 个自然行动选项（不要说“欢迎来到”或“你准备好了吗”，不要剧透后面）。"
+        content: "请直接开场！开场前先在心里规划这一趟的动态任务蓝图，把蓝图（plan，每段含 name / aim / snag）和开场第一幕一起返回：自然交代角色、背景、大概 " + ((session.build && session.build.count) || 4) + " 段路和最终目标，带进第一个小卡点（写进 snag / mech / snagWhy），3~4 个选项要是带代价或验证目的的方案；把我们带进【" + ((session.build && session.build.theme) || "奇幻街角") + "】的第一个生动画面里，遇到一件有点反常或需要搭把手的小事（不要说“欢迎来到”或“你准备好了吗”，不要剧透后面）。"
       });
     } else {
       msgs.push({ role: "user", content: String(userUtterance || "") });
@@ -29681,7 +29747,7 @@ ${scope}`;
     if (isOpening) {
       out.push("【现在请直接开场】" + last.content);
     } else {
-      out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情、事实、线索真的因此发生变化；如果孩子只是闲聊、质疑或拐到岔路，回应后请用一句自然的话把下一步带回当前阶段或主线（rejoin），不要问孩子“接下来怎么设计/下一关做什么”；再写眼前的新变化和 3~4 个行动选项；只输出 JSON。");
+      out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情、事实、线索真的因此发生变化；如果孩子只是闲聊、质疑或拐到岔路，回应后请用一句自然的话把下一步带回当前阶段或主线（rejoin），不要问孩子“接下来怎么设计/下一关做什么”；这一轮必须带 1 个具体的小卡点（snag + mech + snagWhy），3~4 个选项里至少 2 个是带代价或验证目的的方案；只输出 JSON。");
     }
     return out.join("\n");
   }
@@ -29716,6 +29782,20 @@ ${scope}`;
     };
   }
 
+  /* 卡点类别归一化：模型给的类别不在表内时按关键词归到最近的一类（只记录，不拒稿） */
+  var EX_LIVE_MECH_LIST = ["数量限制", "时间顺序", "冷热沉浮", "光影", "证词矛盾", "材料取舍", "其他"];
+  function exLiveMechType(raw) {
+    const t = String(raw == null ? "" : raw).trim();
+    if (EX_LIVE_MECH_LIST.indexOf(t) >= 0) return t;
+    if (!t) return "其他";
+    if (/数|次|个|量|够|多|少|块|根|杯|截|段|份/.test(t)) return "数量限制";
+    if (/时间|先后|顺序|等|分钟|秒|小时|来不及|赶/.test(t)) return "时间顺序";
+    if (/冷|热|温|凉|烫|沉|浮|冰|化|蒸/.test(t)) return "冷热沉浮";
+    if (/光|影|亮|暗|照|反射/.test(t)) return "光影";
+    if (/证词|说法|矛盾|撒谎|对不上|否认|坚称|都说/.test(t)) return "证词矛盾";
+    if (/材料|取舍|不够|换|借|拆|剩/.test(t)) return "材料取舍";
+    return "其他";
+  }
   /* 归一化模型这一轮输出：不拒稿，缺字段走兜底；每轮至少 3 个可点选项；每趟最多 1 件礼物；done 受轮次约束 */
   function exLiveNormalizeTurn(raw, session) {
     const obj = (raw && typeof raw === "object") ? raw : {};
@@ -29750,6 +29830,12 @@ ${scope}`;
     const fact = obj.fact && typeof obj.fact === "string" && obj.fact.trim() ? exStoryClean(obj.fact, 60) : null;
     const branch = obj.branch && typeof obj.branch === "string" && obj.branch.trim() ? exStoryClean(obj.branch, 60) : null;
     const rejoin = obj.rejoin && typeof obj.rejoin === "string" && obj.rejoin.trim() ? exStoryClean(obj.rejoin, 60) : null;
+    /* v3.6 卡点：snag 一句话限制/冲突，mech 类别，snagWhy 背后道理（程序记录，不直接念给孩子） */
+    const snagRaw = obj.snag && typeof obj.snag === "string" && obj.snag.trim() ? obj.snag : (obj.conflict && typeof obj.conflict === "string" ? obj.conflict : "");
+    const snag = snagRaw ? exStoryClean(snagRaw, 60) : null;
+    const mech = snag ? exLiveMechType(obj.mech || snagRaw) : null;
+    const snagWhy = obj.snagWhy && typeof obj.snagWhy === "string" && obj.snagWhy.trim() ? exStoryClean(obj.snagWhy, 80) : null;
+    const stakeCount = exLiveChoiceStakeCount(choices);
 
     return {
       reply: reply,
@@ -29759,6 +29845,10 @@ ${scope}`;
       fact: fact,
       branch: branch,
       rejoin: rejoin,
+      snag: snag,
+      mech: mech,
+      snagWhy: snagWhy,
+      stakeCount: stakeCount,
       stageDone: Boolean(obj.stageDone),
       gift: gift,
       usedItemId: obj.usedItemId ? String(obj.usedItemId) : null,
@@ -29806,9 +29896,9 @@ ${scope}`;
       goal: "把三幕示例走完，看看实时冒险大概是什么样子",
       stageCount: 3,
       stages: [
-        { id: "s1", name: "看清台阶", scene: "楼道里没开灯，前面有五级台阶，你看不清脚下。", q: "楼道里黑漆漆的，五级台阶就在前面。你会先怎么做？", options: ["先用手电筒照一照", "摸着墙慢慢往下走", "先喊一声看看有没有人"], hint: "想想哪件东西能发光。", key: "用手电筒照亮台阶看清再走" },
-        { id: "s2", name: "量一量水温", scene: "桌上有两杯水，一杯温的一杯凉的，手不能伸进去。", q: "不能用手摸，你有什么办法知道哪杯水更热？", options: ["用温度计分别量一下", "用手背轻轻碰一下杯壁", "先尝一小口试试"], hint: "有没有能伸进水里的工具？", key: "用温度计分别量两杯水看读数" },
-        { id: "s3", name: "整理记录", scene: "两杯水的读数都量好了，要把结果记下来。", q: "量完以后，你会怎么把结果记下来，让别人一看就明白？", options: ["在小本子上写清名字和读数", "把两杯水并排放着比一比", "请别人来帮我记"], hint: "把名字和数字写在一起。", key: "在小本子上写清哪杯水多少度" }
+        { id: "s1", name: "看清台阶", snag: "楼道里没灯，只有一把手电，得先照亮脚下", scene: "楼道里没开灯，前面有五级台阶，你看不清脚下。", q: "楼道里黑漆漆的，五级台阶就在前面。你会先怎么做？", options: ["先用手电筒照一照", "摸着墙慢慢往下走", "先喊一声看看有没有人"], hint: "想想哪件东西能发光。", key: "用手电筒照亮台阶看清再走" },
+        { id: "s2", name: "量一量水温", snag: "手不能伸进杯子，只有一支温度计，两杯水要分别量", scene: "桌上有两杯水，一杯温的一杯凉的，手不能伸进去。", q: "不能用手摸，你有什么办法知道哪杯水更热？", options: ["用温度计分别量一下", "用手背轻轻碰一下杯壁", "先尝一小口试试"], hint: "有没有能伸进水里的工具？", key: "用温度计分别量两杯水看读数" },
+        { id: "s3", name: "整理记录", snag: "名字和读数必须对上，不然别人看不懂哪杯是哪杯", scene: "两杯水的读数都量好了，要把结果记下来。", q: "量完以后，你会怎么把结果记下来，让别人一看就明白？", options: ["在小本子上写清名字和读数", "把两杯水并排放着比一比", "请别人来帮我记"], hint: "把名字和数字写在一起。", key: "在小本子上写清哪杯水多少度" }
       ]
     };
   }
@@ -29819,8 +29909,8 @@ ${scope}`;
     const st = off.stages[0] || {};
     s.story = { title: off.title, theme: theme, count: 3, intro: off.intro, offline: true, goal: off.goal, stageCount: 3 };
     s.plan = { title: off.title, background: off.intro, characters: ["布谷老师", "尼克"], goal: off.goal,
-      stages: off.stages.map(function (st) { return { name: st.name, aim: st.q, done: false }; }), madeBy: "offline" };
-    s.facts = []; s.branches = []; s.detour = 0; s.stageRounds = 0;
+      stages: off.stages.map(function (st) { return { name: st.name, aim: st.q, snag: st.snag || "", done: false }; }), madeBy: "offline" };
+    s.facts = []; s.branches = []; s.snags = []; s.detour = 0; s.stageRounds = 0;
     s.offline = true; s.phase = "play"; s.stage = 0; s.stay = 0; s.round = 0; s.done = false; s.doneAt = "";
     s.chatLog = []; s.log = []; s.clues = []; s.used = []; s.current = null; s.scene = st.name || "离线示例";
     s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle"; s.configNeeded = false;
@@ -29963,7 +30053,7 @@ ${scope}`;
           v: 2, live: true,
           build: { theme: theme, count: count, itemHint: itemHint || "", giftId: carried ? gid : "" },
           story: null, phase: "build", stage: 0, stay: 0, round: 0, scene: "", current: null,
-          chatLog: [], clues: [], facts: [], branches: [], detour: 0, stageRounds: 0, plan: null,
+          chatLog: [], clues: [], facts: [], branches: [], snags: [], detour: 0, stageRounds: 0, plan: null,
           asked: [], used: [], bag: [], gifts: [],
           carriedGiftId: carried ? gid : "", carriedGift: carried,
           log: [], done: false, doneAt: "",
@@ -30083,7 +30173,7 @@ ${scope}`;
     const turn = exLiveNormalizeTurn(res.obj, exLiveSessionView(e2));
     const plan = exLiveNormalizePlan(res.obj.plan, theme, want);
     s2.story = { title: theme, theme: theme, count: want, intro: exStoryClean(turn.reply, 160), offline: false, goal: plan.goal, stageCount: plan.stages.length, planTitle: plan.title };
-    s2.plan = plan; s2.facts = []; s2.branches = []; s2.detour = 0; s2.stageRounds = 0;
+    s2.plan = plan; s2.facts = []; s2.branches = []; s2.snags = []; s2.detour = 0; s2.stageRounds = 0;
     s2.phase = "play"; s2.done = false; s2.doneAt = ""; s2.round = 0; s2.chatLog = []; s2.log = []; s2.clues = []; s2.used = [];
     s2.current = null; s2.scene = ""; s2.stage = 0; s2.stay = 0; s2.offline = false;
     s2.fail = false; s2.failWhy = ""; s2.failure = null; s2.requestState = "idle"; s2.draft = ""; s2.pendingAnswer = ""; s2.pendingVia = "";
@@ -30113,7 +30203,7 @@ ${scope}`;
     const s = exStorySess(e);
     if (!s.build || !s.build.theme) return false;
     s.story = null; s.phase = "build"; s.done = false; s.doneAt = ""; s.stage = 0; s.stay = 0;
-    s.plan = null; s.facts = []; s.branches = []; s.detour = 0; s.stageRounds = 0;
+    s.plan = null; s.facts = []; s.branches = []; s.snags = []; s.detour = 0; s.stageRounds = 0;
     s.current = null; s.scene = ""; s.chatLog = []; s.log = []; s.clues = []; s.used = []; s.bag = []; s.gifts = [];
     s.round = 0; s.draft = ""; s.pendingAnswer = ""; s.pendingVia = ""; s.offline = false;
     s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle"; s.configNeeded = false;
@@ -30150,12 +30240,13 @@ ${scope}`;
     s.chatLog.push({
       role: "assistant", text: turn.reply, scene: turn.scene, choices: (turn.choices || []).slice(),
       clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null,
+      snag: turn.snag || null, mech: turn.mech || null,
       stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : null, usedItemId: turn.usedItemId || null,
       done: !!turn.done, at: nowIso
     });
     s.chatLog = s.chatLog.slice(-60);
     s.scene = turn.scene || s.scene || "";
-    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening };
+    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, snag: turn.snag || null, mech: turn.mech || null, snagWhy: turn.snagWhy || null, stakeCount: Number(turn.stakeCount) || 0, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening };
     if (turn.clue && typeof turn.clue === "string") {
       const cl = exStoryClean(turn.clue, 40);
       if (cl && (s.clues || []).indexOf(cl) < 0) s.clues = (s.clues || []).concat([cl]).slice(-12);
@@ -30163,6 +30254,13 @@ ${scope}`;
     if (turn.fact && typeof turn.fact === "string") {
       const ft = exStoryClean(turn.fact, 60);
       if (ft && (s.facts || []).indexOf(ft) < 0) s.facts = (s.facts || []).concat([ft]).slice(-12);
+    }
+    /* v3.6 卡点：每轮一条，记进 storySession.snags（含类别/道理/选项代价数），供下一轮与测试核对 */
+    if (turn.snag && typeof turn.snag === "string") {
+      const sg = exStoryClean(turn.snag, 60);
+      if (sg) {
+        s.snags = (s.snags || []).concat([{ round: Number(s.round) || 0, snag: sg, mech: turn.mech || "其他", why: turn.snagWhy || "", stage: Number(s.stage) || 0, stake: Number(turn.stakeCount) || 0, opening: !!isOpening, at: nowIso }]).slice(-16);
+      }
     }
     if (turn.branch && typeof turn.branch === "string") {
       const br = exStoryClean(turn.branch, 60);
@@ -30212,7 +30310,7 @@ ${scope}`;
       }
     }
     if (!isOpening) {
-      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
+      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, snag: turn.snag || null, mech: turn.mech || null, stakeCount: Number(turn.stakeCount) || 0, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
     }
     s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle";
     if (turn.done) {
@@ -30273,9 +30371,182 @@ ${scope}`;
     return true;
   }
 
+  /* ================= v3.6 语音可选入口：错误码 + 秒断检测 + 明确状态栏提示 ================= */
   /* 语音是可选入口：正在听的时候点选项/发送，先把识别到的字收好再走 */
   function exStoryMicStop() {
     try { if (typeof FsRec !== "undefined" && FsRec && typeof fsMicStop === "function") fsMicStop(); } catch (e) {}
+    EX_STORY_MIC_ST = null;
+  }
+  function exStoryMicActive() {
+    return typeof FsRec !== "undefined" && !!FsRec;
+  }
+  function exStoryMicPlatformHint() {
+    let ua = "";
+    try { ua = navigator.userAgent || ""; } catch (e) {}
+    return /Windows/i.test(ua) ? "也可以按 Win+H 用电脑自带的系统听写" : "也可以用系统里的听写功能";
+  }
+  /* 把「错误码 / 秒断 / 空结果」翻译成孩子和家长都看得懂的一句话 */
+  function exStoryMicExplain(code, ms, got) {
+    const winHint = exStoryMicPlatformHint();
+    const tail = "（不影响继续玩：点选项或打字都行）";
+    switch (String(code || "")) {
+      case "not-allowed":
+      case "service-not-allowed":
+        return "麦克风权限被浏览器拦住了：请点地址栏的麦克风图标允许使用；" + winHint + "，或直接点选项/打字。" + tail;
+      case "network":
+        return "浏览器自带的语音识别要联网，现在连不上：" + winHint + "，或直接点选项/打字。" + tail;
+      case "audio-capture":
+        return "没找到能用的麦克风：检查一下麦克风有没有接好；" + winHint + "，或直接点选项/打字。" + tail;
+      case "no-speech":
+        return "没听到声音（麦克风没收到）：靠近一点再点一次 🎤；" + winHint + "，或直接点选项/打字。" + tail;
+      case "language-not-supported":
+        return "这个浏览器不认中文语音输入：" + winHint + "，或直接点选项/打字。" + tail;
+      case "aborted":
+        return "语音识别被中断了：想再试就再点一次 🎤；" + winHint + "，或直接点选项/打字。" + tail;
+    }
+    if (!got && (Number(ms) || 0) < 800) {
+      return "语音刚打开不到 1 秒就自己关掉了（多半是浏览器限制或权限/网络问题）：" + winHint + "，或直接点选项/打字。" + tail;
+    }
+    if (!got) return "这次没听到内容：再点一次 🎤 试试；" + winHint + "，或直接点选项/打字。" + tail;
+    return "";
+  }
+  function exStoryMicDefaultHint() {
+    const e = exEnsure();
+    const s = e ? exStorySess(e) : null;
+    const ready = !!(s && s.story && (s.phase || "build") === "play" && s.current && !s.done && !s.fail && !s.configNeeded && !EX_BUSY && (s.offline || hasChannel("interest")));
+    return ready ? (s.offline ? "离线示例 · 点选项或写一句 · Enter 发送" : "点上面的选项，或打字 / 点 🎤 语音补充 · Enter 发送") : (EX_BUSY ? "正在想…" : "现在还不能输入");
+  }
+  /* 输入区状态栏：独立一行提示（窄屏也看得见），不因重新渲染而丢失 */
+  function exStoryMicSyncNote() {
+    let el = document.querySelector("[data-ex-mic-note]");
+    if (!el) {
+      const foot = document.querySelector(".sheet-foot");
+      if (foot) {
+        try { foot.style.flexWrap = "wrap"; } catch (e0) {}
+        el = document.createElement("div");
+        el.className = "ex-mic-note";
+        el.setAttribute("data-ex-mic-note", "");
+        el.setAttribute("role", "status");
+        el.hidden = true;
+        foot.appendChild(el);
+      }
+    }
+    if (el) {
+      el.textContent = EX_STORY_MIC_NOTE || "";
+      el.hidden = !EX_STORY_MIC_NOTE;
+      el.classList.toggle("is-warn", !!EX_STORY_MIC_NOTE);
+    }
+    const hint = document.querySelector(".fs-panel .fs-hint");
+    if (hint) {
+      hint.classList.toggle("is-warn", !!EX_STORY_MIC_NOTE);
+      if (EX_STORY_MIC_NOTE) hint.textContent = EX_STORY_MIC_NOTE;
+    }
+  }
+  function exStoryMicSetNote(msg) {
+    EX_STORY_MIC_NOTE = String(msg || "");
+    if (!EX_STORY_MIC_NOTE) return;
+    const hint = document.querySelector(".fs-panel .fs-hint");
+    if (hint) hint.textContent = EX_STORY_MIC_NOTE;
+    exStoryMicSyncNote();
+    try { if (typeof toast === "function") toast(EX_STORY_MIC_NOTE); } catch (e) {}
+  }
+  function exStoryMicClearNote() {
+    if (!EX_STORY_MIC_NOTE) return;
+    EX_STORY_MIC_NOTE = "";
+    const hint = document.querySelector(".fs-panel .fs-hint");
+    if (hint) hint.textContent = exStoryMicDefaultHint();
+    exStoryMicSyncNote();
+  }
+  /* 故事模式自己的语音开关：点选/打字是主路径，语音只是可选尝试；出错不静默关闭，状态栏说明原因 */
+  function exStoryMicToggle() {
+    const btn = document.querySelector("[data-fs-mic]");
+    const box = document.getElementById("fsInput");
+    if (!btn || !box) return false;
+    if (exStoryMicActive()) {
+      if (EX_STORY_MIC_ST) EX_STORY_MIC_ST.userStop = true;
+      try { if (typeof fsMicStop === "function") fsMicStop(); } catch (e0) {}
+      EX_STORY_MIC_ST = null;
+      return true;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      exStoryMicSetNote("这台设备用不了语音识别：可以用键盘上的听写键（Windows 按 Win+H），或者直接点选项 / 打字也一样。");
+      try { box.focus(); } catch (e1) {}
+      return false;
+    }
+    try { if (typeof stopSpeak === "function") stopSpeak(); } catch (e2) {}
+    EX_STORY_MIC_NOTE = "";
+    exStoryMicSyncNote();
+    const now0 = function () { try { return performance.now(); } catch (e3) { return Date.now(); } };
+    let rec = null;
+    try { rec = new SR(); } catch (e4) {
+      exStoryMicSetNote("这个浏览器打不开语音识别：你可以用键盘上的听写键（Windows 按 Win+H），或者直接点选项 / 打字也一样。");
+      try { box.focus(); } catch (e5) {}
+      return false;
+    }
+    const st = { t0: now0(), code: "", got: false, userStop: false, ended: false };
+    EX_STORY_MIC_ST = st;
+    try { FsBase = String(box.value || "").replace(/\s+$/, ""); FsFin = ""; FsMid = ""; } catch (e6) {}
+    try { rec.lang = "zh-CN"; } catch (e7) {}
+    try { rec.continuous = true; } catch (e8) {}
+    try { rec.interimResults = true; } catch (e9) {}
+    try { rec.maxAlternatives = 1; } catch (e10) {}
+    rec.onstart = function () { st.started = true; };
+    rec.onresult = function (e) {
+      st.got = true;
+      let f = "", m = "";
+      try {
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i];
+          const s = (r && r[0] && r[0].transcript) || "";
+          if (r && r.isFinal) f += s; else m += s;
+        }
+      } catch (e11) {}
+      if (f) FsFin += f;
+      FsMid = String(m || "").replace(/\s+/g, " ").trim();
+      box.value = (FsBase ? FsBase + " " : "") + FsFin + (FsMid ? " " + FsMid : "");
+      try { box.classList.add("is-voice"); } catch (e12) {}
+      try { if (typeof cwFit === "function") cwFit(box); } catch (e13) {}
+      if (EX_STORY_MIC_NOTE) {
+        EX_STORY_MIC_NOTE = "";
+        const h0 = document.querySelector(".fs-panel .fs-hint");
+        if (h0) h0.textContent = exStoryMicDefaultHint();
+        exStoryMicSyncNote();
+      }
+    };
+    rec.onerror = function (e) { st.code = String((e && e.error) || "unknown"); };
+    rec.onend = function () {
+      if (st.ended) return;
+      st.ended = true;
+      const ms = now0() - st.t0;
+      const got = (FsFin + (FsMid ? " " + FsMid : "")).trim();
+      box.value = FsBase ? (got ? FsBase + " " + got : FsBase) : got;
+      try { box.classList.remove("is-voice"); } catch (e14) {}
+      try { if (typeof cwFit === "function") cwFit(box); } catch (e15) {}
+      try { FsBase = box.value; FsFin = ""; FsMid = ""; } catch (e16) {}
+      try { FsRec = null; FsBtn = null; } catch (e17) {}
+      try { if (typeof fsMicUI === "function") fsMicUI(false); } catch (e18) {}
+      EX_STORY_MIC_ST = null;
+      if (st.userStop) return;
+      if (got && !st.code) {
+        EX_STORY_MIC_NOTE = "";
+        try { exStoryDraftInput(box.value); } catch (e19) {}
+        try { exStoryPaint(); } catch (e20) {}
+        try { box.focus(); } catch (e21) {}
+        return;
+      }
+      const msg = exStoryMicExplain(st.code, ms, !!got);
+      exStoryMicSetNote(msg);
+      try { box.focus(); } catch (e22) {}
+    };
+    try { rec.start(); } catch (e23) {
+      EX_STORY_MIC_ST = null;
+      exStoryMicSetNote("话筒没能打开：可以用键盘上的听写键（Windows 按 Win+H），或直接点选项 / 打字也一样。");
+      return false;
+    }
+    try { FsRec = rec; FsBtn = btn; } catch (e24) {}
+    try { if (typeof fsMicUI === "function") fsMicUI(true); } catch (e25) {}
+    return true;
   }
 
   /* ---------- 选项点击：直接走 exStoryRun(optionText) ---------- */
@@ -30292,6 +30563,7 @@ ${scope}`;
     const txt = opts[Number(idx)];
     if (!txt) return false;
     exStoryMicStop();
+    exStoryMicClearNote();
     s.draft = ""; exStorySync(e);
     exStoryRun(txt, false, "option");
     return true;
@@ -30300,6 +30572,7 @@ ${scope}`;
   function exStoryHint() {
     if (EX_BUSY || FS_BUSY) return false;
     exStoryMicStop();
+    exStoryMicClearNote();
     return exStoryRun("我有点卡住了，能给我一点小提示吗？", false, "hint");
   }
 
@@ -30308,6 +30581,7 @@ ${scope}`;
     const e = exEnsure();
     if (!e || e.case !== "story") return false;
     exStoryMicStop();
+    exStoryMicClearNote();
     const box = document.getElementById("fsInput");
     if (!box) return false;
     if (EX_BUSY || FS_BUSY) {
@@ -30326,6 +30600,7 @@ ${scope}`;
   function exStoryDraftInput(v) {
     const e = exEnsure();
     if (!e || e.case !== "story") return;
+    exStoryMicClearNote();
     const s = exStorySess(e);
     s.draft = String(v || "");
     exStorySync(e);
@@ -30524,7 +30799,11 @@ ${scope}`;
     }
     if (sendBtn) sendBtn.disabled = !ready;
     const hint = document.querySelector(".fs-panel .fs-hint");
-    if (hint) hint.textContent = ready ? (s.offline ? "离线示例 · 点选项或写一句 · Enter 发送" : "点上面的选项，或打字 / 点 🎤 语音补充 · Enter 发送") : (EX_BUSY ? "正在想…" : "现在还不能输入");
+    if (hint) {
+      hint.textContent = EX_STORY_MIC_NOTE || (ready ? (s.offline ? "离线示例 · 点选项或写一句 · Enter 发送" : "点上面的选项，或打字 / 点 🎤 语音补充 · Enter 发送") : (EX_BUSY ? "正在想…" : "现在还不能输入"));
+      hint.classList.toggle("is-warn", !!EX_STORY_MIC_NOTE);
+    }
+    exStoryMicSyncNote();
     if (ready && box && showFoot) {
       try { if (!document.activeElement || document.activeElement === document.body || document.activeElement !== box) box.focus(); } catch (e2) {}
     }
@@ -30571,18 +30850,13 @@ ${scope}`;
     if (t.closest("[data-ex-story-new]") || t.closest("[data-ex-story-rebuild]")) { exStoryBackToBuilder(); return; }
   });
 
-  /* ---------- 语音可选入口：浏览器没有 SpeechRecognition 时提示键盘听写/打字，不拦截发送 ---------- */
+  /* ---------- 语音可选入口：故事模式统一走 exStoryMicToggle（错误码/秒断有明确提示，不静默关闭、不拦截发送） ---------- */
   document.addEventListener("click", function (ev) {
     const t = ev.target;
     if (!t || !t.closest) return;
     if (t.closest("[data-fs-mic]") && exStoryOn()) {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        ev.preventDefault(); ev.stopPropagation();
-        if (typeof toast === "function") toast("这台设备用不了语音输入，可以用键盘上的听写键，或者直接打字也一样。");
-        const box = document.getElementById("fsInput");
-        if (box) { try { box.focus(); } catch (e0) {} }
-      }
+      ev.preventDefault(); ev.stopPropagation();
+      exStoryMicToggle();
     }
   }, true);
   document.addEventListener("click", function (ev) {
@@ -31399,7 +31673,12 @@ ${scope}
     storyMaterial: () => { const e = exEnsure(); return e && e.case === "story" ? exStoryMaterial(e) : ""; },
     storyGifts: () => exStoryGiftList(),
     storyGiftPick: (id) => exStoryGiftPick(id || ""),
-    storyOffline: () => exStoryOfflineStart()
+    storyOffline: () => exStoryOfflineStart(),
+    storyTier: () => exStoryTierInfo(),
+    storyTierOf: (lv, diff) => exStoryTierOf(lv, diff),
+    storyTierText: () => exStoryTierText(),
+    storyOptStake: (t) => exLiveOptStake(t),
+    storyMicNote: () => (typeof EX_STORY_MIC_NOTE === "string" ? EX_STORY_MIC_NOTE : "")
   };
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
