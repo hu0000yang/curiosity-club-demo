@@ -29054,7 +29054,7 @@ ${scope}`;
      - 输入框：复用面板底部 #fsInput（可打字、可编辑、可刷新保留草稿、Enter 发送、Shift+Enter 换行）。
      - 旧 plan/quest 机制保留为休眠代码（不展示、不删除），不影响本模式。
      ===================================================================== */
-  var EX_STORY_VER = "v3.1-P0";
+  var EX_STORY_VER = "v3.1-Q";
   var EX_STORY_DEFAULT_COUNT = 4;
   var EX_STORY_FORM_T = null;
   var EX_STORY_DRAFT_T = null;
@@ -29086,6 +29086,28 @@ ${scope}`;
     "动脑挑战": "要两步推理或比较：先看清条件再判断，题里可以留一个容易看错的地方",
     "综合冒险": "两到三步：把故事里的线索和学过的知识连起来，可以有不同想法，但要说清理由"
   };
+  function exStoryLevelNum() {
+    try { const p = loadProfile(); return Math.min(Math.max(Number(p && p.levelWorld) || 3, 1), 10); } catch (e) { return 3; }
+  }
+  /* 每关 steps 允许范围（按 levelWorld）：1–3 级 1–2 步；4–6 级 1–3 步且最后一关≥2；7–10 级 2–3 步且最后一关=3 */
+  function exStoryStepRule(lv) {
+    const n = Math.min(Math.max(Number(lv) || 3, 1), 10);
+    if (n <= 3) return { min: 1, max: 2, lastMin: 1 };
+    if (n <= 6) return { min: 1, max: 3, lastMin: 2 };
+    return { min: 2, max: 3, lastMin: 3 };
+  }
+  /* 字符二元组 Dice 相似度：用来拦「换个说法但其实是同一道题」 */
+  function exStoryDice(a, b) {
+    const x = exStoryQKey(a), y = exStoryQKey(b);
+    if (!x || !y) return 0;
+    if (x === y) return 1;
+    const big = function (t) { const m = {}; for (let i = 0; i < t.length - 1; i++) { const g = t.slice(i, i + 2); m[g] = (m[g] || 0) + 1; } return m; };
+    const A = big(x), B = big(y);
+    let hit = 0;
+    Object.keys(A).forEach(function (k) { if (B[k]) hit += Math.min(A[k], B[k]); });
+    const total = Math.max(0, x.length - 1) + Math.max(0, y.length - 1);
+    return total ? (2 * hit) / total : 0;
+  }
   function exStoryDifficultyChosen() {
     let d = "";
     try { if (CW && CW.rules && CW.rules.difficulty) d = String(CW.rules.difficulty); } catch (e) {}
@@ -29104,6 +29126,8 @@ ${scope}`;
     if (brief) lines.push(brief);
     lines.push("【创建世界时选的难度倾向】" + (chosen ? chosen + "：" + (EX_STORY_DIFF_MAP[chosen] || "按这一档的分寸出题") : "没特别选，就按上面的级别来"));
     lines.push("【怎么用这个难度】只调「要孩子想几步、题面给多少线索、要不要多一步比较」，不要超纲、不要用孩子没学过的知识；同一趟里后面的关卡保持同一档或略高一点，不要忽难忽易。");
+    const sr = exStoryStepRule(lv);
+    lines.push("【每关 steps 允许范围】第 " + lv + " 级要求每关 steps 在 " + sr.min + "—" + sr.max + " 之间" + (sr.lastMin > sr.min ? "，最后一关至少 " + sr.lastMin + " 步" : "") + "；后面关卡的 steps 不能比前面少。");
     return lines.join("\n");
   }
 
@@ -29181,12 +29205,18 @@ ${scope}`;
 必须遵守：
 1. 只输出一个 JSON 对象，不要输出解释，不要用 markdown 代码块。
 2. 全部用 8—10 岁孩子能听懂的中文，句子短、有画面，像在讲一个真的正在发生的故事。
-3. 关卡数量必须正好等于要求的数量：stageCount 写这个数，stages 数组长度也正好是这个数。每关有一个名字、一个场景、一个要完成的小任务、一个要孩子动脑的具体问题。第 2 关起的问题要由上一关的结果自然带出来，让故事连着往下走；不要让孩子自己编故事，不要问「你准备好了吗」「想不想继续」这类空问题，每关只问一个主要问题，不要连着抛多个问题。
-4. 难度逐关递进：第 1 关观察或理解，中间几关应用、推理或计算，最后一关权衡、设计或表达。不要连续两关考同一件事。
-4-1. 每一关的问题必须只靠题面给出的信息就能思考作答：不能要求孩子去听、去看、去摸现实里不存在的东西（例如不许问「仔细听，声音从哪边来」却不告诉他听到了什么）。如果考观察，必须在 scene 里把观察到的现象写清楚（例如「你贴着树洞左右各听了一次，左边咕噜声更响」）；如果考推理，必须把要用到的条件都写进 scene 或前几关。
+3. 关卡数量必须正好等于要求的数量：stageCount 写这个数，stages 数组长度也正好是这个数。每关有一个名字、一个场景、一个要完成的小任务、一个要孩子动脑的具体问题、一个明确的思考目标（think）。第 2 关起的问题要由上一关的结果自然带出来，让故事连着往下走；不要让孩子自己编故事，不要问「你准备好了吗」「想不想继续」「你觉得好玩吗」这类空问题；每关只问一个主要问题：q 里只出现一个问号，不要连着抛多个问题。
+3-1. 每个问题必须有明确的思考目标（think）：用一句话写清这一关要孩子想清楚什么具体的事（例如「先判断哪件道具能看清黑暗里的岩壁」「比较两条路哪条更省水」），不能写「理解故事」「感受一下」「记住情节」这类空话；不同关的 think 不能重复。
+3-2. 问题不能是复述、背诵、猜谜或纯记忆题；不能把答案直接写进题面（不出现「答案是」「正确答案」）；如果答对需要说理由，题面要给出足够线索。
+3-3. 条件完整：问题只靠题面给出的信息就能思考作答——数字、现象、规则必须写在 scene、intro 或前面的关卡里；不能要求孩子去听、去看、去摸现实里不存在的东西。如果考观察，必须在 scene 里把观察到的结果写清楚（例如「你贴着树洞左右各听了一次，左边咕噜声更响」）；如果考推理，必须把要用到的条件都写进 scene 或前几关。q 里出现的每个数字都必须能在题面里找到，除非是「如果 / 再多 / 换成」这类假设条件。
+4. 难度逐关递进，并给每关标出 steps（孩子要想几步，只能写 1、2、3）与 kind（这一关主要考什么，只能取 观察 / 应用 / 推理 / 计算 / 权衡 / 表达 之一）：
+   - steps 必须符合难度段给出的允许范围，且后面关卡的 steps 不能比前面少；第 1 关观察或理解，中间几关应用、推理或计算，最后一关权衡、设计或表达；
+   - 相邻两关的 kind 不能相同；至少有一关的 kind 是 推理、计算 或 权衡；7 级及以上的最后一关 kind 必须是 推理、计算、权衡 或 表达 之一；
+   - 不要连续两关考同一件事。
 5. 道具：设计 2—5 件看得见、摸得着的具体道具（例如潜水灯、绳索、备用氧气瓶、放大镜、天平、木板、信号旗、计时沙漏）。每件道具都必须真的在某一关被用到：在 stages 里对应关卡的 itemId 写上它的 id。至少一半的关卡要指定本关要用的道具。道具名字 2—8 个字；desc 写清它是什么、能干什么；use 写清用在哪一关做什么。
 6. 数字要自洽：同一件事的数量和单位前后一致，题目里出现的数字必须和设定一致，不要临时改数。
-7. 不出现真实品牌、暴力、恐怖、成人内容；不评分，不说「你真聪明」，不出现「答案是」这种泄题说法。
+7. 故事简介（intro）要具体：直接写清我们在哪里、发生了什么、为什么需要孩子出手，2—4 句；不要用「欢迎来到」「让我们一起」这类空话开头；要让孩子知道自己在故事里是谁、要做什么。
+8. 不出现真实品牌、暴力、恐怖、成人内容；不评分，不说「你真聪明」，不出现「答案是」这种泄题说法。
 
 输出 JSON 结构（严格照此，字段名不要改）：
 {
@@ -29198,7 +29228,7 @@ ${scope}`;
     { "id": "it1", "name": "道具名", "desc": "它是什么、能干什么（6—30 字）", "use": "用在哪一关做什么（6—40 字，写明第几关）" }
   ],
   "stages": [
-    { "id": "s1", "name": "关卡名（2—10 字）", "scene": "这一关的场景（30—90 字，有画面）", "task": "这一关要完成什么（6—30 字）", "q": "要问孩子的那一个问题（12—80 字，只问一件事）", "hint": "给孩子的提示（8—40 字）", "key": "参考答案要点（8—60 字，供主持老师判断用）", "itemId": "这一关要用的道具 id，如 it1；没有就写空字符串" }
+    { "id": "s1", "name": "关卡名（2—10 字）", "scene": "这一关的场景（30—90 字，有画面，把要用到的现象和条件写清楚）", "task": "这一关要完成什么（6—30 字）", "q": "要问孩子的那一个问题（12—80 字，只问一件事，只出现一个问号）", "think": "这一关要孩子想清楚什么具体的事（8—30 字，不写空话）", "steps": 1 或 2 或 3（孩子要想几步，按难度段范围，后面关卡不能比前面少）, "kind": "观察" 或 "应用" 或 "推理" 或 "计算" 或 "权衡" 或 "表达"（相邻两关不能相同）, "hint": "给孩子的提示（8—40 字）", "key": "参考答案要点（8—60 字，供主持老师判断用）", "itemId": "这一关要用的道具 id，如 it1；没有就写空字符串" }
   ]
 }`;
 
@@ -29238,10 +29268,13 @@ ${scope}`;
     const title = exStoryClean(o.title, 20);
     if (title.length < 2) return err("title 不能为空（2—14 字的世界名）");
     const intro = exStoryClean(o.intro, 260);
-    if (intro.length < 20) return err("intro 太短（故事简介要 40—150 字，写清我们在哪里、发生了什么事、为什么需要孩子出手）");
+    if (intro.length < 30) return err("intro 太短（故事简介要 40—150 字，写清我们在哪里、发生了什么事、为什么需要孩子出手）");
+    if (/^(欢迎来到|让我们一起|欢迎小朋友|小朋友们好|大家好)/.test(intro)) return err("intro 不要用「欢迎来到 / 让我们一起」这类空话开头，直接写具体场景（我们在哪里、发生了什么、为什么需要孩子出手）");
     const goal = exStoryClean(o.goal, 80);
     if (goal.length < 6) return err("goal 不能为空（8—40 字的最终目标，写清孩子能拿出的具体成果）");
     const sc = Number(o.stageCount);
+    const lv = exStoryLevelNum();
+    const sr = exStoryStepRule(lv);
     if (!(sc === want)) return err("stageCount 必须等于要求的关卡数量 " + want + "（现在是 " + String(o.stageCount) + "）");
     /* 道具 */
     const rawItems = Array.isArray(o.items) ? o.items : [];
@@ -29267,6 +29300,8 @@ ${scope}`;
     if (rawStages.length !== want) return err("stages 必须正好有 " + want + " 关（现在是 " + rawStages.length + " 关）");
     const stages = [], qSeen = {};
     const usedItems = {};
+    let prevSteps = 0, prevKind = "";
+    const KINDS = ["观察", "应用", "推理", "计算", "权衡", "表达"];
     for (let i = 0; i < rawStages.length; i++) {
       const st = rawStages[i] || {};
       const name = exStoryClean(st.name, 14);
@@ -29275,6 +29310,9 @@ ${scope}`;
       const q = exStoryClean(st.q, 140);
       const hint = exStoryClean(st.hint, 70);
       const key = exStoryClean(st.key, 100);
+      const think = exStoryClean(st.think, 60);
+      const stepsRaw = Number(st.steps);
+      const kind = exStoryClean(st.kind, 8);
       let itemId = exStoryClean(st.itemId, 12);
       if (itemId && !itemIds[itemId]) return err("stages[" + i + "].itemId 引用了不存在的道具「" + itemId + "」（只能取 " + items.map(function (x) { return x.id; }).join("、") + " 或空字符串）");
       if (name.length < 2) return err("stages[" + i + "] 缺少 name（关卡名 2—10 字）");
@@ -29283,11 +29321,63 @@ ${scope}`;
       if (q.length < 10) return err("stages[" + i + "]（" + name + "）q 太短（要问孩子的那一个问题，12—80 字）");
       if (hint.length < 4) return err("stages[" + i + "]（" + name + "）缺少 hint（给孩子的提示 8—40 字）");
       if (key.length < 4) return err("stages[" + i + "]（" + name + "）缺少 key（参考答案要点 8—60 字）");
+      /* ---- 题目质量校验（v3.1-Q） ---- */
+      if (think.length < 4) return err("stages[" + i + "]（" + name + "）缺少 think（这一关要孩子想清楚什么，8—30 字，要具体）");
+      if (/(感受|体会|理解故事|理解情节|好玩|有趣|喜欢|心情|记住|复述)/.test(think)) return err("stages[" + i + "]（" + name + "）的 think 太空泛（「" + think + "」）：要写清这一关要孩子想清楚什么具体的事");
+      if (!(stepsRaw === 1 || stepsRaw === 2 || stepsRaw === 3)) return err("stages[" + i + "]（" + name + "）的 steps 必须是 1、2 或 3（孩子要想几步；现在是「" + String(st.steps) + "」）");
+      if (stepsRaw < sr.min || stepsRaw > sr.max) return err("stages[" + i + "]（" + name + "）的 steps=" + stepsRaw + " 不符合当前难度（第 " + lv + " 级要求每关 " + sr.min + "—" + sr.max + " 步）");
+      if (i > 0 && stepsRaw < prevSteps) return err("stages[" + i + "]（" + name + "）的 steps 比上一关少（后面关卡的 steps 不能比前面少，要逐关递进）");
+      if (KINDS.indexOf(kind) < 0) return err("stages[" + i + "]（" + name + "）的 kind 只能取 观察 / 应用 / 推理 / 计算 / 权衡 / 表达 之一（现在是「" + kind + "」）");
+      if (i > 0 && kind === prevKind) return err("stages[" + i + "]（" + name + "）的 kind 和上一关相同（" + kind + "），相邻两关不能考同一类");
+      const qm = q.match(/[？?]/g) || [];
+      if (!qm.length) return err("stages[" + i + "]（" + name + "）的 q 必须是一个完整的问题（以问号结尾）");
+      if (qm.length > 1) return err("stages[" + i + "]（" + name + "）的 q 里出现了 " + qm.length + " 个问号：每关只问一个主要问题，不要连着抛多个问题");
+      if (/(准备好了吗|想不想(继续|开始|玩|去|试试)|要不要(继续|开始|玩|去)|好不好玩|你觉得(好玩|有趣|怎么样|如何)|你喜欢吗|开心吗|兴奋吗|累不累|还要继续吗|想继续吗)/.test(q)) return err("stages[" + i + "]（" + name + "）的问题是空问题（问感受或问要不要继续），要换成需要孩子动脑的具体问题");
+      if (/(答案是|正确答案|标准答案)/.test(q)) return err("stages[" + i + "]（" + name + "）的 q 把答案写进题面了，不能泄题");
+      if (/(背(诵|一背|下来|出来)|复述|念一遍|抄一遍|编一个故事|讲一个故事|你想一个故事)/.test(q)) return err("stages[" + i + "]（" + name + "）的 q 是复述/背诵/编故事题，要换成需要孩子思考判断的问题");
+      const senseMap = [
+        [/仔细听|听一听|听一下|听听/, /听到|听见|声音|更响|更轻|响声|咕噜|沙沙|呼呼|响了/],
+        [/闻一闻|闻一下|闻闻/, /闻到|气味|香味|臭味|味道/],
+        [/摸一摸|摸一下|摸摸/, /摸到|摸起来|手感|粗糙|光滑|冰凉|温热|很硬|很软/],
+        [/尝一尝|尝一下|尝尝/, /尝到|尝起来|味道|甜|咸|酸|苦/],
+        [/看一看|看一下|看看/, /看到|看见|颜色|形状|亮|暗|红|蓝|绿|黄/]
+      ];
+      for (let sm = 0; sm < senseMap.length; sm++) {
+        if (senseMap[sm][0].test(q) && !senseMap[sm][1].test(scene)) return err("stages[" + i + "]（" + name + "）的 q 让孩子去听/闻/摸/尝/看，但 scene 里没写观察到的现象；把现象写进 scene，或换一个只靠题面信息就能回答的问法");
+      }
+      const qnums = q.match(/\d+(?:\.\d+)?/g) || [];
+      if (qnums.length) {
+        const given = [intro, scene, task, hint, key].concat(stages.map(function (x) { return x.scene + " " + x.q + " " + x.key; })).join(" ");
+        const hypo = /(如果|假如|假设|若是|再|又|多|少|换成|改成|增加|减少)/.test(q);
+        if (!hypo) {
+          for (let n = 0; n < qnums.length; n++) {
+            if (given.indexOf(qnums[n]) < 0) return err("stages[" + i + "]（" + name + "）的 q 里出现了数字 " + qnums[n] + "，但题面（intro / scene / 前面的关卡）里没有给出这个条件；把条件写进 scene，或删掉这个数字");
+          }
+        }
+      }
+      for (let j = 0; j < stages.length; j++) {
+        if (exStoryDice(q, stages[j].q) >= 0.72) return err("stages[" + i + "]（" + name + "）的问题和前面第 " + (j + 1) + " 关太像了（说的是同一件事），每一关都要问不同的事");
+        if (exStoryDice(think, stages[j].think) >= 0.78) return err("stages[" + i + "]（" + name + "）的 think 和前面第 " + (j + 1) + " 关重复了，每一关的思考目标要不同");
+      }
       const qk = exStoryQKey(q);
       if (qSeen[qk]) return err("stages[" + i + "] 的问题和前面的关卡重复了，每一关都要问不同的事");
       qSeen[qk] = true;
+      prevSteps = stepsRaw; prevKind = kind;
       if (itemId) usedItems[itemId] = true;
-      stages.push({ id: "s" + (i + 1), name: name, scene: scene, task: task, q: q, hint: hint, key: key, itemId: itemId });
+      stages.push({ id: "s" + (i + 1), name: name, scene: scene, task: task, q: q, think: think, steps: stepsRaw, kind: kind, hint: hint, key: key, itemId: itemId });
+    }
+    /* ---- 整趟的难度/类型检查（v3.1-Q） ---- */
+    if (stages.length >= 2) {
+      const uniq = {};
+      stages.forEach(function (x) { uniq[x.kind] = true; });
+      if (Object.keys(uniq).length < 2) return err("至少要有两种不同的 kind（不要整趟都考同一类）");
+      if (!stages.some(function (x) { return ["推理", "计算", "权衡"].indexOf(x.kind) >= 0; })) return err("至少有一关要考 推理、计算 或 权衡（不能整趟都是观察或应用）");
+      if (lv >= 7) {
+        const last = stages[stages.length - 1];
+        if (["推理", "计算", "权衡", "表达"].indexOf(last.kind) < 0) return err("第 " + lv + " 级难度下，最后一关的 kind 必须是 推理、计算、权衡 或 表达 之一（现在是「" + last.kind + "」）");
+      }
+      const lastSteps = stages[stages.length - 1].steps;
+      if (lastSteps < sr.lastMin) return err("当前难度（第 " + lv + " 级）要求最后一关至少 " + sr.lastMin + " 步（现在是 " + lastSteps + " 步）");
     }
     const usedIds = Object.keys(usedItems);
     if (usedIds.length < 2) return err("至少要有 2 件道具真的被关卡用到（现在只有 " + usedIds.length + " 件；请在对应关卡的 itemId 写上道具 id）");
@@ -29372,7 +29462,7 @@ ${scope}`;
       return `<button type="button" class="ex-b-cbtn${n === cnt ? " is-on" : ""}" data-ex-story-count="${n}">${n} 关</button>`;
     }).join("");
     return `<div class="ex-builder" id="exBuilder">
-      <div class="ex-b-head"><b>搭一个你想去的世界<em class="ex-b-ver">故事闯关 v3.1-P0</em></b><span>你出主题，AI 构思整趟闯关：故事简介、目标、关卡数量、道具；出发后由 AI 一关一关带着你往下走。</span></div>
+      <div class="ex-b-head"><b>搭一个你想去的世界<em class="ex-b-ver">故事闯关 v3.1-Q</em></b><span>你出主题，AI 构思整趟闯关：故事简介、目标、关卡数量、道具；出发后由 AI 一关一关带着你往下走。</span></div>
       <div class="ex-b-field"><label for="exBuildTheme">我想去的世界</label>
         <textarea id="exBuildTheme" rows="2" maxlength="60" placeholder="例如：海底火山、会说话的树、给外星人修一座桥……">${esc(draft.theme)}</textarea></div>
       <div class="ex-b-field"><label>想要几关</label>
@@ -29457,7 +29547,7 @@ ${scope}`;
     e.fail = false; e.failWhy = ""; e.failure = null; e.reqInvalid = false; e.reqInvalidReason = "";
     if (e.story && e.storyPhase === "play" && !e.current && !e.done) {
       const st = exStoryCurStage(e);
-      if (st) e.current = { q: st.q, scene: st.scene, task: st.task, stageId: st.id, hint: st.hint, key: st.key, itemId: st.itemId, reply: "" };
+      if (st) e.current = { q: st.q, scene: st.scene, task: st.task, think: st.think || "", steps: st.steps || 1, kind: st.kind || "", stageId: st.id, hint: st.hint, key: st.key, itemId: st.itemId, reply: "" };
     }
     const s = cwStore(); s.exCase = "story"; cwWriteStore(s);
     fsSave(); fsRender(); exPaint(); fsScroll();
@@ -29555,7 +29645,7 @@ ${scope}`;
     const st = (story.stages || [])[0];
     if (!st) return false;
     e.storyPhase = "play"; e.storyStage = 0; e.done = false;
-    e.current = { q: st.q, scene: st.scene, task: st.task, stageId: st.id, hint: st.hint, key: st.key, itemId: st.itemId, reply: "", verdict: "" };
+    e.current = { q: st.q, scene: st.scene, task: st.task, think: st.think || "", steps: st.steps || 1, kind: st.kind || "", stageId: st.id, hint: st.hint, key: st.key, itemId: st.itemId, reply: "", verdict: "" };
     e.storyAsked = [st.q]; e.storyStay = 0;
     e.storyBag = exStoryBag(story, 0).map(function (x) { return x.id; });
     e.storyUsed = []; e.storyLog = []; e.round = 0; e.draft = ""; e.pendingAnswer = "";
@@ -29592,6 +29682,8 @@ ${scope}`;
     lines.push("本关：" + (st.name || "") + "　要完成：" + (st.task || ""));
     lines.push("本关场景：" + (st.scene || ""));
     lines.push("本关问题：" + (cur.q || st.q || ""));
+    lines.push("本关思考目标（孩子要想到的事，不要直接说出来）：" + (st.think || ""));
+    lines.push("本关难度：孩子要想 " + (Number(st.steps) || 1) + " 步 · 类型：" + (st.kind || "") + "（按这个判断孩子答得够不够）");
     lines.push("参考答案要点（只供你判断，不要整句念给孩子）：" + (st.key || ""));
     lines.push("本关提示（孩子要提示时才给）：" + (st.hint || ""));
     lines.push("本关已尝试次数（孩子已经在本关回答了几次）：" + (Number(e.storyStay) || 0) + " 次（到 3 次程序会自动带孩子往前走，请尽早在他有合理想法时判过关）");
@@ -29685,19 +29777,19 @@ ${scope}`;
     if (adv && si + 1 >= stages.length) {
       /* 最后一关通过 → 完成 */
       e2.storyPhase = "done"; e2.done = true; e2.storyDoneAt = new Date().toISOString();
-      e2.current = { q: cur.q || "", scene: cur.scene || "", task: cur.task || "", stageId: cur.stageId || "", hint: cur.hint || "", key: cur.key || "", itemId: cur.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: false };
+      e2.current = { q: cur.q || "", scene: cur.scene || "", task: cur.task || "", think: cur.think || st.think || "", steps: cur.steps || st.steps || 1, kind: cur.kind || st.kind || "", stageId: cur.stageId || "", hint: cur.hint || "", key: cur.key || "", itemId: cur.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: false };
       sayText.push(obj.reply, "这一趟闯关完成了！");
     } else if (adv) {
       const ni = si + 1, ns = stages[ni] || {};
       e2.storyStage = ni;
-      e2.current = { q: ns.q || "", scene: ns.scene || "", task: ns.task || "", stageId: ns.id || "", hint: ns.hint || "", key: ns.key || "", itemId: ns.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: false };
+      e2.current = { q: ns.q || "", scene: ns.scene || "", task: ns.task || "", think: ns.think || "", steps: ns.steps || 1, kind: ns.kind || "", stageId: ns.id || "", hint: ns.hint || "", key: ns.key || "", itemId: ns.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: false };
       e2.storyAsked = (e2.storyAsked || []).concat([ns.q || ""]).filter(Boolean).slice(-40);
       e2.storyBag = exStoryBag(story, ni).map(function (x) { return x.id; });
       sayText.push(obj.reply, ns.scene || "", ns.q || "");
     } else {
       const nq = obj.newQuestion || (cur.q || "");
       if (obj.newQuestion) e2.storyAsked = (e2.storyAsked || []).concat([obj.newQuestion]).filter(Boolean).slice(-40);
-      e2.current = { q: nq, scene: cur.scene || "", task: cur.task || "", stageId: cur.stageId || "", hint: cur.hint || "", key: cur.key || "", itemId: cur.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: !!obj.newQuestion };
+      e2.current = { q: nq, scene: cur.scene || "", task: cur.task || "", think: cur.think || st.think || "", steps: cur.steps || st.steps || 1, kind: cur.kind || st.kind || "", stageId: cur.stageId || "", hint: cur.hint || "", key: cur.key || "", itemId: cur.itemId || "", reply: obj.reply, verdict: obj.verdict, isFollowup: !!obj.newQuestion };
       sayText.push(obj.reply, obj.newQuestion ? "" : (cur.q || ""));
     }
     /* 对话记录：只进 FS.turns（刷新后还在）；页面由闯关卡统一显示，不再往旧聊天流里加气泡 */
@@ -29793,7 +29885,7 @@ ${scope}`;
       }).join("");
       const stageHTML = stages.map(function (s, i) {
         const it = exStoryItem(story, s.itemId);
-        return `<li><i>${i + 1}</i><div><b>${esc(s.name)}</b><span>${esc(s.task)}</span>${it ? `<em>道具：${esc(it.name)}</em>` : ""}</div></li>`;
+        return `<li><i>${i + 1}</i><div><b>${esc(s.name)}</b><span>${esc(s.task)}</span>${(s.steps || it) ? `<em>${s.steps ? "想 " + Number(s.steps) + " 步" : ""}${s.steps && it ? " · " : ""}${it ? "道具：" + esc(it.name) : ""}</em>` : ""}</div></li>`;
       }).join("");
       return `<div class="ex-card ex-story-intro">
         <div class="ex-story-kicker">你的闯关搭好了 · 共 ${stages.length} 关</div>
@@ -29843,6 +29935,7 @@ ${scope}`;
       ${cur.reply ? `<div class="ex-reply"><span>AI 回应</span><p>${esc(cur.reply)}</p></div>` : ""}
       ${cur.scene ? `<div class="ex-scene">${esc(cur.scene)}</div>` : ""}
       ${cur.task ? `<div class="ex-task">这一关要做的：${esc(cur.task)}</div>` : ""}
+      ${(cur.think || st.think) ? `<div class="ex-task ex-think">这一关要想清楚：${esc(cur.think || st.think)}</div>` : ""}
       <p class="ex-q">${esc(cur.q || st.q || "")}</p>
       ${cur.isFollowup ? `<div class="ex-follow-tag">换一个更小的问法</div>` : ""}
       ${busyHTML}
