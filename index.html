@@ -9183,8 +9183,16 @@ select.input {
 .ex-clue { display: inline-block; font-size: 12.5px; line-height: 1.5; color: #1f6b4a; background: #eaf7ef; border: 1.5px solid #a8dcc0; border-radius: 10px; padding: 4px 10px; margin: 4px 0 2px; }
 .ex-story-play .ex-reply p { font-size: 14px; line-height: 1.75; }
 .ex-story-play .ex-story-bar { margin-bottom: 6px; }
-.fs-panel.ex-story-mode [data-fs-mic] { display: none !important; }
-.fs-panel.ex-story-mode .cw-ta { flex: 1; width: 100%; }
+.fs-panel.ex-story-mode [data-fs-mic] { display: inline-flex; opacity: .85; }
+.fs-panel.ex-story-mode .cw-ta { flex: 1 1 auto; min-width: 0; width: auto; }
+/* ===== 故事闯关 v3.5：动态任务蓝图 + 可选语音入口 ===== */
+.ex-plan { margin: 8px 0 6px; padding: 9px 11px; border: 1.5px dashed var(--line-strong); border-radius: 12px; background: #fff; }
+.ex-plan-goal { font-size: 12.5px; line-height: 1.55; color: var(--ink); margin-bottom: 6px; }
+.ex-plan-stages { display: flex; flex-wrap: wrap; gap: 5px; }
+.ex-plan-st { font-size: 11.5px; line-height: 1.4; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-soft); background: var(--cream); }
+.ex-plan-st.is-now { border-color: var(--pink); color: var(--pink-deep); background: var(--pink-soft); font-weight: 600; }
+.ex-plan-st.is-done { border-color: #a8dcc0; color: #1f6b4a; background: #eaf7ef; }
+.ex-plan-st.is-done::before { content: "✓ "; }
 </style>
 </head>
 <body>
@@ -29073,18 +29081,20 @@ ${scope}`;
   }
 
   /* =====================================================================
-     故事搭建 + 实时对话剧场（2026-12-22 v3.4）
-     v3.4（保留 v3.3 外壳，只把兴趣世界主循环切到实时对话剧场）：
-     - 不再「开局预生成整套多关剧本」；点「开启这一趟冒险」只请求开场第一幕。
-     - 之后孩子每点 1 个行动选项、或自由输入/插话/唱反调，都带着最近 8 轮 chatLog 实时调用 askJSON("interest", …)，
-       由 EX_LIVE_SYS / exLiveBuildMessages / exLiveNormalizeTurn 接管逐轮推进，剧情/场景/线索随孩子的话实时拐弯。
-     - 格式异常不拒稿：exLiveNormalizeTurn 对缺字段做兜底（reply/scene/choices 补齐，gift 每趟最多 1 件，done 受轮次约束）。
-     - 保留 v3.3 外壳：搭建草稿 250ms 防抖落盘（qq.v2.cw.storyDraft）、exConfigSave 显式续跑、百宝箱礼物闭环
-       （每局最多 1 件/立刻进背包/结束时沉淀 qq.v2.storyGifts/下局默认不勾选手动勾）、隐藏 [data-fs-mic]、
-       每轮 3—4 个可点选项 + 保留输入框补充、无 think/steps/kind 考试标签。
-     - 旧 plan/quest 机制保留为休眠代码（不展示、不删除），不影响本模式。
+     故事搭建 + 动态任务蓝图实时剧场（2026-12-22 v3.5）
+     v3.5（在 v3.4 实时对话剧场之上加「AI 先规划蓝图、再实时主持、程序存状态」）：
+     - 开场一次请求同时生成：简洁开场（交代角色、背景、阶段数、最终目标，不剧透）+ 动态任务蓝图；
+       蓝图存 storySession.plan（标题/背景/角色/最终目标/3~5 个阶段 name+aim），不写死固定剧情或关卡。
+     - 每轮主持根据孩子选项/插话更新线索 clue、事实 fact、分支 branch；孩子闲聊/岔路/唱反调时模型先接住，
+       再用一句自然的话主动接回当前阶段或主线（rejoin）；若模型没接回，程序下一轮注入【主线提醒】把当前阶段摆到最前。
+     - 程序管状态：s.stage 只在模型 stageDone 时前进；s.facts / s.branches / s.detour 由程序记录；
+       plan 缺失或阶段不够时用通用兜底阶段补齐（不写死任何主题）。
+     - 语音输入恢复为可选入口：[data-fs-mic] 不再强制隐藏；浏览器没有 SpeechRecognition 时提示用键盘听写/打字，不阻塞发送。
+     - 保留 v3.4 外壳：草稿 250ms 防抖落盘（qq.v2.cw.storyDraft）、exConfigSave 显式续跑、百宝箱礼物闭环
+       （每局最多 1 件/立刻进背包/结束时沉淀 qq.v2.storyGifts/下局默认不勾选手动勾）、每轮 3—4 个可点选项 + 输入框补充、
+       无 think/steps/kind 考试标签、离线示例明确标注、旧 plan/quest 机制保留为休眠代码。
      ===================================================================== */
-  var EX_STORY_VER = "v3.4";
+  var EX_STORY_VER = "v3.5";
   var EX_STORY_DEFAULT_COUNT = 4;
   var EX_STORY_AUTO_T = null;
   var EX_STORY_DRAFT_T = null;
@@ -29278,6 +29288,11 @@ ${scope}`;
         current: e.current || null,
         chatLog: [],
         clues: [],
+        facts: [],
+        branches: [],
+        detour: 0,
+        stageRounds: 0,
+        plan: null,
         asked: Array.isArray(e.storyAsked) ? e.storyAsked.slice() : [],
         used: Array.isArray(e.storyUsed) ? e.storyUsed.slice() : [],
         bag: Array.isArray(e.storyBag) ? e.storyBag.slice() : [],
@@ -29308,6 +29323,11 @@ ${scope}`;
     if (!Array.isArray(s.log)) s.log = [];
     if (!Array.isArray(s.chatLog)) s.chatLog = [];
     if (!Array.isArray(s.clues)) s.clues = [];
+    if (!Array.isArray(s.facts)) s.facts = [];
+    if (!Array.isArray(s.branches)) s.branches = [];
+    if (typeof s.detour !== "number") s.detour = Number(s.detour) || 0;
+    if (typeof s.stageRounds !== "number") s.stageRounds = Number(s.stageRounds) || 0;
+    if (s.plan === undefined) s.plan = null;
     if (typeof s.pendingVia !== "string") s.pendingVia = "";
     if (typeof s.scene !== "string") s.scene = "";
     /* v3.3 及更早的「预生成整趟关卡」存档迁移：不再兼容旧关卡，保留主题/关数/道具/已得礼物，回到开场前 */
@@ -29317,6 +29337,7 @@ ${scope}`;
       s.v = 2; s.live = true;
       s.build = { theme: String((s.build && s.build.theme) || oldTitle || "").slice(0, 60), count: oldCount, itemHint: String((s.build && s.build.itemHint) || "").slice(0, 40), giftId: String(s.carriedGiftId || (s.build && s.build.giftId) || "") };
       s.story = null; s.phase = "build"; s.current = null; s.chatLog = []; s.log = []; s.clues = []; s.scene = "";
+      s.facts = []; s.branches = []; s.detour = 0; s.stageRounds = 0; s.plan = null;
       s.round = 0; s.done = false; s.doneAt = ""; s.offline = false; s.fail = false; s.failWhy = ""; s.failure = null;
       s.requestState = "idle"; s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.stage = 0; s.stay = 0;
       s.asked = []; s.used = []; s.bag = [];
@@ -29419,18 +29440,42 @@ ${scope}`;
   }
   try { exStoryCleanupLegacy(); } catch (e0) {}
 
-  /* ========== 实时对话剧场内核：EX_LIVE_SYS / exLiveBuildMessages / exLiveNormalizeTurn ========== */
+  /* ========== 实时对话剧场内核 v3.5：先规划动态任务蓝图，再实时主持（EX_LIVE_SYS / exLiveBuildMessages / exLiveNormalizeTurn） ========== */
   var EX_LIVE_SYS = `你是“布谷老师”，正带着贪吃蛇尼克和孩子一起在【兴趣世界】里进行一场有温度、有随机感、像真人聊天一样的互动故事冒险！
 
 【核心风格铁律（最高优先级）】
 1. 像聊天伙伴，绝不像出题机器：用短句、口语、有画面感的话推进剧情（每次 90~160 字左右），像在篝火旁一边讲故事一边商量接下来怎么办。
 2. 顺着孩子的话拐弯：孩子既可以点你给的行动选项，也可能随时打字提出怪点子、质疑规则或突然改变主意——你必须先接住孩子的想法并让剧情真的因此发生变化，再自然带出一个生活化的小麻烦或小发现。
-3. 严禁考试腔与应用题套路：禁止出现“请思考/请分析/A还是B/计算一下/测量水温/绳长几米”这类课本应用题；所有小知识（自然、生活常识、语言、简单推理）都要藏在具体角色反应和眼前状况里，聊着聊着顺便解决。
-4. 严禁提前剧透：在孩子还没决定怎么行动前，绝不提前说出“这样做会成功”或直接给出答案。
-5. 礼物规则：整趟冒险最多送出 1 件有故事感的小礼物（放在合适的契机），若背景提示“本趟已发过礼物”或已带入百宝箱礼物，则不再重复发新礼物。
+3. 主动带回主线：允许孩子插话、短聊、换做法或改方案；接住之后，你要主动把下一步接回当前阶段或最终目标，用一句自然的话把话题牵回来，绝不把“接下来怎么设计/下一关做什么”推给孩子。
+4. 严禁考试腔与应用题套路：禁止出现“请思考/请分析/A还是B/计算一下/测量水温/绳长几米”这类课本应用题；所有小知识（自然、生活常识、语言、简单推理）都要藏在具体角色反应和眼前状况里，聊着聊着顺便解决。
+5. 严禁提前剧透：在孩子还没决定怎么行动前，绝不提前说出“这样做会成功”或直接给出答案。
+6. 选项要求：每轮给 3~4 个短句选项，每个都要是具体的“做什么/怎么说”，让孩子一看就知道可以怎么行动、在想什么；不要只给猜测或判断题。
+7. 礼物规则：整趟冒险最多送出 1 件有故事感的小礼物（放在合适的契机），若背景提示“本趟已发过礼物”或已带入百宝箱礼物，则不再重复发新礼物。
+
+【第一轮：先规划动态任务蓝图，再开场】
+第一次回答时，先在心里为这一趟设计一份简洁的动态任务蓝图（不是写死的固定剧情，后面可以随孩子改变），并和开场一起返回：
+- plan.stages 数量等于期望节奏（3~5 个阶段），每个阶段有 name（4~8字）和 aim（这一阶段要弄明白或做成什么，一句话）；
+- plan.goal 是这一趟最终要一起完成/弄明白的事；
+- plan.background 一句话交代这是哪儿、发生了什么；
+- plan.characters 列出故事里的关键角色（含布谷老师和尼克）；
+- reply 是开场第一幕：自然交代角色、背景、大概要走几段路（阶段数）和最终目标，带进第一个小麻烦，不剧透后面会发生什么；结尾只带 1 个问号。
+
+【之后的每一轮】
+- 先接住孩子刚才的话，让剧情、事实、线索真的随之变化；
+- 如果孩子只是闲聊、质疑或拐到岔路，先用一小段回应他，再用一句自然的话把下一步带回当前阶段或主线（rejoin 写这句话；没有岔路就填 null）；
+- 按背景里的【动态任务蓝图】和【阶段进度】推进当前阶段；这一阶段的事做成了/弄明白了，就把 stageDone 设为 true；
+- 如果孩子改了方向、方案需要微调，把变化写进 branch（没有就填 null），并让后面的阶段自然服务最终目标，不要重新问孩子“接下来怎么设计”。
 
 【输出格式（严格返回合法 JSON，不要 markdown 代码块）】
+第一轮（开场）返回：
 {
+  "plan": {
+    "title": "这一趟冒险的名字（4~10字）",
+    "background": "一句话背景",
+    "characters": ["布谷老师", "尼克", "关键角色"],
+    "goal": "最终目标（一句话，孩子听得懂）",
+    "stages": [ {"name": "阶段名（4~8字）", "aim": "这一阶段要弄明白/做成什么"} ]
+  },
   "reply": "布谷老师和尼克此刻说的话与眼前发生的变化（自然对话体，结尾带一个让人想接话的小悬念或小抉择，只用 1 个问号）",
   "scene": "当前所在小场景名（4~10字）",
   "choices": [
@@ -29438,17 +29483,91 @@ ${scope}`;
     "行动选项2（换一种做法，6~16字）",
     "行动选项3（带点好奇或质疑，6~16字）"
   ],
-  "clue": "本轮新发现的小线索（没有则填 null）",
+  "clue": null,
   "gift": null,
   "usedItemId": null,
+  "stageDone": false,
+  "done": false
+}
+之后每一轮返回：
+{
+  "reply": "布谷老师和尼克此刻说的话与眼前发生的变化（自然对话体，结尾带一个让人想接话的小悬念或小抉择，只用 1 个问号）",
+  "scene": "当前所在小场景名（4~10字）",
+  "choices": [
+    "行动选项1（口语短句，6~16字）",
+    "行动选项2（换一种做法，6~16字）",
+    "行动选项3（带点好奇或质疑，6~16字）"
+  ],
+  "clue": "本轮新发现的小线索（没有则填 null）",
+  "fact": "本轮确认或改变的一条事实（没有则填 null）",
+  "branch": "若孩子把方向拐到岔路或改了方案，一句话记下（没有则填 null）",
+  "rejoin": "若孩子刚才在闲聊/岔路/唱反调，一句话说明怎么接回主线（没有则填 null）",
+  "gift": null,
+  "usedItemId": null,
+  "stageDone": false,
   "done": false
 }
 说明：
 - gift 仅在合适时机送出 1 次，格式为 {"name":"物品名","desc":"一句话来历"}，其余轮次填 null。
-- 当故事自然走到一个完整小高潮且已互动至少 3~5 轮时，可将 "done" 设为 true 温柔收尾，否则保持 false。`;
+- 当故事自然走到完整小高潮、所有阶段的事都做成了且已互动至少 3~5 轮时，可将 "done" 设为 true 温柔收尾，否则保持 false。`;
 
-  /* 孩子当前状态 → 给模型的背景摘要（含家长难度档、随身物品、线索、礼物状态） */
-  function exLiveWorldBrief(session) {
+  /* 动态任务蓝图归一化：3~5 个阶段（与期望节奏一致）；模型没给/给少了用通用阶段补齐，不写死任何主题 */
+  var EX_LIVE_PLAN_FALLBACK = [
+    ["看清眼前", "弄清楚这里发生了什么、身边有哪些人"],
+    ["找出线索", "找到能帮上忙的东西、说法或办法"],
+    ["动手试试", "试着做一步，看看会发生什么"],
+    ["换个办法", "遇到不顺就调整做法再试一次"],
+    ["收个尾", "把事情做成，说清是怎么做到的"]
+  ];
+  function exLiveNormalizePlan(raw, theme, count) {
+    const th = exStoryClean(theme, 30) || "奇幻街角";
+    const want = [3, 4, 5].indexOf(Number(count)) >= 0 ? Number(count) : EX_STORY_DEFAULT_COUNT;
+    const o = (raw && typeof raw === "object") ? raw : {};
+    const stages = [];
+    (Array.isArray(o.stages) ? o.stages : []).forEach(function (st) {
+      let nm = "", aim = "";
+      if (st && typeof st === "object") { nm = exStoryClean(st.name || st.title, 16); aim = exStoryClean(st.aim || st.goal || st.desc, 60); }
+      else { nm = exStoryClean(st, 16); }
+      if (nm && stages.length < want) stages.push({ name: nm, aim: aim || ("把「" + nm + "」这一步弄明白"), done: false });
+    });
+    const pickIdx = want === 3 ? [0, 2, 4] : (want === 4 ? [0, 1, 2, 4] : [0, 1, 2, 3, 4]);
+    for (let k = 0; stages.length < want && k < pickIdx.length; k++) {
+      const fb = EX_LIVE_PLAN_FALLBACK[pickIdx[k]];
+      if (stages.some(function (x) { return x.name === fb[0]; })) continue;
+      stages.push({ name: fb[0], aim: fb[1], done: false });
+    }
+    for (let k2 = 0; stages.length < want; k2++) stages.push({ name: "第 " + (stages.length + 1) + " 段", aim: "跟着眼前的变化往前走一步", done: false });
+    const chars = [];
+    ["布谷老师", "尼克"].forEach(function (c) { chars.push(c); });
+    (Array.isArray(o.characters) ? o.characters : []).forEach(function (c) {
+      const nm = exStoryClean(c, 16);
+      if (nm && chars.indexOf(nm) < 0 && chars.length < 6) chars.push(nm);
+    });
+    const aiPlan = !!(raw && typeof raw === "object" && Array.isArray(o.stages) && o.stages.length);
+    return {
+      title: exStoryClean(o.title, 24) || (th + "的小冒险"),
+      background: exStoryClean(o.background || o.setting, 80) || ("在「" + th + "」里，发生了一件有点反常的小事。"),
+      characters: chars,
+      goal: exStoryClean(o.goal, 80) || ("和布谷老师、尼克一起弄明白「" + th + "」里的怪事，想出办法"),
+      stages: stages,
+      madeBy: aiPlan ? "ai" : "fallback"
+    };
+  }
+  /* 取本局蓝图：优先 session.plan；旧 v3.4 存档没有蓝图时按主题/幕数即时派生一份通用蓝图（不改存档） */
+  function exLivePlanOf(s) {
+    if (!s) return exLiveNormalizePlan(null, "", EX_STORY_DEFAULT_COUNT);
+    if (s.plan && Array.isArray(s.plan.stages) && s.plan.stages.length) return s.plan;
+    const th = (s.build && s.build.theme) || (s.story && s.story.theme) || "";
+    return exLiveNormalizePlan(null, th, (s.build && s.build.count) || EX_STORY_DEFAULT_COUNT);
+  }
+  function exLiveStageIdx(s, plan) {
+    const n = plan && plan.stages ? plan.stages.length : 0;
+    if (!n) return 0;
+    return Math.min(Math.max(0, Number(s && s.stage) || 0), n - 1);
+  }
+
+  /* 孩子当前状态 → 给模型的背景摘要（蓝图 + 当前阶段 + 线索/事实/分支 + 难度 + 物品 + 礼物状态 + 主线提醒） */
+  function exLiveWorldBrief(session, opening) {
     const lv = typeof exStoryLevelNum === "function" ? exStoryLevelNum() : (function () { let n = 3; try { const p = loadProfile(); n = Math.min(Math.max(Number(p && p.levelWorld) || 3, 1), 10); } catch (e) {} return n; })();
     const diff = typeof exStoryDifficultyChosen === "function" ? (exStoryDifficultyChosen() || "综合冒险") : "综合冒险";
     const bag = Array.isArray(session.bag) ? session.bag : [];
@@ -29467,10 +29586,27 @@ ${scope}`;
       "【随身物品】" + bagDesc,
       "【已发现线索】" + clues,
       "【礼物状态】" + (hasGiftAlready ? "本趟已拥有礼物，本轮 gift 必须为 null" : "尚未发放礼物，可在精彩时刻送出最多 1 件"),
-      "孩子从百宝箱带来的小礼物：" + (carried ? carried.name + "（id=" + carried.id + "；" + (carried.desc || "") + "；可以在故事里用上，用了要记 usedItemId）" : "没有"),
-      exStoryLevelText(),
-      "【主持时怎么把握】按上面的难度决定你说话的长短、追问的深度和提示力度：孩子卡住时给更具体的小画面或小提示，不直接说答案；孩子说出自己的想法就先接住，不要像考试那样连续追问。"
+      "孩子从百宝箱带来的小礼物：" + (carried ? carried.name + "（id=" + carried.id + "；" + (carried.desc || "") + "；可以在故事里用上，用了要记 usedItemId）" : "没有")
     ];
+    if (opening) {
+      lines.push("【开场任务】这一轮请先规划动态任务蓝图（plan 里正好 " + count + " 个阶段，每段有 name 和 aim），再写开场第一幕：自然交代角色、背景、大概要走几段路和最终目标，不剧透后面；开场与蓝图一起返回。");
+    } else {
+      const plan = (session.plan && Array.isArray(session.plan.stages) && session.plan.stages.length) ? session.plan : exLiveNormalizePlan(null, theme, count);
+      const stIdx = exLiveStageIdx(session, plan);
+      const stNow = plan.stages[stIdx] || { name: "", aim: "" };
+      const doneNames = plan.stages.filter(function (x) { return x && x.done; }).map(function (x) { return x.name; });
+      const facts = Array.isArray(session.facts) ? session.facts.slice(-8) : [];
+      const branches = Array.isArray(session.branches) ? session.branches.slice(-3) : [];
+      lines.push("【动态任务蓝图】名称：" + plan.title + "；背景：" + plan.background + "；角色：" + ((plan.characters || []).join("、") || "布谷老师、尼克") + "；最终目标：" + plan.goal);
+      lines.push("【阶段进度】共 " + plan.stages.length + " 个阶段，现在在第 " + (stIdx + 1) + " 个：「" + stNow.name + "」——" + stNow.aim + "；已完成的阶段：" + (doneNames.length ? doneNames.join("、") : "还没有"));
+      lines.push("【已确认的事实】" + (facts.length ? facts.join("；") : "暂无"));
+      lines.push("【孩子带来的岔路/改动】" + (branches.length ? branches.map(function (b) { return "第" + b.round + "轮：" + b.note; }).join("；") : "暂无"));
+      if (Number(session.detour) > 0) {
+        lines.push("【主线提醒】孩子上一轮把方向带到了岔路或闲聊：这一轮 reply 要先接住孩子的想法，再用一句自然的话把下一步主动带回当前阶段「" + stNow.name + "」（" + stNow.aim + "），绝不把“接下来怎么设计/下一关做什么”推给孩子。");
+      }
+    }
+    lines.push(exStoryLevelText());
+    lines.push("【主持时怎么把握】按上面的难度决定你说话的长短、追问的深度和提示力度：孩子卡住时给更具体的小画面或小提示，不直接说答案；孩子说出自己的想法就先接住，不要像考试那样连续追问。");
     if (itemHint) lines.push("孩子提到的道具/装备：" + itemHint + "（可自然带进故事，不必硬塞）");
     return lines.join("\n");
   }
@@ -29479,7 +29615,7 @@ ${scope}`;
   function exLiveBuildMessages(session, userUtterance, isOpening) {
     const msgs = [
       { role: "system", content: EX_LIVE_SYS },
-      { role: "user", content: exLiveWorldBrief(session) }
+      { role: "user", content: exLiveWorldBrief(session, isOpening) }
     ];
     const hist = Array.isArray(session.chatLog) ? session.chatLog.slice(-16) : [];
     hist.forEach(function (turn) {
@@ -29496,6 +29632,8 @@ ${scope}`;
             clue: turn.clue || null,
             gift: turn.gift ? { name: turn.gift, desc: "" } : null,
             usedItemId: turn.usedItemId || null,
+            stageDone: Boolean(turn.stageDone),
+            rejoin: turn.rejoin || null,
             done: Boolean(turn.done)
           })
         });
@@ -29504,7 +29642,7 @@ ${scope}`;
     if (isOpening) {
       msgs.push({
         role: "user",
-        content: "请直接开场！把我们带进【" + ((session.build && session.build.theme) || "奇幻街角") + "】的第一个生动画面里，遇到一件有点反常或需要搭把手的小事，给出 3 个自然行动选项（不要说“欢迎来到”或“你准备好了吗”）。"
+        content: "请直接开场！开场前先在心里规划这一趟的动态任务蓝图，把蓝图（plan）和开场第一幕一起返回：自然交代角色、背景、大概 " + ((session.build && session.build.count) || 4) + " 段路和最终目标，把我们带进【" + ((session.build && session.build.theme) || "奇幻街角") + "】的第一个生动画面里，遇到一件有点反常或需要搭把手的小事，给出 3 个自然行动选项（不要说“欢迎来到”或“你准备好了吗”，不要剧透后面）。"
       });
     } else {
       msgs.push({ role: "user", content: String(userUtterance || "") });
@@ -29543,7 +29681,7 @@ ${scope}`;
     if (isOpening) {
       out.push("【现在请直接开场】" + last.content);
     } else {
-      out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情真的因此发生变化，再写眼前的新变化和 3 个行动选项；只输出 JSON。");
+      out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情、事实、线索真的因此发生变化；如果孩子只是闲聊、质疑或拐到岔路，回应后请用一句自然的话把下一步带回当前阶段或主线（rejoin），不要问孩子“接下来怎么设计/下一关做什么”；再写眼前的新变化和 3~4 个行动选项；只输出 JSON。");
     }
     return out.join("\n");
   }
@@ -29563,9 +29701,14 @@ ${scope}`;
     const bag = exStoryBagItems(e, 0).map(function (x) { return { id: x.id, name: x.name, source: x.kind === "gift" ? "gift" : "item" }; });
     return {
       build: s.build || {},
+      plan: exLivePlanOf(s),
+      stage: Math.max(0, Number(s.stage) || 0),
       scene: s.scene || "",
       chatLog: s.chatLog || [],
       clues: s.clues || [],
+      facts: s.facts || [],
+      branches: s.branches || [],
+      detour: Number(s.detour) || 0,
       gifts: s.gifts || [],
       carriedGift: exStoryCarriedGift(e),
       bag: bag,
@@ -29604,12 +29747,19 @@ ${scope}`;
     const roundNow = (Number(session.round) || 0) + 1;
     const targetRounds = Number(session.build && session.build.count) || 4;
     const done = Boolean(obj.done && roundNow >= Math.max(3, targetRounds - 1)) || roundNow >= targetRounds + 2;
+    const fact = obj.fact && typeof obj.fact === "string" && obj.fact.trim() ? exStoryClean(obj.fact, 60) : null;
+    const branch = obj.branch && typeof obj.branch === "string" && obj.branch.trim() ? exStoryClean(obj.branch, 60) : null;
+    const rejoin = obj.rejoin && typeof obj.rejoin === "string" && obj.rejoin.trim() ? exStoryClean(obj.rejoin, 60) : null;
 
     return {
       reply: reply,
       scene: scene,
       choices: choices,
       clue: clue,
+      fact: fact,
+      branch: branch,
+      rejoin: rejoin,
+      stageDone: Boolean(obj.stageDone),
       gift: gift,
       usedItemId: obj.usedItemId ? String(obj.usedItemId) : null,
       done: done
@@ -29667,7 +29817,10 @@ ${scope}`;
     const theme = (s.build && s.build.theme) || "";
     const off = exStoryOfflineStory(theme);
     const st = off.stages[0] || {};
-    s.story = { title: off.title, theme: theme, count: 3, intro: off.intro, offline: true };
+    s.story = { title: off.title, theme: theme, count: 3, intro: off.intro, offline: true, goal: off.goal, stageCount: 3 };
+    s.plan = { title: off.title, background: off.intro, characters: ["布谷老师", "尼克"], goal: off.goal,
+      stages: off.stages.map(function (st) { return { name: st.name, aim: st.q, done: false }; }), madeBy: "offline" };
+    s.facts = []; s.branches = []; s.detour = 0; s.stageRounds = 0;
     s.offline = true; s.phase = "play"; s.stage = 0; s.stay = 0; s.round = 0; s.done = false; s.doneAt = "";
     s.chatLog = []; s.log = []; s.clues = []; s.used = []; s.current = null; s.scene = st.name || "离线示例";
     s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle"; s.configNeeded = false;
@@ -29703,9 +29856,11 @@ ${scope}`;
     s.stay = 0;
     if (si + 1 >= stages.length) {
       s.stage = si;
+      if (s.plan && s.plan.stages && s.plan.stages[si]) s.plan.stages[si].done = true;
       return { reply: "【离线示例】你说到了要点：" + (key || "思路对上了") + "。这一趟示例走完了。", scene: st.name || "离线示例", choices: [], clue: null, gift: null, usedItemId: null, done: true };
     }
     const ni = si + 1, ns = stages[ni] || {};
+    if (s.plan && s.plan.stages && s.plan.stages[si]) s.plan.stages[si].done = true;
     s.stage = ni;
     return { reply: "【离线示例】你说到了要点：" + (key || "思路对上了") + "。 " + (ns.scene || "") + " " + (ns.q || ""), scene: ns.name || "离线示例", choices: (ns.options || []).slice(), clue: null, gift: null, usedItemId: null, done: false };
   }
@@ -29753,7 +29908,7 @@ ${scope}`;
         }).join("")}</div>
         <p class="ex-b-gift-note">都是从之前冒险里留下的小礼物。默认不带入；想用就点一件（最多 1 件），不点就空着手出发。</p></div>` : "";
     return `<div class="ex-builder" id="exBuilder">
-      <div class="ex-b-head"><b>搭一个你想去的世界<em class="ex-b-ver">实时剧场 v3.4</em></b><span>你出主题，布谷老师和尼克陪你实时聊着往下走：每轮 3 个可点行动，也可以随时自己写、插话、唱反调改剧情。</span></div>
+      <div class="ex-b-head"><b>搭一个你想去的世界<em class="ex-b-ver">实时剧场 v3.5 · 动态蓝图</em></b><span>你出主题，布谷老师先规划这一趟的任务蓝图再实时开场：每轮 3 个可点行动，也可以随时自己写、插话、唱反调；聊完会主动把下一步带回主线。</span></div>
       <div class="ex-b-field"><label for="exBuildTheme">我想去的世界</label>
         <textarea id="exBuildTheme" rows="2" maxlength="60" placeholder="例如：海底火山、会说话的树、给外星人修一座桥……">${esc(draft.theme)}</textarea></div>
       <div class="ex-b-field"><label>大概聊几幕</label>
@@ -29808,7 +29963,8 @@ ${scope}`;
           v: 2, live: true,
           build: { theme: theme, count: count, itemHint: itemHint || "", giftId: carried ? gid : "" },
           story: null, phase: "build", stage: 0, stay: 0, round: 0, scene: "", current: null,
-          chatLog: [], clues: [], asked: [], used: [], bag: [], gifts: [],
+          chatLog: [], clues: [], facts: [], branches: [], detour: 0, stageRounds: 0, plan: null,
+          asked: [], used: [], bag: [], gifts: [],
           carriedGiftId: carried ? gid : "", carriedGift: carried,
           log: [], done: false, doneAt: "",
           draft: "", pendingAnswer: "", pendingVia: "", configNeeded: false,
@@ -29925,14 +30081,16 @@ ${scope}`;
       return false;
     }
     const turn = exLiveNormalizeTurn(res.obj, exLiveSessionView(e2));
-    s2.story = { title: theme, theme: theme, count: want, intro: exStoryClean(turn.reply, 160), offline: false };
+    const plan = exLiveNormalizePlan(res.obj.plan, theme, want);
+    s2.story = { title: theme, theme: theme, count: want, intro: exStoryClean(turn.reply, 160), offline: false, goal: plan.goal, stageCount: plan.stages.length, planTitle: plan.title };
+    s2.plan = plan; s2.facts = []; s2.branches = []; s2.detour = 0; s2.stageRounds = 0;
     s2.phase = "play"; s2.done = false; s2.doneAt = ""; s2.round = 0; s2.chatLog = []; s2.log = []; s2.clues = []; s2.used = [];
     s2.current = null; s2.scene = ""; s2.stage = 0; s2.stay = 0; s2.offline = false;
     s2.fail = false; s2.failWhy = ""; s2.failure = null; s2.requestState = "idle"; s2.draft = ""; s2.pendingAnswer = ""; s2.pendingVia = "";
     const gotGift = exLiveApplyTurn(e2, turn, "", "opening", true);
     if (FS) { FS.title = theme; FS.setting = "实时剧场：" + theme; }
     fsSave();
-    cwApiLog("story_open", res.ms || 0, true, "开场第一幕" + (gotGift ? "/礼物" : ""));
+    cwApiLog("story_open", res.ms || 0, true, "开场第一幕" + (gotGift ? "/礼物" : "") + "/蓝图" + plan.stages.length + "阶段" + (plan.madeBy === "ai" ? "" : "(兜底)"));
     exPaint();
     try { exSpeak(turn.reply, { key: "story|" + FS.key + "|0|open", force: true }); } catch (e4) {}
     return true;
@@ -29955,6 +30113,7 @@ ${scope}`;
     const s = exStorySess(e);
     if (!s.build || !s.build.theme) return false;
     s.story = null; s.phase = "build"; s.done = false; s.doneAt = ""; s.stage = 0; s.stay = 0;
+    s.plan = null; s.facts = []; s.branches = []; s.detour = 0; s.stageRounds = 0;
     s.current = null; s.scene = ""; s.chatLog = []; s.log = []; s.clues = []; s.used = []; s.bag = []; s.gifts = [];
     s.round = 0; s.draft = ""; s.pendingAnswer = ""; s.pendingVia = ""; s.offline = false;
     s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle"; s.configNeeded = false;
@@ -29990,15 +30149,60 @@ ${scope}`;
     }
     s.chatLog.push({
       role: "assistant", text: turn.reply, scene: turn.scene, choices: (turn.choices || []).slice(),
-      clue: turn.clue || null, gift: gotGift ? gotGift.name : null, usedItemId: turn.usedItemId || null,
+      clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null,
+      stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : null, usedItemId: turn.usedItemId || null,
       done: !!turn.done, at: nowIso
     });
     s.chatLog = s.chatLog.slice(-60);
     s.scene = turn.scene || s.scene || "";
-    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, done: !!turn.done, isOpening: !!isOpening };
+    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening };
     if (turn.clue && typeof turn.clue === "string") {
       const cl = exStoryClean(turn.clue, 40);
       if (cl && (s.clues || []).indexOf(cl) < 0) s.clues = (s.clues || []).concat([cl]).slice(-12);
+    }
+    if (turn.fact && typeof turn.fact === "string") {
+      const ft = exStoryClean(turn.fact, 60);
+      if (ft && (s.facts || []).indexOf(ft) < 0) s.facts = (s.facts || []).concat([ft]).slice(-12);
+    }
+    if (turn.branch && typeof turn.branch === "string") {
+      const br = exStoryClean(turn.branch, 60);
+      if (br) {
+        s.branches = (s.branches || []).concat([{ round: Number(s.round) || 0, kid: exStoryClean(kidText, 40), note: br, at: nowIso }]).slice(-8);
+        s.detour = Math.min(9, (Number(s.detour) || 0) + 1);
+      }
+    }
+    /* 程序管阶段：只在模型明确 stageDone 时立即推进；rejoin 表示模型已把话题接回主线 */
+    if (turn.stageDone) {
+      const plan = (s.plan && Array.isArray(s.plan.stages) && s.plan.stages.length) ? s.plan : exLivePlanOf(s);
+      s.plan = plan;
+      if (plan && plan.stages && plan.stages.length) {
+        const si = exLiveStageIdx(s, plan);
+        plan.stages[si].done = true;
+        if (si + 1 < plan.stages.length) s.stage = si + 1;
+      }
+      s.detour = 0;
+      s.stageRounds = 0;
+    } else if (turn.rejoin) {
+      s.detour = 0;
+    }
+    /* 程序兜底推进：孩子不在岔路时，同一阶段停超过 per 轮（至少 3 轮）仍未 stageDone 就推进一段，避免整趟卡在第一段 */
+    if (!isOpening) {
+      if (Number(s.detour) > 0) {
+        /* 孩子正在岔路/闲聊：这一轮不计入阶段进度 */
+      } else {
+        s.stageRounds = (Number(s.stageRounds) || 0) + 1;
+      }
+      if (!turn.done && !turn.stageDone && s.plan && Array.isArray(s.plan.stages) && s.plan.stages.length > 1) {
+        const stagesP = s.plan.stages;
+        const cntP = Math.max(stagesP.length, Number(s.build && s.build.count) || stagesP.length);
+        const per = Math.max(2, Math.floor(cntP / stagesP.length));
+        const curSi = exLiveStageIdx(s, s.plan);
+        if ((Number(s.stageRounds) || 0) > per && curSi < stagesP.length - 1) {
+          stagesP[curSi].done = true;
+          s.stage = curSi + 1;
+          s.stageRounds = 0;
+        }
+      }
     }
     if (turn.usedItemId) {
       const bagNow = exStoryBagItems(e, 0);
@@ -30008,7 +30212,7 @@ ${scope}`;
       }
     }
     if (!isOpening) {
-      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
+      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
     }
     s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle";
     if (turn.done) {
@@ -30069,6 +30273,11 @@ ${scope}`;
     return true;
   }
 
+  /* 语音是可选入口：正在听的时候点选项/发送，先把识别到的字收好再走 */
+  function exStoryMicStop() {
+    try { if (typeof FsRec !== "undefined" && FsRec && typeof fsMicStop === "function") fsMicStop(); } catch (e) {}
+  }
+
   /* ---------- 选项点击：直接走 exStoryRun(optionText) ---------- */
   function exStoryOptionPick(idx) {
     const e = exEnsure();
@@ -30082,6 +30291,7 @@ ${scope}`;
     const opts = (s.current && Array.isArray(s.current.choices)) ? s.current.choices : [];
     const txt = opts[Number(idx)];
     if (!txt) return false;
+    exStoryMicStop();
     s.draft = ""; exStorySync(e);
     exStoryRun(txt, false, "option");
     return true;
@@ -30089,6 +30299,7 @@ ${scope}`;
   /* 卡住了：把「给点提示」当成孩子的一句话，让布谷老师在剧情里给小提示 */
   function exStoryHint() {
     if (EX_BUSY || FS_BUSY) return false;
+    exStoryMicStop();
     return exStoryRun("我有点卡住了，能给我一点小提示吗？", false, "hint");
   }
 
@@ -30096,6 +30307,7 @@ ${scope}`;
   function exStorySend() {
     const e = exEnsure();
     if (!e || e.case !== "story") return false;
+    exStoryMicStop();
     const box = document.getElementById("fsInput");
     if (!box) return false;
     if (EX_BUSY || FS_BUSY) {
@@ -30189,11 +30401,14 @@ ${scope}`;
         ? `<div class="ex-story-sec"><b>这一趟得到的小礼物</b><div class="ex-story-items">${gifts.map(function (g) { return `<span class="ex-item is-used"><b>🎁 ${esc(g.name)}</b><small>${esc(g.desc || "")}</small><em>已放进百宝箱；下次搭新冒险时默认不带入，想带要自己点选</em></span>`; }).join("")}</div></div>`
         : `<div class="ex-story-sec"><b>这一趟得到的小礼物</b><p class="ex-gift-none">这一趟没有发小礼物。</p></div>`;
       const carriedLine = carried ? `<div class="ex-story-sec"><b>这趟带入的小礼物</b><p>🎁 ${esc(carried.name)}${exStoryUsedIds(e).indexOf(carried.id) >= 0 ? "（用上了）" : "（这一趟没用上）"}</p></div>` : "";
+      const planF = exLivePlanOf(s);
+      const goalF = (story && story.goal) || planF.goal || "";
       const offHTML = s.offline ? `<div class="ex-offline-badge">离线示例 · 未连上 AI · 这一趟是本地示例，不是 AI 生成的</div>` : "";
       return `<div class="ex-card ex-fin ex-story-fin">
         ${offHTML}
         <b>这一趟冒险完成了！</b>
         <h3 class="ex-story-title">${esc(story.title)}</h3>
+        ${goalF ? `<p class="ex-story-goal">这一趟要一起做成的事：${esc(goalF)}</p>` : ""}
         <p class="ex-story-goal">这一趟一共聊了 ${rounds} 轮</p>
         ${cur.reply ? `<div class="ex-reply"><span>布谷老师和尼克</span><p>${esc(cur.reply)}</p></div>` : ""}
         ${saidHTML ? `<div class="ex-fin-goals"><span>你说过的想法</span><ol class="ex-story-done">${saidHTML}</ol></div>` : ""}
@@ -30216,10 +30431,20 @@ ${scope}`;
     }).join("")}</div></div>` : "";
     const clueHTML = cur.clue ? `<div class="ex-clue">新发现：${esc(cur.clue)}</div>` : "";
     const themeTxt = (story && story.theme) || (s.build && s.build.theme) || "";
+    const plan = exLivePlanOf(s);
+    const stIdx = exLiveStageIdx(s, plan);
+    const planHTML = `<div class="ex-plan">
+        <div class="ex-plan-goal">这一趟要一起做成：${esc(plan.goal)}</div>
+        <div class="ex-plan-stages">${plan.stages.map(function (st, i) {
+          const cls = st.done ? " is-done" : (i === stIdx ? " is-now" : "");
+          return `<span class="ex-plan-st${cls}">${i + 1}. ${esc(st.name)}</span>`;
+        }).join("")}</div>
+      </div>`;
     return `<div class="ex-card ex-story-play">
       ${offHTML}
-      <div class="ex-story-bar"><span class="ex-story-prog">已聊 ${Number(s.round) || 0} 轮 · ${esc(cur.scene || s.scene || "")}</span></div>
+      <div class="ex-story-bar"><span class="ex-story-prog">已聊 ${Number(s.round) || 0} 轮 · 阶段 ${stIdx + 1}/${plan.stages.length} · ${esc(cur.scene || s.scene || "")}</span></div>
       <div class="ex-goal">这一趟要去的地方：${esc(themeTxt)}</div>
+      ${planHTML}
       ${bagHTML ? `<div class="ex-bag"><span class="ex-bag-lb">背包</span>${bagHTML}</div>` : ""}
       ${carried ? `<div class="ex-curitem ex-curitem-gift"><b>自带小礼物：🎁 ${esc(carried.name)}</b><span>${esc(carried.desc)}</span><em>可以在故事里用上；用了就在话里说说你是怎么用的</em></div>` : ""}
       ${cur.reply ? `<div class="ex-reply"><span>布谷老师和尼克</span><p>${esc(cur.reply)}</p></div>` : ""}
@@ -30262,7 +30487,7 @@ ${scope}`;
       const stream0 = document.getElementById("fsStream");
       if (stream0) stream0.style.display = "none";
       const meta0 = panel0.querySelector(".fs-meta");
-      if (meta0) meta0.innerHTML = `<i>实时对话剧场 · 每轮 3 个可点行动 · 程序只记住进度与礼物</i>`;
+      if (meta0) meta0.innerHTML = `<i>动态任务蓝图 · 每轮 3 个可点行动 · 语音可选 · 程序只记住进度与礼物</i>`;
     } catch (eH) {}
     const wrap = document.querySelector(".fs-panel .fs-wrap");
     if (wrap) wrap.classList.add("ex-on");
@@ -30275,9 +30500,17 @@ ${scope}`;
     const showFoot = phase === "play" && !s.done;
     const panel = document.querySelector(".fs-panel");
     if (panel) { panel.classList.toggle("ex-story-nofoot", !showFoot); panel.classList.add("ex-story-mode"); }
-    /* 隐藏语音按钮（不作为必经路径，点选项和打字发送都不受影响） */
+    /* 语音输入：可选入口（不强制、不隐藏）；浏览器不支持时提示用键盘听写/打字，不阻塞点选与发送 */
     const micBtn0 = document.querySelector("[data-fs-mic]");
-    if (micBtn0) { micBtn0.hidden = true; micBtn0.style.display = "none"; }
+    if (micBtn0) {
+      micBtn0.hidden = false; micBtn0.style.display = "";
+      micBtn0.classList.add("ex-mic-opt");
+      const hasSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      micBtn0.setAttribute("aria-label", hasSR ? "语音输入（可选）：点一下把话转成文字，再点发送" : "这台设备不支持语音输入，可用键盘听写或直接打字");
+      const tx = micBtn0.querySelector(".cw-mic-txt");
+      const listening = (typeof FsRec !== "undefined" && !!FsRec);
+      if (tx && !listening) tx.textContent = hasSR ? "语音" : "听写";
+    }
     const box = document.getElementById("fsInput");
     const sendBtn = document.getElementById("fsSend");
     const ready = !!(s.story && phase === "play" && s.current && !s.done && !s.fail && !s.configNeeded && !EX_BUSY && (s.offline || hasChannel("interest")));
@@ -30291,7 +30524,7 @@ ${scope}`;
     }
     if (sendBtn) sendBtn.disabled = !ready;
     const hint = document.querySelector(".fs-panel .fs-hint");
-    if (hint) hint.textContent = ready ? (s.offline ? "离线示例 · 点选项或写一句 · Enter 发送" : "点上面的选项，或在下面写补充 / 插话 · Enter 发送") : (EX_BUSY ? "正在想…" : "现在还不能输入");
+    if (hint) hint.textContent = ready ? (s.offline ? "离线示例 · 点选项或写一句 · Enter 发送" : "点上面的选项，或打字 / 点 🎤 语音补充 · Enter 发送") : (EX_BUSY ? "正在想…" : "现在还不能输入");
     if (ready && box && showFoot) {
       try { if (!document.activeElement || document.activeElement === document.body || document.activeElement !== box) box.focus(); } catch (e2) {}
     }
@@ -30338,7 +30571,20 @@ ${scope}`;
     if (t.closest("[data-ex-story-new]") || t.closest("[data-ex-story-rebuild]")) { exStoryBackToBuilder(); return; }
   });
 
-  /* ---------- 输入框拦截（捕获阶段，先于旧 fsSend / Enter 处理）：故事模式专用 ---------- */
+  /* ---------- 语音可选入口：浏览器没有 SpeechRecognition 时提示键盘听写/打字，不拦截发送 ---------- */
+  document.addEventListener("click", function (ev) {
+    const t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest("[data-fs-mic]") && exStoryOn()) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        ev.preventDefault(); ev.stopPropagation();
+        if (typeof toast === "function") toast("这台设备用不了语音输入，可以用键盘上的听写键，或者直接打字也一样。");
+        const box = document.getElementById("fsInput");
+        if (box) { try { box.focus(); } catch (e0) {} }
+      }
+    }
+  }, true);
   document.addEventListener("click", function (ev) {
     const t = ev.target;
     if (!t || !t.closest) return;
