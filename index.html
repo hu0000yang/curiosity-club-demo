@@ -9218,6 +9218,7 @@ select.input {
 .ex-growth { padding: 9px 11px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: #fff; }
 .ex-growth-hl p { margin: 3px 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
 .ex-growth-line { margin: 5px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.ex-growth-lb { margin-top: 4px; font-size: 12px; line-height: 1.5; color: var(--ink-faint); font-weight: 600; }
 .ex-growth-line > b, .ex-reflection > b { display: inline-block; margin-right: 5px; font-size: 12px; color: var(--ink-faint); font-weight: 600; }
 .ex-reflection { margin-top: 8px; padding: 7px 9px; font-size: 13px; line-height: 1.6; color: var(--pink-deep); background: var(--pink-soft); border-radius: 10px; }
 .ex-reflection span { color: var(--ink); }
@@ -29289,6 +29290,49 @@ var EX_V4 = (function () {
     return false;
   }
 
+  /* 卡点类型轮换：最近两轮都在打「剩几次 / 快没电 / 时间不够」时，提示换一种卡点，避免单一 mech 循环 */
+  var SNAG_KINDS = ["数量限制", "时间顺序", "冷热沉浮", "光影", "证词矛盾", "材料取舍"];
+  var SNAG_SCARCE_RE = /(只剩|只够|仅剩|没电|电量|电表|最后一趟|最后一次|倒计时|机会只|来不及|时间不够|次数不够|不够用|剩[下]?[0-9一二三四五六七八九十两])/;
+  var SNAG_KIND_RES = {
+    "证词矛盾": /(说法|证词|对不上|矛盾|撒谎|谎话|不承认|到底谁|谁说|说的是|口供)/,
+    "材料取舍": /(材料|木板|绳子|不够长|太短|太硬|太软|断了|裂了|承重|撑不住|工具|布料|纸板|钉子|胶带|书架|书不够|书太少)/,
+    "冷热沉浮": /(冷|热|烫|凉|沉|浮|温度|冰|化|水汽|蒸汽)/,
+    "光影": /(光|影|暗|亮|看不见|照亮|影子|反光|遮住)/,
+    "时间顺序": /(先后|顺序|分钟|小时|赶不上|天黑|天亮|来不及)/,
+    "数量限制": /(次|趟|回|个|块|根|份|本|条|页|数量|几只|几个|几本|几块)/
+  };
+  function snagInfoOf(item) {
+    var it = (item && typeof item === "object") ? item : { snag: String(item == null ? "" : item), mech: "" };
+    var text = String(it.snag || it.text || "").trim();
+    var mech = String(it.mech || "").trim();
+    if (SNAG_KINDS.indexOf(mech) < 0) {
+      mech = "";
+      for (var i = 0; i < SNAG_KINDS.length; i++) {
+        if (SNAG_KIND_RES[SNAG_KINDS[i]].test(text)) { mech = SNAG_KINDS[i]; break; }
+      }
+    }
+    var scarce = SNAG_SCARCE_RE.test(text) || (mech === "数量限制" && /(次|趟|回|机会)/.test(text));
+    return { text: text, mech: mech || "其他", scarce: !!scarce };
+  }
+  function pickSnagRotation(recentSnags) {
+    var arr = (Array.isArray(recentSnags) ? recentSnags : [])
+      .filter(function (x) { return x && ((x.snag && String(x.snag).trim()) || (x.text && String(x.text).trim()) || typeof x === "string"); })
+      .slice(-2).map(snagInfoOf);
+    if (!arr.length) return { cue: "", lastKinds: [], avoid: [] };
+    var last = arr[arr.length - 1], prev = arr.length >= 2 ? arr[arr.length - 2] : null;
+    var avoid = arr.map(function (x) { return x.mech; });
+    var alt = ["证词矛盾", "材料取舍", "冷热沉浮", "光影", "多方意见冲突"].filter(function (k) { return avoid.indexOf(k) < 0; }).slice(0, 4).join(" / ");
+    var cue = "";
+    if (last.scarce && prev && prev.scarce) {
+      cue = "【卡点换型】最近两轮卡点都在打“还剩几次 / 快没电 / 时间不够”这类资源倒计时——这一轮请不要再把次数、余量、电量或时间不够当卡点，改从「" + alt + "」里挑一种和前两轮都不同的，让卡点从“算还剩多少”换成“看出来、对出来、取舍出来”。";
+    } else if (last.scarce) {
+      cue = "【卡点换型】上一轮卡点用的是资源倒计时（剩几次 / 快没电 / 不够用）——这一轮请换一种卡点，从「" + alt + "」里挑一种，不要连续两轮都打“剩几次 / 快没电”。";
+    } else if (prev && last.mech && prev.mech === last.mech && last.mech !== "其他") {
+      cue = "【卡点换型】最近两轮卡点都是「" + last.mech + "」——这一轮请换一种与前两轮不同的卡点类型（证词矛盾 / 材料取舍 / 冷热沉浮 / 光影 / 数量或时间限制 里选）。";
+    }
+    return { cue: cue, lastKinds: arr.map(function (x) { return x.mech; }), avoid: avoid };
+  }
+
   /**
    * 构建注入 Prompt 的 v4 推演协议（保留“判断为主、知识为辅、允许改主意”）
    */
@@ -29305,6 +29349,7 @@ var EX_V4 = (function () {
     });
     var consult = pickKnowledgeConsult(st);
     var offerChoices = shouldOfferChoices(st);
+    var snagRot = pickSnagRotation(st.recentSnags);
 
     var strategy;
     if (round === 0) {
@@ -29331,7 +29376,9 @@ var EX_V4 = (function () {
         "冲突处理：若孩子做法违背已知事实、预算/数量上限或规则，先点出具体冲突与代价（“等一下——……”），再让局势按代价推进，不顺着糊弄。",
         "追问节奏：先接住孩子想法中的合理处，再给 1 个反例、新条件或多方视角；允许孩子推翻重来、把方向组合起来，不逼她做单选。"
       ],
-      turnBrief: [modeLine, "【学科参谋】" + consult.label + "：" + consult.hint, strategy]
+      snagCue: snagRot.cue,
+      snagAvoid: snagRot.avoid,
+      turnBrief: [modeLine, "【学科参谋】" + consult.label + "：" + consult.hint, strategy].concat(snagRot.cue ? [snagRot.cue] : [])
     };
   }
 
@@ -29392,6 +29439,7 @@ var EX_V4 = (function () {
     selectNextThinkAxis: selectNextThinkAxis,
     looksStuck: looksStuck,
     shouldOfferChoices: shouldOfferChoices,
+    pickSnagRotation: pickSnagRotation,
     buildStoryV4Directive: buildStoryV4Directive,
     normalizeConsult: normalizeConsult,
     buildGrowthCard: buildGrowthCard
@@ -29644,10 +29692,12 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     const recent = [s.scene || "", cur.snag || "", cur.reply || "", kidText || ""].join(" ");
     const hasShock = round >= 2 && /(突然|忽然|变了|坏了|塌了|不够|来不及|新情况|突变|下雨|涨水|降温|断电|断了|少了一半|多了一倍|烧了|裂了|变了样)/.test(recent);
     const hasConflict = /(偏要|不管|直接|硬|非要|就不|砸|拆|抢|全都|全部拿|徒手|跳过|不用管)/.test(String(kidText || "")) || Number(s.detour) > 0;
+    const recentSnags = (Array.isArray(s.snags) ? s.snags : []).filter(function (x) { return x && (x.snag || x.text); })
+      .slice(-2).map(function (x) { return { snag: x.snag || x.text || "", mech: x.mech || "" }; });
     const directive = EX_V4.buildStoryV4Directive({
       mode: mode, round: round, historyAxes: historyAxes, hasShock: hasShock, hasConflict: hasConflict,
       theme: build.theme || "", scene: s.scene || "", snag: cur.snag || "", lastReply: cur.reply || "", childInput: kidText || "",
-      stuckCount: Number(s.stuckCount) || 0, explicitAskOptions: false
+      stuckCount: Number(s.stuckCount) || 0, explicitAskOptions: false, recentSnags: recentSnags
     });
     return { v4: true, mode: mode, round: round, axis: directive.axis, consult: directive.consult, offerChoices: directive.offerChoices,
       directive: directive, historyAxes: historyAxes, hasShock: hasShock, hasConflict: hasConflict };
@@ -30179,7 +30229,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
 2. 不替孩子拍板、不锁死单选：孩子的判断、取舍与改主意永远高于标准答案；不诱导她猜“出题人想要的答案”。不要每轮都给满屏选项；选项是抓手，不是单选题。
 3. 知识是参谋，不是关卡：数学（预算、比例、余量、时间分配）、科学（浮沉、热传导、材料承重、电路、风向等生活现象）、英语（线索词、标签、短句指令）只在需要盘算时自然调出，帮孩子看清局势或省下成本（如算清只够走 3 趟、看出木板会先断、认出标签上的 STOP）；答对/答错都不扣分、不阻断、不解锁剧情，不单独出题、不追问标准答案。最终拍板和后果由孩子的选择承担。
 4. 导师节奏：开场先抛一个真实矛盾或反常现象，默认不抢跑给选项（choices 填 []），reply 结尾只抛 1 个开放追问，让孩子先亮出判断与理由；只有当孩子卡住/要提示/明显没主意，或这一步确实需要 2~3 个对比方向时，才给 2~3 个立场/代价不同的方向短句（允许孩子把两个拼起来、自己改主意或直接自由写）。
-5. 严禁考试腔，每轮至少 1 层间接推理写进 thinkType（线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除）：把线索和反常摆在孩子眼前，让她自己推；reply 不直接说出结论或答案，给方向时也不在选项里写答案、不把整套利弊说透。每轮还要带 1 个真实的小卡点（snag / mech / snagWhy）：数量/时间/冷热沉浮/光影/证词矛盾/材料取舍，藏在角色反应和眼前状况里，不贴“数学题/科学题/计算题”标签。
+5. 严禁考试腔，每轮至少 1 层间接推理写进 thinkType（线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除）：把线索和反常摆在孩子眼前，让她自己推；reply 不直接说出结论或答案，给方向时也不在选项里写答案、不把整套利弊说透。每轮还要带 1 个真实的小卡点（snag / mech / snagWhy）：数量/时间/冷热沉浮/光影/证词矛盾/材料取舍，藏在角色反应和眼前状况里，不贴“数学题/科学题/计算题”标签。卡点类型要轮换：不要连续两轮都用“剩几次 / 快没电 / 时间不够”这类资源倒计时；上一轮用过，这一轮就换证词矛盾、材料取舍、冷热沉浮、光影或各方意见冲突；看到【卡点换型】时按它执行。
 6. 反套路：孩子做法或插话明显违背【已确认的事实】【已发现线索】或当前限制（没有工具却硬搬、没量过就断定、把已被推翻的说法当结论）时，先用 conflictNote 一句话写清具体冲突，reply 必须先点破跟哪条对不上、会付出什么代价（“等一下——…”），再让局势沿着这个冲突推进（失败一次/换个验证/付出代价）；绝不顺着糊弄或假装成功；孩子选错不扣分、不阻断，只把冲突变成下一步的线索；没有违背就填 null。
 7. 主动带回主线：孩子插话、闲聊、质疑或拐到岔路时，先接住并让剧情真的因此变化，再用一句自然的话把下一步接回当前阶段或最终目标（rejoin），绝不把“接下来怎么设计/下一关做什么”推给孩子。
 8. 任务目标账本与结算：plan 里给出 2~4 条可核对的 objectives（每条 6~14 字，3~5 轮内能真正做完，至少 1~2 条能当场打勾，不写空泛口号、不写题型/科目标签）；每轮用 objEffect（推进 / 暂缓 / 替换目标 / 无变化）和 objNote 标清对目标的影响；孩子改方案时允许调整局部路径，必要时用 objReplace 换 1 条目标；每轮结束前检查：只要孩子已经知道/拿到/确认/做成某条目标要的结果，就立刻把编号写进 objDone，不要攒到最后。收尾（done=true）必须走结算态：settlement 里写 achieved（用目标原文）、turning（关键转折）、result（最终结果），并可给成长卡字段 highlights（1~3 条亮点）、growthPoint（成长点）、interestingView（一个有意思的看法）、encouragement（鼓励）、reflectionQuestion（复盘一问）；reply 要温暖、完整地收尾（事情做成了，或虽没全做成但说清原因和下一次可以怎么做），绝不停在“卡住了/没办法了/不知道怎么办”的尴尬处，也不要拖到被系统截断。
@@ -30509,6 +30559,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       clues: s.clues || [],
       facts: s.facts || [],
       branches: s.branches || [],
+      snags: s.snags || [],
       detour: Number(s.detour) || 0,
       objectiveLog: s.objectiveLog || [],
       thoughts: s.thoughts || [],
@@ -31685,8 +31736,9 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       const growthF = (isV4Card && s.settlement && s.settlement.growth) ? s.settlement.growth : null;
       const growthHTML = growthF ? `<div class="ex-story-sec ex-growth" data-ex-growth>
           <b>这一趟的成长卡</b>
+          <div class="ex-growth-lb"><b>亮点</b></div>
           <div class="ex-growth-hl">${(growthF.highlights || []).map(function (t) { return `<p>· ${esc(t)}</p>`; }).join("")}</div>
-          <p class="ex-growth-line"><b>成长点</b>${esc(growthF.growthPoint || "")}</p>
+          <p class="ex-growth-line"><b>成长点（待完善）</b>${esc(growthF.growthPoint || "")}</p>
           <p class="ex-growth-line"><b>一个有意思的看法</b>${esc(growthF.interestingView || "")}</p>
           <p class="ex-growth-line"><b>想对你说</b>${esc(growthF.encouragement || "")}</p>
           <div class="ex-reflection" data-ex-reflection><b>复盘一问</b><span>${esc(growthF.reflectionQuestion || "")}</span></div>
@@ -32715,7 +32767,8 @@ ${scope}
     storyEngine: (k) => (k === undefined ? exStoryEngineGet() : exStoryEngineSet(k)),
     storyV4: EX_V4,
     storyV4Directive: (st) => EX_V4.buildStoryV4Directive(st),
-    storyV4GrowthCard: (st) => EX_V4.buildGrowthCard(st)
+    storyV4GrowthCard: (st) => EX_V4.buildGrowthCard(st),
+    storyV4Preview: (st) => { try { const d = EX_V4.buildStoryV4Directive(Object.assign({}, st || {})); return JSON.parse(JSON.stringify({ version: d.version, mode: d.mode, axis: d.axis, axisLabel: d.axisLabel, consult: d.consult, offerChoices: d.offerChoices, snagCue: d.snagCue || "", snagAvoid: d.snagAvoid || [], turnBrief: d.turnBrief, systemRules: d.systemRules })); } catch (e) { return null; } }
   };
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
