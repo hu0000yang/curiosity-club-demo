@@ -29100,7 +29100,14 @@ ${scope}`;
   }
 
   /* =====================================================================
-     故事搭建 + 动态任务蓝图实时剧场（2026-12-23 v3.7）
+     故事搭建 + 动态任务蓝图实时剧场（2026-12-23 v3.8）
+     v3.8（在 v3.7 之上加「目标账本补勾对齐 + 高档思维轮换 + 反套路」）：
+     - 收尾补勾对齐：done 轮在 objDone / settlement.achieved 之后，按本局 facts/clues + 最终 reply 语义
+       对高置信度落地目标轻量补记（最多 2 条，不强行凑满；未真正触及的角色/线索仍留在“下次还可以做”）。
+     - 高档（第 3 档）非开场 brief 附带最近 2 轮 thoughts.kind，提醒在 逆向排除 / 顺序推算 / 反常归因 间轮换。
+     - 反套路：孩子做法明显违背事实/线索/限制时，模型先写 conflictNote、reply 先点破冲突/代价再推进。
+     - 保留 v3.7 思维转化/目标账本/结算闭环、v3.6 卡点/三档难度/语音降级、草稿防抖、礼物闭环。
+     ---------------------------------------------------------------------
      v3.7（在 v3.6 之上加「思维转化强化」+「任务目标账本与结算闭环」）：
      - 思维转化：每轮至少 1 层间接推理（线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除），写进 thinkType；
        reply 与选项都不直接给答案、不把利弊说透；选项 10~20 字行动短句，至少 1 个带验证/排除意图。
@@ -29121,7 +29128,7 @@ ${scope}`;
        （每局最多 1 件/立刻进背包/结束时沉淀 qq.v2.storyGifts/下局默认不勾选手动勾）、离线示例明确标注、
        旧 plan/quest 机制保留为休眠代码。
      ===================================================================== */
-  var EX_STORY_VER = "v3.7";
+  var EX_STORY_VER = "v3.8";
   var EX_STORY_MIC_NOTE = "";
   var EX_STORY_MIC_ST = null;
   var EX_STORY_DEFAULT_COUNT = 4;
@@ -29238,7 +29245,7 @@ ${scope}`;
     ].join("\n");
   }
   /* 选项是否带“验证/排除”意图（只记录不拒稿） */
-  var EX_LIVE_VERIFY_RE = /(验证|排除|试探|对照|对比|比对|比一比|比着|核对|确认|查清|弄清|分辨|对不对|测|量|数一数|称|算一算|试|查一查|听一听|敲一敲|照一照|摸一摸|掂一掂|看.{0,10}(会不会|是不是|能不能|哪|多|准|有没有|跟不跟|响不响|变不变|涨不涨|缩不缩|爬不爬|动不动|亮不亮|松不松|滑不滑|沉不沉|烫不烫|凉不凉|热不热|开不开|停不停|稳不稳|空不空|往哪|是啥|是什么)|比.{0,10}(谁|哪|更|快|慢|多|少|高|低|先)|再决定|才决定)/;
+  var EX_LIVE_VERIFY_RE = /(验证|排除|试探|对照|对比|比对|比一比|比着|核对|确认|查清|弄清|分辨|对不对|测|量|数一数|称|算一算|试|查一查|听一听|敲一敲|照一照|摸一摸|掂一掂|记下|记一记|标记|比划|看.{0,10}(会不会|是不是|能不能|哪|多|准|有没有|跟不跟|响不响|变不变|涨不涨|缩不缩|爬不爬|动不动|亮不亮|松不松|滑不滑|沉不沉|烫不烫|凉不凉|热不热|开不开|停不停|稳不稳|空不空|往哪|从哪|是啥|是什么|高不高|低不低|冒不冒|跑不跑|躲不躲)|问.{0,12}(吗|是不是|为什么|哪|有没有|什么|谁|几)|找.{0,8}(有没有|哪|什么)|比.{0,10}(谁|哪|更|快|慢|多|少|高|低|先)|再决定|才决定)/;
   function exLiveOptVerify(t) { return EX_LIVE_VERIFY_RE.test(String(t || "")); }
   /* 选项是否像“把答案/利弊说透”的剧透句（只记录不拒稿） */
   var EX_LIVE_SPOILER_RE = /(正确答案|答案是|应该选|选这个就|肯定能|一定能|保证能|准没错|这样就能|就能解决|肯定行)/;
@@ -29294,6 +29301,110 @@ ${scope}`;
     const objs = (plan && Array.isArray(plan.objectives)) ? plan.objectives : [];
     const done = objs.filter(function (o) { return o && o.done; }).length;
     return { total: objs.length, done: done };
+  }
+
+  /* ========== v3.8 高档思维轮换 / 反套路 / 收尾目标补勾对齐 ========== */
+  /* 最近 2 轮思维类型（不含本轮）：供高档 brief 注入轮换提醒与测试核对 */
+  function exLiveThinkRotateInfo(thoughts) {
+    const arr = (Array.isArray(thoughts) ? thoughts : []).filter(function (x) { return x && x.kind; });
+    const last2 = arr.slice(-2).map(function (x) { return { round: Number(x.round) || 0, kind: String(x.kind), opening: !!x.opening }; });
+    const kinds = last2.map(function (x) { return x.kind; });
+    const same2 = kinds.length === 2 && kinds[0] === kinds[1];
+    const prev = kinds.length ? kinds[kinds.length - 1] : "";
+    return { last2: last2, kinds: kinds, same2: same2, prev: prev, repeatCross: same2 && prev === "线索交叉验证" };
+  }
+  function exStoryRotateText(thoughts) {
+    const info = exLiveThinkRotateInfo(thoughts);
+    const recent = info.last2.length ? info.last2.map(function (x) { return (x.opening ? "开场" : "第" + x.round + "轮") + "「" + x.kind + "」"; }).join(" → ") : "暂无";
+    let line = "【思维轮换（高档必做）】最近两轮的思维类型：" + recent + "。";
+    if (info.same2 && info.repeatCross) {
+      line += "已经连续两轮用「线索交叉验证」了——这一轮请换用「逆向排除 / 顺序推算 / 反常归因」中的一种（优先选最贴合当前情节的），thinkType 不要再写“线索交叉验证”；换类型时仍要自然贴合当前卡点，不要硬套。";
+    } else if (info.same2) {
+      line += "已经连续两轮用「" + info.prev + "」了——这一轮请从另外几种（线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除）里挑一个最贴合当前情节的，thinkType 不要连续第 3 轮写同一类。";
+    } else if (info.prev) {
+      line += "这一轮优先换一种与上一轮「" + info.prev + "」不同的思维类型，尽量在「逆向排除 / 顺序推算 / 反常归因」之间轮换，避免连续多轮只用“线索交叉验证”；换类型时仍要自然贴合当前卡点。";
+    } else {
+      line += "这一轮请从「逆向排除 / 顺序推算 / 反常归因」里挑一种最贴合当前情节的，避免连续多轮只用“线索交叉验证”。";
+    }
+    return line;
+  }
+  /* 目标文本 → 动作类型（决定“已落地”需要什么证据，避免只提角色名就误补勾） */
+  function exLiveObjActionKind(text) {
+    const t = String(text || "");
+    if (/(问|打听|聊|探听|了解|采访)/.test(t) && !/(问题|问路)/.test(t)) return "ask";
+    if (/(查清|弄清|搞清|看清|弄明白|查明白|搞明白|弄懂|看懂|明白|验证|确认|证实|排查|分辨|辨清)/.test(t)) return "figure";
+    if (/(找到|寻找|寻到|搜寻|定位|摸清|发现)/.test(t)) return "find";
+    if (/(测|量|数|算|称|比|观察|记录|记下|判断)/.test(t)) return "measure";
+    if (/(修|拧|装|搭|做|完成|送|带|接|救|打开|让|使|恢复|解决|通过|走过|安|放|调|对齐|复原|弄好|做成|出声|开口)/.test(t)) return "make";
+    return "other";
+  }
+  /* 目标关键词：按动作/虚词切分后取 2 字切片（去掉过于泛化的词，避免凑数误补） */
+  var EX_LIVE_OBJ_GENERIC = ["什么", "怎么", "哪里", "为什么", "是否", "一下", "起来", "出来", "下去", "上去", "可以", "能够", "需要", "应该", "到底", "究竟", "最后", "最终", "成功", "真正", "办法", "方法", "东西", "事情", "问题", "线索", "关键", "顺序", "时间", "位置", "地方", "原因", "结果", "情况", "它们", "他们", "她们", "那个", "这个", "一个", "两个", "几个", "自己", "一起", "然后", "接着", "已经", "还是", "或者", "但是", "因为", "所以", "如果", "就是", "不是", "没有", "不能", "一定", "可能", "重新", "慢慢", "轻轻", "一直", "所有", "全部"];
+  var EX_LIVE_OBJ_SPLIT_RE = /(?:查清|弄清|搞清|看清|搞明白|弄明白|看明白|查明白|找到|寻找|问出|问清|测出|量出|数出|算出|称出|修好|弄好|做好|完成|确认|验证|发现|摸清|记住|记下|学会|听出|看出|解决|打开|恢复|让|使|把|的|了|和|与|跟|在|到|什么|怎么|哪里|为什么|是否|一下|起来|出来|下去|上去|可以|能够|需要|应该|到底|究竟|最后|最终|真正|重新|安全|顺利|成功)/;
+  function exLiveObjTerms(text) {
+    const t = String(text || "").replace(/[\s，。！？、；：""''（）()?!.,~～…—\-·「」『』《》\/]/g, "");
+    const parts = t.split(EX_LIVE_OBJ_SPLIT_RE);
+    const terms = [];
+    const add = function (x) { if (x && x.length >= 2 && EX_LIVE_OBJ_GENERIC.indexOf(x) < 0 && terms.indexOf(x) < 0) terms.push(x); };
+    parts.forEach(function (p0) {
+      const p = String(p0 || "").trim();
+      if (p.length < 2) return;
+      if (p.length <= 4) add(p);
+      for (let i = 0; i < p.length - 1; i++) add(p.slice(i, i + 2));
+    });
+    return terms;
+  }
+  /* 不同动作类型需要的“已落地”证据（语义线索词） */
+  var EX_LIVE_OBJ_CUE = {
+    ask: /(问了|问过|问他|问她|问它|打听|追问|告诉|回答|承认|透露|描述|讲起|聊起|说起|提到|见过|怪事|经历|问出|问清|分享|倾诉)/,
+    figure: /(原来|因为|所以|正是|证实|证明|说明|发现|原因|结果|盖住|弄乱|对不上|对上了|解开了|搞清|弄清|查清|明白|秘密|其实|找到了|看懂了|清楚了)/,
+    find: /(找到|找到了|发现|原来|就在|藏在|露出|出现|浮现|来源|来自|就在这儿|定位|寻到|原来是你|在这儿|后面)/,
+    make: /(修好|拧紧|按回|恢复|不滴|不响|响了|出声|开口|成功|终于|重新|解决|完成|走过|通过|送到|搭好|装好|做好|搞定|成了|复原|对齐|打开|救出|接上|放回|归位|好了|亮起|走通)/,
+    measure: /(测出|量出|量了|数了|算出|称出|比对|对比|结果|读数|数字|刻度|高出一截|高出|多出|少了|温差|宽度|长度|记录|记下|一截|一格|几秒)/,
+    other: /(原来|发现|成功|终于|完成|解决|找到|做好|搞清|弄清)/
+  };
+  function exLiveObjCue(kind, corpus) {
+    const re = EX_LIVE_OBJ_CUE[kind] || EX_LIVE_OBJ_CUE.other;
+    return re.test(String(corpus || ""));
+  }
+  /* 单条目标补勾置信度：动作/结果证据 + 目标关键词命中；只认高置信度组合 */
+  function exLiveBackfillScore(objText, ctx) {
+    const c = ctx || {};
+    const facts = Array.isArray(c.facts) ? c.facts : [];
+    const clues = Array.isArray(c.clues) ? c.clues : [];
+    const reply = String(c.reply || "");
+    const st = c.settle || {};
+    const stText = [String(st.result || ""), String(st.turning || ""), (Array.isArray(st.achieved) ? st.achieved : []).join("；")].join("；");
+    const corpusAll = facts.join("；") + "；" + clues.join("；") + "；" + reply + "；" + stText;
+    const corpusReply = reply + "；" + stText;
+    const corpusFacts = facts.join("；") + "；" + clues.join("；");
+    const terms = exLiveObjTerms(objText);
+    const hits = terms.filter(function (t) { return corpusAll.indexOf(t) >= 0; });
+    const hitReply = hits.filter(function (t) { return corpusReply.indexOf(t) >= 0; });
+    const hitFacts = hits.filter(function (t) { return corpusFacts.indexOf(t) >= 0; });
+    const kind = exLiveObjActionKind(objText);
+    const cueOk = exLiveObjCue(kind, corpusAll);
+    let ok = false, why = "";
+    if (cueOk && hits.length >= 1) {
+      if (hitReply.length >= 1) { ok = true; why = "动作/结果佐证 + 目标关键词出现在最终回复/结算"; }
+      else if (hits.length >= 2) { ok = true; why = "动作/结果佐证 + 命中 2 个以上目标关键词"; }
+      else if (kind !== "ask" && kind !== "other" && hitFacts.length >= 1) { ok = true; why = "动作/结果佐证 + 目标关键词出现在事实/线索"; }
+    }
+    return { ok: ok, kind: kind, terms: terms, hits: hits, hitReply: hitReply, hitFacts: hitFacts, cueOk: cueOk, why: why };
+  }
+  /* 收尾补勾候选（最多 2 条；不修改传入对象，由调用方落账；不强行凑满 4/4） */
+  var EX_LIVE_BACKFILL_MAX = 2;
+  function exLiveBackfillObjectives(objs, ctx) {
+    const arr = Array.isArray(objs) ? objs : [];
+    const out = [];
+    for (let i = 0; i < arr.length && out.length < EX_LIVE_BACKFILL_MAX; i++) {
+      const o = arr[i];
+      if (!o || o.done) continue;
+      const sc = exLiveBackfillScore(o.text, ctx);
+      if (!sc.ok) continue;
+      out.push({ id: o.id || ("o" + (i + 1)), index: i + 1, text: o.text, kind: sc.kind, hits: sc.hits.slice(), hitReply: sc.hitReply.slice(), cueOk: sc.cueOk, why: sc.why });
+    }
+    return out;
   }
   /* 字符二元组 Dice（离线示例/兼容保留） */
   function exStoryDice(a, b) {
@@ -29612,6 +29723,7 @@ ${scope}`;
 6. 选项要求：每轮给 3~4 个行动短句，每个 10~20 字（连标点最多 22 字，超过 22 字就是不合格，删掉修饰词只留「做法＋代价/验证」主干），且都要是“带代价或验证目的的方案”——要付出什么代价（耗掉 1 次机会/用掉一截绳子/多花一点时间/放弃另一样）或为了验证什么（先试一小块/两样对照着比/换一样排除掉）。至少 1 个选项明确带“验证/排除”意图（如“先试一小块看会不会…”“换一样对照，看能不能排除…”）。用直白口语把代价或验证写出来（如“但会…”“只能…”“先…再…”“比一比”“试一下”“看它会不会…”）。不要空洞的“看一看/问一问/劝一劝/想一想”，不要长句说教，不要只给猜测或判断题。
 7. 礼物规则：整趟冒险最多送出 1 件有故事感的小礼物（放在合适的契机），若背景提示“本趟已发过礼物”或已带入百宝箱礼物，则不再重复发新礼物。
 8. 任务目标账本与结算：plan 里给出 2~4 条可核对的 objectives（每条 6~14 字，按这一趟 3~5 轮能做的量来定，至少 1~2 条是 2~4 轮内能当场打勾的小目标，如“测出哪边水温高 / 问出吱吱见过什么 / 找到洞里会动的东西”；不要全写成“让老树重新出声”这种要到最后才见分晓的大目标，不写空泛口号）；每轮用 objEffect（推进 / 暂缓 / 替换目标）和 objNote 明确标注本轮对孩子目标的影响；孩子插话或改方案时允许调整局部路径，但要把影响标清楚，必要时用 objReplace 替换其中 1 条目标；每轮结束前都检查：只要这一轮孩子已经知道/拿到/确认/做成了某条目标要的结果，就算达成，立刻把编号写进 objDone（如 ["o2"]），不要因为后面还有事就不标，也不要攒到最后才补。收尾（done=true）必须走结算态：在 settlement 里总结达成的目标（achieved 用目标原文）、关键转折与最终结果，reply 要是一个温暖、完整、有结果的收尾（事情做成了），绝不停在“卡住了/没办法了/不知道怎么办”的尴尬处；也不要拖到被系统截断。
+9. 反套路：先点破冲突/代价，再推进：如果孩子选的做法或插话明显违背【已确认的事实】【已发现线索】或当前限制（例如没有工具却硬搬、没量过就断定、把已被推翻的说法当结论），reply 必须先具体点出跟哪条事实/线索/限制对不上、会付出什么代价（“等一下——…”），再让故事沿着这个冲突往下走（失败一次/换个验证/付出代价），绝不顺着孩子糊弄过去、也不许假装做到了；孩子选错不扣分、不阻断，只把冲突变成下一步的线索。没有违背就正常推进，conflictNote 填 null。
 
 【第一轮：先规划动态任务蓝图，再开场】
 第一次回答时，先在心里为这一趟设计一份简洁的动态任务蓝图（不是写死的固定剧情，后面可以随孩子改变），并和开场一起返回：
@@ -29627,6 +29739,8 @@ ${scope}`;
 - 先接住孩子刚才的话，让剧情、事实、线索真的随之变化；
 - 如果孩子只是闲聊、质疑或拐到岔路，先用一小段回应他，再用一句自然的话把下一步带回当前阶段或主线（rejoin 写这句话；没有岔路就填 null）；
 - 每轮必须安排 1 层间接推理（写进 thinkType）：线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除；把线索或反常之处摆在孩子眼前，让他自己推，不直接说答案；
+- 高档（第 3 档）注意思维类型轮换：背景出现【思维轮换（高档必做）】时，按最近两轮的 thinkType 换用「逆向排除 / 顺序推算 / 反常归因」里最贴合的一种，尽量别连续多轮只写“线索交叉验证”；
+- 反套路：如果孩子刚才的做法或插话明显违背【已确认的事实】【已发现线索】或本轮 snag 限制，先用 conflictNote 一句话写清具体冲突（没有违背填 null），reply 必须先点破这个冲突/代价再推进，绝不顺着糊弄或假装成功；
 - 每轮必须落地 1 个具体的小卡点：写进 snag（一句话说明限制/冲突），mech 标明类别（数量限制/时间顺序/冷热沉浮/光影/证词矛盾/材料取舍/其他；优先从前面六类里挑最贴近的一类，确实都不像才写“其他”，相邻两轮尽量换不同类别），snagWhy 写下这个卡点背后的道理（给程序记录，不直接念给孩子）；
 - 选项围绕这个卡点来：3~4 个 10~20 字行动短句（连标点最多 22 字，超了就是不合格），至少 2 个带明确代价或验证目的，至少 1 个明确带“验证/排除”意图，绝不写答案、不把利弊说透；
 - 每轮按【任务目标账本】写 objEffect（推进 / 暂缓 / 替换目标）和 objNote（一句话说清本轮对目标的影响；没有变化可不写或写“无变化”）；每轮结束前检查：只要这一轮孩子已经知道/拿到/确认/做成了某条目标要的结果，就算达成，立刻把编号写进 objDone（如 ["o1"] 或 [1]），不要因为后面还有事就不标，也不要攒到最后才补；孩子的改动让某条目标不再适用时，写 objReplace（如 {"index":2,"text":"新目标"}，只换 1 条，总数保持 2~4）；
@@ -29684,6 +29798,7 @@ ${scope}`;
   "objNote": "一句话说明本轮对目标的影响（给程序记录，也便于卡片上标出来）",
   "objDone": ["o1"],
   "objReplace": null,
+  "conflictNote": "若孩子刚才的做法明显违背已确认事实/线索/限制，用一句话写清具体冲突（没有则填 null）",
   "settlement": null,
   "gift": null,
   "usedItemId": null,
@@ -29694,6 +29809,7 @@ ${scope}`;
 - gift 仅在合适时机送出 1 次，格式为 {"name":"物品名","desc":"一句话来历"}，其余轮次填 null。
 - 当故事走到完整小高潮（主要目标做成、事情有了结果，通常在进行到期望幕数前后；互动至少 3 轮）就把 "done" 设为 true，并在同一轮返回 "settlement": {"achieved":["用目标原文写达成的目标"],"turning":"关键转折一句话","result":"最终结果一句话"}；收尾轮把做成的目标同步写进 objDone。不要拖到被系统截断；背景出现【收尾提醒】【收尾门禁】【最后一轮·必须收尾】时按提示收尾；否则 "settlement" 填 null。
 - objDone 用目标编号数组（如 ["o1","o3"]），只写本轮新达成的目标——每轮做成哪条就立刻写进去，不要攒到最后；objReplace 仅在改用新目标时写 {"index":目标编号数字,"text":"新目标（6~14字）"}，其余填 null。
+- conflictNote 只在孩子做法明显违背事实/线索/限制时写（如“没有梯子却要直接跳下深坑”），reply 必须先点破冲突/代价再推进；没有违背填 null。
 - 选项和 reply 里绝不出现“答案是/应该选/肯定能成功”这种把答案或利弊说透的话。`;
 
   /* 动态任务蓝图归一化：3~5 个阶段（与期望节奏一致）；模型没给/给少了用通用阶段补齐，不写死任何主题 */
@@ -29794,10 +29910,12 @@ ${scope}`;
       lines.push("【任务目标账本】" + objsL.map(function (o, i) { return "目标" + (i + 1) + "「" + o.text + "」" + (o.done ? "（已达成·第" + (o.doneRound || 0) + "轮）" : "（未达成）"); }).join("；") + "；进度：目标 " + oStL.done + "/" + oStL.total);
       const objsRecent = Array.isArray(session.objectiveLog) ? session.objectiveLog.slice(-3) : [];
       if (objsRecent.length) lines.push("【最近的目标影响】" + objsRecent.map(function (x) { return "第" + x.round + "轮 " + x.effect + (x.note ? "（" + x.note + "）" : ""); }).join("；"));
+      if (tier.tier >= 3) lines.push(exStoryRotateText(session.thoughts));
       lines.push("【已确认的事实】" + (facts.length ? facts.join("；") : "暂无"));
       lines.push("【孩子带来的岔路/改动】" + (branches.length ? branches.map(function (b) { return "第" + b.round + "轮：" + b.note; }).join("；") : "暂无"));
       lines.push("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个 10~20 字选项里至少 2 个是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不要空洞的“看一看/问一问/劝一劝”，不写答案、不把利弊说透。");
       lines.push("【本轮目标影响标注】本轮必须写 objEffect（推进 / 暂缓 / 替换目标；确实没有变化可不写或写“无变化”）和 objNote（一句话说明对孩子目标的影响）；本轮达成的目标写进 objDone（如 [\"o1\"] 或 [1]）；孩子的改动让某条目标不再适用时写 objReplace（如 {\"index\":2,\"text\":\"新目标\"}，只换 1 条，总数保持 2~4）。");
+      lines.push("【反套路提醒】如果孩子刚才选的做法或插话明显违背【已确认的事实】【已发现线索】或本轮/当前阶段的限制（如没有工具却要硬搬、没量过却断定哪边更烫、把已确认不成立的说法当结论），reply 必须先具体点出跟哪条对不上、会付出什么代价（“等一下——…”），再让故事沿着这个冲突推进（失败一次/换个验证/付出代价），绝不顺着糊弄或假装成功；孩子选错不扣分、不阻断，只把冲突变成下一步的线索；没有违背就正常推进，conflictNote 填 null。");
       const roundNext = (Number(session.round) || 0) + 1;
       const tgt = Number(count) || 4;
       lines.push("【目标达成检查】每轮结束前检查：这一轮把【任务目标账本】里的哪条目标真正做成了？做成几条就立刻把编号写进 objDone（如 [\"o2\"]），不要攒到最后才补；收尾轮把做成的目标全部写进 objDone 或 settlement.achieved（用目标原文），别把没做完的写成达成。");
@@ -29893,9 +30011,9 @@ ${scope}`;
     if (isOpening) {
       out.push("【现在请直接开场】" + last.content);
     } else if (finalRound) {
-      out.push("【孩子刚才说/做了】" + last.content + "\n【最终轮·只做收尾】这是这一趟的最后 1 轮，不要再留悬念、不再抛新卡点或新问题：reply 直接收束成完整结局（说清事情的结果，再给一句温暖的收尾），done 必须为 true，settlement 必须给出 achieved（用【任务目标账本】里的目标原文，列出真正做成的目标）、turning、result；把做成的目标同步写进 objDone；stageDone 可设为 true；choices 可为空；只输出 JSON。");
+      out.push("【孩子刚才说/做了】" + last.content + "\n【最终轮·只做收尾】这是这一趟的最后 1 轮，不要再留悬念、不再抛新卡点或新问题：reply 直接收束成完整结局（说清事情的结果，再给一句温暖的收尾），done 必须为 true，settlement 必须给出 achieved（用【任务目标账本】里的目标原文，列出真正做成的目标）、turning、result；把做成的目标同步写进 objDone；若孩子的做法违背已确认事实/线索/限制，reply 也要先点破冲突/代价再收束并写 conflictNote；stageDone 可设为 true；choices 可为空；只输出 JSON。");
     } else {
-      out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情、事实、线索真的因此发生变化；如果孩子只是闲聊、质疑或拐到岔路，回应后请用一句自然的话把下一步带回当前阶段或主线（rejoin），不要问孩子“接下来怎么设计/下一关做什么”；这一轮必须带 1 个具体的小卡点（snag + mech + snagWhy），至少 1 层间接推理写进 thinkType，3~4 个 10~20 字选项里至少 2 个是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不写答案；按【任务目标账本】写 objEffect / objNote / objDone（必要时 objReplace），做成的目标本轮就写进 objDone；背景有【收尾提醒】【收尾门禁】【最后一轮·必须收尾】时按提示收尾，done 轮同时给 settlement（achieved 用目标原文）；选项每条连标点不超过 22 字；只输出 JSON。");
+      out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情、事实、线索真的因此发生变化；如果孩子只是闲聊、质疑或拐到岔路，回应后请用一句自然的话把下一步带回当前阶段或主线（rejoin），不要问孩子“接下来怎么设计/下一关做什么”；这一轮必须带 1 个具体的小卡点（snag + mech + snagWhy），至少 1 层间接推理写进 thinkType，3~4 个 10~20 字选项里至少 2 个是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不写答案；按【任务目标账本】写 objEffect / objNote / objDone（必要时 objReplace），做成的目标本轮就写进 objDone；若孩子刚才的做法明显违背【已确认的事实】【已发现线索】或限制，先用 conflictNote 写清冲突并在 reply 里先点破、给出代价再推进，不顺着糊弄；背景有【收尾提醒】【收尾门禁】【最后一轮·必须收尾】时按提示收尾，done 轮同时给 settlement（achieved 用目标原文）；选项每条连标点不超过 22 字；只输出 JSON。");
     }
     return out.join("\n");
   }
@@ -29924,6 +30042,7 @@ ${scope}`;
       branches: s.branches || [],
       detour: Number(s.detour) || 0,
       objectiveLog: s.objectiveLog || [],
+      thoughts: s.thoughts || [],
       settlement: s.settlement || null,
       gifts: s.gifts || [],
       carriedGift: exStoryCarriedGift(e),
@@ -30022,6 +30141,9 @@ ${scope}`;
       const tx = exStoryClean(rpRaw[1], 24);
       if (isFinite(ix) && ix >= 1 && tx.length >= 2) objReplace = { index: Math.floor(ix), text: tx };
     }
+    /* v3.8 反套路：孩子做法明显违背事实/线索/限制时，模型写清具体冲突（没有则 null） */
+    const clashRaw = obj.conflictNote || obj.clash || "";
+    const conflictNote = clashRaw && String(clashRaw).trim() ? exStoryClean(clashRaw, 60) : null;
     /* v3.7 收尾结算（仅 done 轮使用；缺字段由 exLiveApplyTurn 兜底） */
     const stRaw = obj.settlement || obj.settle || null;
     let settle = null;
@@ -30056,6 +30178,7 @@ ${scope}`;
       objNote: objNote,
       objDone: objDone,
       objReplace: objReplace,
+      conflictNote: conflictNote,
       settle: settle,
       stageDone: Boolean(obj.stageDone),
       gift: gift,
@@ -30455,7 +30578,7 @@ ${scope}`;
       }
     }
     /* v3.7 目标账本：本轮对目标的影响（推进 / 暂缓 / 替换目标 / 无变化）+ 达成目标 + 替换目标；程序兜底不缺字段 */
-    let objEffNow = "", objNoteNow = "", objDoneTexts = [], objReplaced = null;
+    let objEffNow = "", objNoteNow = "", objDoneTexts = [], objReplaced = null, objBackfillNow = [];
     const planO = (s.plan && Array.isArray(s.plan.stages) && s.plan.stages.length) ? s.plan : exLivePlanOf(s);
     s.plan = planO;
     const objsO = exLiveEnsureObjectives(planO);
@@ -30491,9 +30614,27 @@ ${scope}`;
           rp0.text = turn.objReplace.text; rp0.done = false; rp0.doneRound = 0;
         }
       }
+      /* v3.8 收尾补勾对齐：保留 objDone / settlement.achieved 优先权后，对高置信度已落地目标轻量补记（最多 2 条，不强行凑满 4/4） */
+      if (turn.done) {
+        const bfCtx = {
+          facts: (s.facts || []).concat(turn.fact ? [turn.fact] : []),
+          clues: (s.clues || []).concat(turn.clue ? [turn.clue] : []),
+          reply: turn.reply || "",
+          settle: turn.settle || null
+        };
+        exLiveBackfillObjectives(objsO, bfCtx).forEach(function (b) {
+          const o = objsO[b.index - 1];
+          if (o && !o.done) {
+            o.done = true; o.doneRound = Number(s.round) || 0; o.doneBy = "backfill";
+            objDoneTexts.push(o.text);
+            objBackfillNow.push(b);
+          }
+        });
+      }
       objEffNow = turn.objEffect || "";
       if (!objEffNow) objEffNow = (turn.stageDone || objDoneTexts.length) ? "推进" : (objReplaced ? "替换目标" : (turn.branch ? "暂缓" : "无变化"));
       if (objReplaced && objEffNow !== "替换目标") objEffNow = "替换目标";
+      if (objBackfillNow.length && objEffNow === "无变化") objEffNow = "推进";
       objNoteNow = String(turn.objNote || "").trim();
       if (!objNoteNow) {
         if (objReplaced) objNoteNow = "目标换成「" + objReplaced.to + "」";
@@ -30503,7 +30644,7 @@ ${scope}`;
       }
       if (objReplaced && objNoteNow.indexOf(objReplaced.to) < 0) objNoteNow = (objNoteNow ? objNoteNow + " " : "") + "（「" + objReplaced.from + "」→「" + objReplaced.to + "」）";
       objNoteNow = exStoryClean(objNoteNow, 90);
-      const objRec = { round: Number(s.round) || 0, effect: objEffNow, note: objNoteNow, done: objDoneTexts.slice(), replace: objReplaced, at: nowIso };
+      const objRec = { round: Number(s.round) || 0, effect: objEffNow, note: objNoteNow, done: objDoneTexts.slice(), replace: objReplaced, backfill: objBackfillNow.slice(), at: nowIso };
       s.objectiveLog = (s.objectiveLog || []).concat([objRec]).slice(-24);
     }
     const thinkNow = turn.thinkType || null;
@@ -30514,13 +30655,14 @@ ${scope}`;
       clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null,
       snag: turn.snag || null, mech: turn.mech || null,
       thinkType: thinkNow, optStats: turn.optStats || null,
-      objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced,
+      objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(),
+      conflictNote: turn.conflictNote || null,
       stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : null, usedItemId: turn.usedItemId || null,
       done: !!turn.done, at: nowIso
     });
     s.chatLog = s.chatLog.slice(-60);
     s.scene = turn.scene || s.scene || "";
-    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, snag: turn.snag || null, mech: turn.mech || null, snagWhy: turn.snagWhy || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening, settle: null };
+    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, snag: turn.snag || null, mech: turn.mech || null, snagWhy: turn.snagWhy || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening, settle: null };
     if (turn.clue && typeof turn.clue === "string") {
       const cl = exStoryClean(turn.clue, 40);
       if (cl && (s.clues || []).indexOf(cl) < 0) s.clues = (s.clues || []).concat([cl]).slice(-12);
@@ -30584,7 +30726,7 @@ ${scope}`;
       }
     }
     if (!isOpening) {
-      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, snag: turn.snag || null, mech: turn.mech || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
+      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, snag: turn.snag || null, mech: turn.mech || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
     }
     s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle";
     if (turn.done) {
@@ -30602,7 +30744,7 @@ ${scope}`;
       }
       let result = sl.result || "";
       if (!result) result = achF.length ? ("这一趟做成了：" + achF.join("、") + "。") : (turn.reply || "这一趟把线索摸清了，事情暂时告一段落。");
-      s.settlement = { achieved: achF, missed: miss, turning: exStoryClean(turning, 90), result: exStoryClean(result, 100), at: nowIso };
+      s.settlement = { achieved: achF, missed: miss, turning: exStoryClean(turning, 90), result: exStoryClean(result, 100), backfilled: objBackfillNow.map(function (b) { return b.text; }), at: nowIso };
       if (s.current) s.current.settle = s.settlement;
       s.phase = "done"; s.done = true; s.doneAt = nowIso;
       const title = (s.story && s.story.title) || (s.build && s.build.theme) || "";
@@ -31992,7 +32134,10 @@ ${scope}
     storyMicNote: () => (typeof EX_STORY_MIC_NOTE === "string" ? EX_STORY_MIC_NOTE : ""),
     storyOptStats: (opts) => exLiveOptStats(opts),
     storyOptVerify: (t) => exLiveOptVerify(t),
-    storyThinkText: () => exStoryThinkText()
+    storyThinkText: () => exStoryThinkText(),
+    storyRotateText: (th) => exStoryRotateText(th),
+    storyObjTerms: (t) => exLiveObjTerms(t),
+    storyBackfill: (objs, ctx) => exLiveBackfillObjectives(objs, ctx)
   };
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
