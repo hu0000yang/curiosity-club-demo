@@ -9212,6 +9212,15 @@ select.input {
 .ex-settle-miss { color: var(--ink-soft); background: #fff; border: 1px dashed var(--line); }
 .ex-settle-turning, .ex-settle-result { margin: 5px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
 .ex-settle-turning > b, .ex-settle-result > b { display: inline-block; margin-right: 5px; font-size: 12px; color: var(--ink-faint); font-weight: 600; }
+/* ===== 故事闯关 v4：决策推演 / 开放追问 / 成长卡 ===== */
+.ex-v4-open { margin: 8px 0 2px; padding: 7px 10px; font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); background: var(--cream); border: 1px dashed var(--line-strong); border-radius: 10px; }
+.ex-b-modes { flex-wrap: wrap; }
+.ex-growth { padding: 9px 11px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: #fff; }
+.ex-growth-hl p { margin: 3px 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.ex-growth-line { margin: 5px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.ex-growth-line > b, .ex-reflection > b { display: inline-block; margin-right: 5px; font-size: 12px; color: var(--ink-faint); font-weight: 600; }
+.ex-reflection { margin-top: 8px; padding: 7px 9px; font-size: 13px; line-height: 1.6; color: var(--pink-deep); background: var(--pink-soft); border-radius: 10px; }
+.ex-reflection span { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -29098,9 +29107,311 @@ ${scope}`;
     if (e) { e.configNeeded = true; e.fail = false; e.failWhy = ""; e.failure = null; e.requestState = "idle"; fsSave(); }
     exPaint();
   }
+/* =====================================================================
+   work/ex_story_v4_engine.js —— 兴趣世界 v4 决策引擎（纯函数，零外部依赖）
+   定位：决策主线（冒险推理 × 思辨决策）+ 知识盘算作参谋（数学 / 科学 / 英语）
+   - 主轴：孩子决定往哪走、保谁、改什么、愿付什么代价；
+   - 知识是工具不是目的：只在需要盘算时自然调出，答对只帮她看清局势或省下成本，
+     最终拍板和后果由她的选择承担，不把选项锁死成单选题；
+   - 节奏：开场先抛真实矛盾，默认不抢跑给满屏选项；孩子卡住/需要对比时才给 2~3 个方向
+     （允许自由组合 / 改主意）；结算给成长卡 + 复盘一问。
+   本文件不读写 DOM、不读写存档、不调用模型，可单独测试；宿主（ex_story_v3.js 主循环）
+   通过 EX_V4.* 取指令与成长卡；测试/调试通过 window.__explore.storyV4 访问。
+   ===================================================================== */
+var EX_V4 = (function () {
+  "use strict";
+
+  var VERSION = "v4.0";
+
+  var STORY_V4_MODES = Object.freeze({
+    HYBRID: "hybrid",       // 默认：冒险推理 + 思辨决策融合
+    ADVENTURE: "adventure", // 偏线索/物理/冲突推理
+    DECISION: "decision"    // 偏预算/多方利益/突变权衡
+  });
+  var MODE_VALUES = ["hybrid", "adventure", "decision"];
+  var MODE_LABELS = { hybrid: "综合推演", adventure: "冒险推理", decision: "思辨决策" };
+
+  var THINK_AXES = Object.freeze([
+    "problem_framing",      // 界定真问题（区分喜好与痛点）
+    "tradeoff_coupling",    // 方案联动与副作用
+    "stakeholder_fairness", // 多方利益、公平与少数派
+    "shock_adaptation",     // 条件突变与计划修正
+    "evidence_deduction"    // 线索交叉/逆向排除/归因
+  ]);
+  var AXIS_LABELS = {
+    problem_framing: "界定真问题",
+    tradeoff_coupling: "方案联动与副作用",
+    stakeholder_fairness: "多方利益与公平",
+    shock_adaptation: "条件突变与计划修正",
+    evidence_deduction: "证据推理与排除"
+  };
+  var AXIS_HINTS = {
+    problem_framing: "先帮孩子把“真正要解决的那个问题”和“表面喜好/症状”分开，再问她想先顾哪一头。",
+    tradeoff_coupling: "把两个方案的联动与副作用摆出来：动了这边会牵动哪边，让孩子自己权衡舍什么、保什么。",
+    stakeholder_fairness: "把没出声的一方（同伴、后来的人、资源更少的人）请进局面，让孩子决定怎么分、先保谁。",
+    shock_adaptation: "给一个条件突变（数量变了/时间不够/新情况出现），让孩子修正原计划并说清为什么改。",
+    evidence_deduction: "把线索或反常摆出来，让孩子交叉验证、倒推顺序或逆向排除，而不是直接告诉她原因。"
+  };
+
+  var SUBJECT_CUES = Object.freeze({
+    math: {
+      label: "数学盘算",
+      triggers: ["预算", "元", "块", "钱", "够不够", "剩下", "份", "比例", "几倍", "时间", "分钟", "次", "平均", "间距", "长度", "重量"],
+      promptHint: "把数字变成算盘：算余量、分摊、先后或最坏情况，但不出计算题卡关。"
+    },
+    science: {
+      label: "科学盘算",
+      triggers: ["冷", "热", "烫", "沉", "浮", "软", "硬", "脆", "风", "光", "影", "湿", "干", "导电", "承重", "摩擦", "扩散"],
+      promptHint: "用生活科学解释现象与副作用（如热胀冷缩、承重、遮挡），让孩子用现象做判断。"
+    },
+    english: {
+      label: "英语盘算",
+      triggers: ["牌", "标签", "暗号", "地图", "菜单", "指令", "单词", "字母", "编号", "提示卡", "sign", "label", "code"],
+      promptHint: "仅在情境里有英文线索/标签/暗号时自然带出 1–2 个高频词或短语，帮孩子核对信息。"
+    }
+  });
+  var CONSULT_KEYS = ["math", "science", "english", "none"];
+  var CONSULT_LABELS = { math: "数学盘算", science: "科学盘算", english: "英语盘算", none: "本次不用盘算" };
+
+  function normMode(m) {
+    var v = String(m == null ? "" : m).toLowerCase();
+    return MODE_VALUES.indexOf(v) >= 0 ? v : STORY_V4_MODES.HYBRID;
+  }
+  function modeLabel(m) {
+    return MODE_LABELS[normMode(m)] || MODE_LABELS.hybrid;
+  }
+  function axisLabel(axis) {
+    return AXIS_LABELS[axis] || AXIS_LABELS.tradeoff_coupling;
+  }
+  function axisHint(axis) {
+    return AXIS_HINTS[axis] || AXIS_HINTS.tradeoff_coupling;
+  }
+
+  /**
+   * 轻量判断当前局势最需要哪类学科参谋（只做提示，不强行塞题）
+   */
+  function pickKnowledgeConsult(context) {
+    var c = context || {};
+    var text = [
+      c.theme || "",
+      c.scene || "",
+      c.snag || "",
+      c.lastReply || "",
+      c.childInput || ""
+    ].join(" ");
+
+    var scored = Object.keys(SUBJECT_CUES).map(function (key) {
+      var cfg = SUBJECT_CUES[key];
+      var hits = 0;
+      for (var i = 0; i < cfg.triggers.length; i++) {
+        if (text.indexOf(cfg.triggers[i]) >= 0) hits += 1;
+      }
+      return { key: key, label: cfg.label, hits: hits, hint: cfg.promptHint };
+    });
+
+    scored.sort(function (a, b) { return b.hits - a.hits; });
+    // 英语只在明确有线索/标签词时启用，避免硬塞
+    var chosen = scored.find(function (item) {
+      return item.key === "english" ? item.hits >= 1 : item.hits >= 1;
+    });
+
+    if (!chosen) {
+      return {
+        key: "math",
+        label: SUBJECT_CUES.math.label,
+        hint: "盘一盘资源余量、先后顺序和最坏代价，再决定怎么选。",
+        consultOnly: true,
+        hits: 0,
+        scores: scored.map(function (x) { return { key: x.key, hits: x.hits }; })
+      };
+    }
+    return {
+      key: chosen.key,
+      label: chosen.label,
+      hint: chosen.hint,
+      consultOnly: true,
+      hits: chosen.hits,
+      scores: scored.map(function (x) { return { key: x.key, hits: x.hits }; })
+    };
+  }
+
+  /**
+   * 根据历史轮次与当前冲突，选择下一拍思考轴（避免死板四连击，也避免原地打转）
+   */
+  function selectNextThinkAxis(state) {
+    var st = state || {};
+    var round = Number(st.round) || 0;
+    var historyAxes = Array.isArray(st.historyAxes) ? st.historyAxes.filter(Boolean) : [];
+    var hasShock = Boolean(st.hasShock);
+    var hasConflict = Boolean(st.hasConflict);
+    var mode = normMode(st.mode);
+
+    if (round === 0) return "problem_framing";
+    if (hasConflict) return "tradeoff_coupling";
+    if (hasShock && round >= 2) return "shock_adaptation";
+
+    var last = historyAxes[historyAxes.length - 1] || "";
+    var preferred =
+      mode === STORY_V4_MODES.ADVENTURE
+        ? ["evidence_deduction", "shock_adaptation", "tradeoff_coupling", "problem_framing", "stakeholder_fairness"]
+        : mode === STORY_V4_MODES.DECISION
+          ? ["tradeoff_coupling", "stakeholder_fairness", "shock_adaptation", "problem_framing", "evidence_deduction"]
+          : ["tradeoff_coupling", "evidence_deduction", "stakeholder_fairness", "shock_adaptation", "problem_framing"];
+
+    for (var i = 0; i < preferred.length; i++) {
+      if (preferred[i] !== last) return preferred[i];
+    }
+    return "tradeoff_coupling";
+  }
+
+  /* 孩子这一句像不像“卡住 / 没主意 / 在要提示”（供 shouldOfferChoices 与主循环 stuckCount 共用） */
+  function looksStuck(childInput) {
+    var s = String(childInput == null ? "" : childInput).trim();
+    if (!s) return true;
+    /* 含孩子常见的“我不知道 / 我不懂 / 没想法 / 懵了”等整句口语（可带“我”与语气词），都算卡住 */
+    if (/^(我)?(不知道|随便|算了|嗯|唔|哦|idk|不会|不懂|没想法|懵了|\?+|？+)[呀啊呢吧嘛了的]*$/i.test(s)) return true;
+    if (/(卡住|没思路|想不出|给点提示|给点方向|帮帮我|怎么办|不知道该怎么办|不知道怎么办|你定吧|你决定|听你的|不知道怎么选|该选哪个|没想法|懵了)/.test(s)) return true;
+    return false;
+  }
+
+  /**
+   * 决定本轮是否“先不给选项”（默认追问优先；仅在卡住/首轮后按需给参考方向）
+   */
+  function shouldOfferChoices(state) {
+    var st = state || {};
+    var round = Number(st.round) || 0;
+    var stuckCount = Number(st.stuckCount) || 0;
+    if (st.explicitAskOptions) return true;
+    if (stuckCount >= 1) return true;
+    var trimmed = String(st.childInput == null ? "" : st.childInput).trim();
+    var isVague = looksStuck(trimmed);
+    if (round >= 1 && isVague) return true;
+    return false;
+  }
+
+  /**
+   * 构建注入 Prompt 的 v4 推演协议（保留“判断为主、知识为辅、允许改主意”）
+   */
+  function buildStoryV4Directive(state) {
+    var st = state || {};
+    var mode = normMode(st.mode);
+    var round = Number(st.round) || 0;
+    var axis = selectNextThinkAxis({
+      round: round,
+      historyAxes: st.historyAxes || [],
+      hasShock: Boolean(st.hasShock),
+      hasConflict: Boolean(st.hasConflict),
+      mode: mode
+    });
+    var consult = pickKnowledgeConsult(st);
+    var offerChoices = shouldOfferChoices(st);
+
+    var strategy;
+    if (round === 0) {
+      strategy = "【选项策略】先不给固定选项（choices 填 []）：开场先抛一个真实矛盾或反常现象，reply 结尾只抛 1 个开放追问，让孩子先亮出自己的判断和理由；不要先铺陈世界观，也不要一口气把利弊说透。";
+    } else if (offerChoices) {
+      strategy = "【选项策略·给方向】孩子这会儿需要抓手：给 2~3 个立场/代价不同的方向短句（每条 10~20 字、连标点最多 22 字，说清做法或立场与代价/验证），允许孩子把两个方向拼起来、自己改主意或直接自由写；不要写成伪对错单选题，不剧透结局。";
+    } else {
+      strategy = "【选项策略】先不给固定选项（choices 填 []）：reply 结尾用 1 个开放追问，让孩子先亮出判断、取舍或理由；除非这一步确实需要 2~3 个对比方向（那就把 needChoices 设为 true，并在 choices 给 2~3 个方向短句）。";
+    }
+
+    var modeLine = "【推演模式】" + modeLabel(mode) + "（" + mode + "）｜【本轮思考轴】" + axis + "（" + axisLabel(axis) + "）：" + axisHint(axis);
+
+    return {
+      version: VERSION,
+      mode: mode,
+      axis: axis,
+      axisLabel: axisLabel(axis),
+      consult: consult,
+      offerChoices: offerChoices,
+      systemRules: [
+        "你是兴趣世界推演主持人：融合冒险推理的现场张力与思辨决策的利益/规则/突变权衡。决策主线是主轴——孩子决定往哪走、保谁、改什么、愿付什么代价；线索和冲突服务于她的判断。",
+        "核心原则：孩子的判断、取舍与改主意永远高于标准答案；不替孩子拍板，不把选项写成伪对错题，不诱导孩子猜“出题人想要的答案”。",
+        "学科使用原则：数学/科学/英语只作为决策时的盘算工具（算余量、估后果、核对标签），严禁变成刷题、考试追问或解锁剧情的前置条件；答对只帮她看清局势或省下成本，答错也不扣分、不阻断、不卡关。",
+        "冲突处理：若孩子做法违背已知事实、预算/数量上限或规则，先点出具体冲突与代价（“等一下——……”），再让局势按代价推进，不顺着糊弄。",
+        "追问节奏：先接住孩子想法中的合理处，再给 1 个反例、新条件或多方视角；允许孩子推翻重来、把方向组合起来，不逼她做单选。"
+      ],
+      turnBrief: [modeLine, "【学科参谋】" + consult.label + "：" + consult.hint, strategy]
+    };
+  }
+
+  /* 模型自报的学科参谋归一化（subject ∈ math/science/english/none；used 布尔；note 一句话） */
+  function normalizeConsult(raw, fallbackKey) {
+    var o = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
+    var fb = CONSULT_KEYS.indexOf(fallbackKey) >= 0 ? fallbackKey : "math";
+    var subj = String(o.subject || o.subjectKey || o.key || "").trim().toLowerCase();
+    if (CONSULT_KEYS.indexOf(subj) < 0) subj = fb;
+    var usedRaw = (o.used !== undefined) ? o.used : (o.consultUsed !== undefined ? o.consultUsed : (o.note ? true : false));
+    var used = (usedRaw === true || usedRaw === "true" || usedRaw === 1 || usedRaw === "1");
+    var note = String(o.note || o.consultNote || o.advice || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    return { subject: subj, label: CONSULT_LABELS[subj] || CONSULT_LABELS.math, used: !!used, note: note };
+  }
+
+  /**
+   * 结算成长卡归一化（替代纯清单式打勾感，保留 objectives 审计字段）
+   */
+  function buildGrowthCard(state) {
+    var st = state || {};
+    var objectives = Array.isArray(st.objectives) ? st.objectives.filter(Boolean) : [];
+    var settlement = (st.settlement && typeof st.settlement === "object") ? st.settlement : {};
+    var achieved = Array.isArray(settlement.achieved) ? settlement.achieved.slice() : [];
+    if (!achieved.length) {
+      achieved = objectives.filter(function (o) { return o && o.done; }).map(function (o) { return String(o.text || ""); });
+    }
+    var missed = Array.isArray(settlement.missed) ? settlement.missed.slice() : objectives
+      .filter(function (o) { return o && !o.done && achieved.indexOf(o.text) < 0; })
+      .map(function (o) { return String(o.text || ""); });
+    var rounds = Number(st.rounds || 0) || 0;
+    return {
+      theme: String(st.theme || "未命名推演"),
+      rounds: rounds,
+      progressText: achieved.length + "/" + Math.max(objectives.length, achieved.length),
+      highlights: Array.isArray(settlement.highlights) && settlement.highlights.length ? settlement.highlights.slice(0, 3) : ["在有限条件下做出了自己的取舍，没有急着套模板。"],
+      growthPoint: settlement.growthPoint || "下次可以再多追问一步：这个方案对没出声的人会有什么影响？",
+      interestingView: settlement.interestingView || "算得清不等于选得对，代价也要看谁来承担。",
+      encouragement: settlement.encouragement || "你愿意为自己的选择算账，也敢根据新情况调整，这很棒。",
+      reflectionQuestion: settlement.reflectionQuestion || "如果再走一次这趟推演，你最想保留哪一步？哪一步会换一种做法？",
+      audit: { achieved: achieved, missed: missed }
+    };
+  }
+
+  return {
+    VERSION: VERSION,
+    STORY_V4_MODES: STORY_V4_MODES,
+    MODE_VALUES: MODE_VALUES,
+    MODE_LABELS: MODE_LABELS,
+    THINK_AXES: THINK_AXES,
+    AXIS_LABELS: AXIS_LABELS,
+    SUBJECT_CUES: SUBJECT_CUES,
+    CONSULT_KEYS: CONSULT_KEYS,
+    normMode: normMode,
+    modeLabel: modeLabel,
+    axisLabel: axisLabel,
+    axisHint: axisHint,
+    pickKnowledgeConsult: pickKnowledgeConsult,
+    selectNextThinkAxis: selectNextThinkAxis,
+    looksStuck: looksStuck,
+    shouldOfferChoices: shouldOfferChoices,
+    buildStoryV4Directive: buildStoryV4Directive,
+    normalizeConsult: normalizeConsult,
+    buildGrowthCard: buildGrowthCard
+  };
+})();
+try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0) {}
 
   /* =====================================================================
-     故事搭建 + 动态任务蓝图实时剧场（2026-12-23 v3.8）
+     故事搭建 + 决策主线双核推演剧场（2026-12-23 v4.0）
+     v4.0（在 v3.8 之上把兴趣世界升格为「决策主线 + 知识盘算作参谋」双核推演引擎）：
+     - 纯函数引擎独立放在 work/ex_story_v4_engine.js（EX_V4：STORY_V4_MODES / THINK_AXES / SUBJECT_CUES /
+       pickKnowledgeConsult / selectNextThinkAxis / shouldOfferChoices / buildStoryV4Directive / buildGrowthCard）。
+     - 主轴是孩子的判断与选择：往哪走、保谁、改什么、愿付什么代价；数学/科学/英语只作参谋（算余量、估后果、
+       核对标签），帮孩子看清局势或省下成本，答对/答错都不解锁剧情、不卡关、不单独出题。
+     - 导师节奏：开场先抛真实矛盾，默认不给固定选项（choices=[]，reply 结尾 1 个开放追问）；只有孩子卡住/要提示/
+       没主意（stuckCount>=1 或明显发懵）或模型确需对比（needChoices=true）时才给 2~3 个方向短句，允许自由组合/改主意。
+     - 结算给成长卡（highlights / growthPoint / interestingView / encouragement）+ 复盘一问（reflectionQuestion）。
+     - 保留 v3.8 目标账本补勾对齐/高档思维轮换/反套路、v3.7 目标账本与结算、v3.6 卡点/三档难度/语音降级、
+       草稿防抖、礼物闭环；v3.8 经典剧情路径保留为回归兼容（window.__explore.storyEngine("v3")），新搭冒险默认走 v4。
+     ---------------------------------------------------------------------
      v3.8（在 v3.7 之上加「目标账本补勾对齐 + 高档思维轮换 + 反套路」）：
      - 收尾补勾对齐：done 轮在 objDone / settlement.achieved 之后，按本局 facts/clues + 最终 reply 语义
        对高置信度落地目标轻量补记（最多 2 条，不强行凑满；未真正触及的角色/线索仍留在“下次还可以做”）。
@@ -29128,7 +29439,13 @@ ${scope}`;
        （每局最多 1 件/立刻进背包/结束时沉淀 qq.v2.storyGifts/下局默认不勾选手动勾）、离线示例明确标注、
        旧 plan/quest 机制保留为休眠代码。
      ===================================================================== */
-  var EX_STORY_VER = "v3.8";
+  var EX_STORY_VER = "v4.0";
+  /* v4 引擎选择：新搭的冒险默认走 v4（决策主线 + 知识参谋 + 导师节奏）；
+     "v3" 仅保留给经典剧情回归（window.__explore.storyEngine("v3")），不靠 UI 暴露。 */
+  var EX_STORY_ENGINE = "v4";
+  function exStoryEngineSet(k) { EX_STORY_ENGINE = (String(k || "").toLowerCase() === "v3") ? "v3" : "v4"; return EX_STORY_ENGINE; }
+  function exStoryEngineGet() { return EX_STORY_ENGINE; }
+  function exV4On(session) { return !!(typeof EX_V4 !== "undefined" && session && session.build && session.build.engine === "v4" && !session.offline); }
   var EX_STORY_MIC_NOTE = "";
   var EX_STORY_MIC_ST = null;
   var EX_STORY_DEFAULT_COUNT = 4;
@@ -29237,8 +29554,16 @@ ${scope}`;
     if (/因果|推理|推断/.test(t)) return "反常归因";
     return "其他";
   }
-  /* 每轮注入：思维转化 + 选项尺度（开场与每一轮共用） */
-  function exStoryThinkText() {
+  /* 每轮注入：思维转化 + 选项尺度（开场与每一轮共用；v4 传 boolean 走导师节奏文案，不传保持经典） */
+  function exStoryThinkText(v4Offer) {
+    if (typeof v4Offer === "boolean") {
+      return [
+        "【思维转化（每轮必做）】每轮至少安排 1 层间接推理，写进 thinkType：线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除。把线索和反常现象摆在孩子眼前，让孩子自己连起来；reply 不直接说出结论或答案，给方向时也绝不写答案、不把整套利弊说透。",
+        v4Offer
+          ? "【选项尺度】孩子这会儿需要抓手：给 2~3 个立场/代价不同的方向短句（每条 10~20 字、连标点最多 22 字，删掉修饰词只留「做法/立场＋代价或验证」主干），至少 1 个带“验证/排除”意图；允许孩子把两个方向拼起来或改主意，不写成伪对错单选，不要长句说教。"
+          : "【选项尺度】本轮先不给固定选项：choices 填 []，reply 结尾只抛 1 个开放追问，让孩子先亮出判断与理由；只有确实需要 2~3 个对比方向时才在 choices 给方向短句（每条 10~20 字、连标点最多 22 字），不写答案、不把利弊说透。"
+      ].join("\n");
+    }
     return [
       "【思维转化（每轮必做）】每轮至少安排 1 层间接推理，写进 thinkType：线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除。把线索和反常现象摆在孩子眼前，让孩子自己连起来；reply 不直接说出结论或答案，选项里也绝不写答案、不把整套利弊说透。",
       "【选项尺度】3~4 个行动短句，每个 10~20 字（连标点最多 22 字，超过 22 字就是不合格：删掉修饰词，只留「做法＋代价/验证」主干，如“先踩最稳的桩，看晃不晃，但只剩一次机会”），至少 1 个带“验证/排除”意图（如“先试一小块看会不会…”“换一样对照，排除…”；不写“验证/排除”字样也要有这层意思）；不要长句说教，不要“看一看/问一问/劝一劝”。"
@@ -29301,6 +29626,31 @@ ${scope}`;
     const objs = (plan && Array.isArray(plan.objectives)) ? plan.objectives : [];
     const done = objs.filter(function (o) { return o && o.done; }).length;
     return { total: objs.length, done: done };
+  }
+
+  /* ========== v4 宿主：每轮策略（决策轴 / 学科参谋 / 是否给方向） ========== */
+  function exStoryLooksStuck(t) {
+    return (typeof EX_V4 !== "undefined") ? EX_V4.looksStuck(t) : false;
+  }
+  function exV4Policy(view, kidText, isOpening) {
+    if (!exV4On(view) || typeof EX_V4 === "undefined") return null;
+    const s = view || {};
+    const build = s.build || {};
+    const mode = EX_V4.normMode(build.mode);
+    const round = isOpening ? 0 : (Number(s.round) || 0) + 1;
+    const hist = Array.isArray(s.axisLog) ? s.axisLog : [];
+    const historyAxes = hist.map(function (x) { return x && x.axis; }).filter(Boolean);
+    const cur = s.current || {};
+    const recent = [s.scene || "", cur.snag || "", cur.reply || "", kidText || ""].join(" ");
+    const hasShock = round >= 2 && /(突然|忽然|变了|坏了|塌了|不够|来不及|新情况|突变|下雨|涨水|降温|断电|断了|少了一半|多了一倍|烧了|裂了|变了样)/.test(recent);
+    const hasConflict = /(偏要|不管|直接|硬|非要|就不|砸|拆|抢|全都|全部拿|徒手|跳过|不用管)/.test(String(kidText || "")) || Number(s.detour) > 0;
+    const directive = EX_V4.buildStoryV4Directive({
+      mode: mode, round: round, historyAxes: historyAxes, hasShock: hasShock, hasConflict: hasConflict,
+      theme: build.theme || "", scene: s.scene || "", snag: cur.snag || "", lastReply: cur.reply || "", childInput: kidText || "",
+      stuckCount: Number(s.stuckCount) || 0, explicitAskOptions: false
+    });
+    return { v4: true, mode: mode, round: round, axis: directive.axis, consult: directive.consult, offerChoices: directive.offerChoices,
+      directive: directive, historyAxes: historyAxes, hasShock: hasShock, hasConflict: hasConflict };
   }
 
   /* ========== v3.8 高档思维轮换 / 反套路 / 收尾目标补勾对齐 ========== */
@@ -29460,11 +29810,12 @@ ${scope}`;
           theme: String(d.theme || "").slice(0, 60),
           count: [3, 4, 5].indexOf(Number(d.count)) >= 0 ? Number(d.count) : EX_STORY_DEFAULT_COUNT,
           itemHint: String(d.itemHint || "").slice(0, 40),
-          giftId: String(d.giftId || "").slice(0, 60)
+          giftId: String(d.giftId || "").slice(0, 60),
+          mode: ["hybrid", "adventure", "decision"].indexOf(String(d.mode)) >= 0 ? String(d.mode) : "hybrid"
         };
       }
     } catch (e) {}
-    return { theme: "", count: EX_STORY_DEFAULT_COUNT, itemHint: "", giftId: "" };
+    return { theme: "", count: EX_STORY_DEFAULT_COUNT, itemHint: "", giftId: "", mode: "hybrid" };
   }
   function exStoryDraftSet(patchObj) {
     try {
@@ -29475,11 +29826,12 @@ ${scope}`;
       nx.count = [3, 4, 5].indexOf(Number(nx.count)) >= 0 ? Number(nx.count) : EX_STORY_DEFAULT_COUNT;
       nx.itemHint = String(nx.itemHint || "").slice(0, 40);
       nx.giftId = String(nx.giftId || "").slice(0, 60);
+      nx.mode = ["hybrid", "adventure", "decision"].indexOf(String(nx.mode)) >= 0 ? String(nx.mode) : "hybrid";
       s.storyDraft = nx;
       cwWriteStore(s);
       const e = exEnsure();
       if (e && e.case === "story" && e.storySession && (e.storySession.phase || "build") === "build" && !e.storySession.story) {
-        e.storySession.build = Object.assign({}, e.storySession.build || {}, { theme: nx.theme, count: nx.count, itemHint: nx.itemHint });
+        e.storySession.build = Object.assign({}, e.storySession.build || {}, { theme: nx.theme, count: nx.count, itemHint: nx.itemHint, mode: nx.mode });
         exStorySync(e);
       }
     } catch (e) {}
@@ -29556,6 +29908,9 @@ ${scope}`;
         objectiveLog: [],
         thoughts: [],
         settlement: null,
+        stuckCount: 0,
+        axisLog: [],
+        consults: [],
         detour: 0,
         stageRounds: 0,
         plan: null,
@@ -29594,6 +29949,10 @@ ${scope}`;
     if (!Array.isArray(s.snags)) s.snags = [];
     if (!Array.isArray(s.objectiveLog)) s.objectiveLog = [];
     if (!Array.isArray(s.thoughts)) s.thoughts = [];
+    if (!Array.isArray(s.axisLog)) s.axisLog = [];
+    if (!Array.isArray(s.consults)) s.consults = [];
+    if (typeof s.stuckCount !== "number") s.stuckCount = Number(s.stuckCount) || 0;
+    if (!s.build.mode) s.build.mode = "hybrid";
     if (s.settlement === undefined) s.settlement = null;
     if (typeof s.detour !== "number") s.detour = Number(s.detour) || 0;
     if (typeof s.stageRounds !== "number") s.stageRounds = Number(s.stageRounds) || 0;
@@ -29812,6 +30171,98 @@ ${scope}`;
 - conflictNote 只在孩子做法明显违背事实/线索/限制时写（如“没有梯子却要直接跳下深坑”），reply 必须先点破冲突/代价再推进；没有违背填 null。
 - 选项和 reply 里绝不出现“答案是/应该选/肯定能成功”这种把答案或利弊说透的话。`;
 
+  /* ===== v4 系统提示（决策主线 + 知识参谋 + 导师节奏）；经典 EX_LIVE_SYS 保留给 v3 兼容路径 ===== */
+  var EX_V4_SYS = `你是“布谷老师”，正带着贪吃蛇尼克和孩子在【兴趣世界】里做一场“决策主线 + 知识盘算作参谋”的双核推演：像真人导师一样，把真实矛盾摆到孩子面前，陪她一起判断、取舍，并承担自己选择的后果。
+
+【v4 核心原则（最高优先级）】
+1. 双核推演、判断为主：主轴是孩子的判断与选择——往哪走、保谁、改什么、愿付什么代价；冒险推理的线索/冲突与思辨决策的利益/规则/突变权衡都服务于这个主轴。不要把故事变成换皮刷题，也不要变成孩子替你主持的漫无目的接龙。
+2. 不替孩子拍板、不锁死单选：孩子的判断、取舍与改主意永远高于标准答案；不诱导她猜“出题人想要的答案”。不要每轮都给满屏选项；选项是抓手，不是单选题。
+3. 知识是参谋，不是关卡：数学（预算、比例、余量、时间分配）、科学（浮沉、热传导、材料承重、电路、风向等生活现象）、英语（线索词、标签、短句指令）只在需要盘算时自然调出，帮孩子看清局势或省下成本（如算清只够走 3 趟、看出木板会先断、认出标签上的 STOP）；答对/答错都不扣分、不阻断、不解锁剧情，不单独出题、不追问标准答案。最终拍板和后果由孩子的选择承担。
+4. 导师节奏：开场先抛一个真实矛盾或反常现象，默认不抢跑给选项（choices 填 []），reply 结尾只抛 1 个开放追问，让孩子先亮出判断与理由；只有当孩子卡住/要提示/明显没主意，或这一步确实需要 2~3 个对比方向时，才给 2~3 个立场/代价不同的方向短句（允许孩子把两个拼起来、自己改主意或直接自由写）。
+5. 严禁考试腔，每轮至少 1 层间接推理写进 thinkType（线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除）：把线索和反常摆在孩子眼前，让她自己推；reply 不直接说出结论或答案，给方向时也不在选项里写答案、不把整套利弊说透。每轮还要带 1 个真实的小卡点（snag / mech / snagWhy）：数量/时间/冷热沉浮/光影/证词矛盾/材料取舍，藏在角色反应和眼前状况里，不贴“数学题/科学题/计算题”标签。
+6. 反套路：孩子做法或插话明显违背【已确认的事实】【已发现线索】或当前限制（没有工具却硬搬、没量过就断定、把已被推翻的说法当结论）时，先用 conflictNote 一句话写清具体冲突，reply 必须先点破跟哪条对不上、会付出什么代价（“等一下——…”），再让局势沿着这个冲突推进（失败一次/换个验证/付出代价）；绝不顺着糊弄或假装成功；孩子选错不扣分、不阻断，只把冲突变成下一步的线索；没有违背就填 null。
+7. 主动带回主线：孩子插话、闲聊、质疑或拐到岔路时，先接住并让剧情真的因此变化，再用一句自然的话把下一步接回当前阶段或最终目标（rejoin），绝不把“接下来怎么设计/下一关做什么”推给孩子。
+8. 任务目标账本与结算：plan 里给出 2~4 条可核对的 objectives（每条 6~14 字，3~5 轮内能真正做完，至少 1~2 条能当场打勾，不写空泛口号、不写题型/科目标签）；每轮用 objEffect（推进 / 暂缓 / 替换目标 / 无变化）和 objNote 标清对目标的影响；孩子改方案时允许调整局部路径，必要时用 objReplace 换 1 条目标；每轮结束前检查：只要孩子已经知道/拿到/确认/做成某条目标要的结果，就立刻把编号写进 objDone，不要攒到最后。收尾（done=true）必须走结算态：settlement 里写 achieved（用目标原文）、turning（关键转折）、result（最终结果），并可给成长卡字段 highlights（1~3 条亮点）、growthPoint（成长点）、interestingView（一个有意思的看法）、encouragement（鼓励）、reflectionQuestion（复盘一问）；reply 要温暖、完整地收尾（事情做成了，或虽没全做成但说清原因和下一次可以怎么做），绝不停在“卡住了/没办法了/不知道怎么办”的尴尬处，也不要拖到被系统截断。
+9. 礼物规则：整趟最多送出 1 件有故事感的小礼物；背景提示已发过或已带入百宝箱礼物时不再发。
+
+【第一轮：先规划动态任务蓝图，再开场】
+第一次回答时，先在心里为这一趟设计一份简洁的动态任务蓝图（不是写死的固定剧情，可随孩子改变），并和开场一起返回：
+- plan.stages 数量等于期望节奏（3~5 个阶段），每个阶段有 name（4~8字）、aim（这一阶段要弄明白或做成什么，一句话）和 snag（这一阶段的现实限制或冲突，一句话）；
+- plan.objectives 是 2~4 条可核对的目标（每条 6~14 字，3~5 轮内能真正做完，至少 1~2 条是 2~4 轮内能当场打勾的小目标），能说清“做到了没有”；
+- plan.goal 是这一趟最终要一起完成/弄明白的事；plan.background 一句话交代在哪儿、发生了什么；plan.characters 列出关键角色（含布谷老师和尼克）；
+- reply 是开场第一幕：先抛一个真实矛盾/反常现象，自然交代角色、眼前的事、大概要走几段路和这一趟要达成什么目标，带进第一个小卡点，不剧透后面、不说答案；结尾只带 1 个问号；
+- axis 写本轮思考轴（开场固定 problem_framing）；thinkType 写本幕的思维转化类型；consult 写本幕打算调用的学科参谋（subject: math|science|english|none；开场未用到可 used:false）；
+- v4 开场默认不给固定选项：choices 填 []（needChoices 填 false）。
+
+【之后的每一轮】
+- 先接住孩子刚才的话，让剧情、事实、线索和局势真的随之变化；
+- 按背景里的【推演模式】【本轮思考轴】【学科参谋】【选项策略】推进：把争议点、代价、受影响的人或条件突变放进当前卡点，让孩子自己判断往哪走、保谁、改什么、愿付什么代价；
+- 孩子做法明显违背事实/线索/限制时，先写 conflictNote 并在 reply 里先点破冲突/代价再推进；
+- 每轮至少 1 层间接推理写进 thinkType；每轮 1 个小卡点写进 snag / mech / snagWhy；高档（第 3 档）若背景有【思维轮换（高档必做）】，按其提示换用不同 thinkType；
+- 学科参谋：只把盘算自然融进 reply（如“你数了数，只剩两截绳子，够绑一边不够绑两边”），帮孩子看清局势或省下成本；consult 里记 subject（math/science/english/none）、used（本轮是否真的用上）、note（一句话：盘算了什么/省了什么成本）；不因孩子答错或没用上而卡关；
+- 选项：按【选项策略】——默认不给固定选项（choices 填 []），reply 结尾用 1 个开放追问；需要给方向时给 2~3 个立场/代价不同的短句（每条 10~20 字、连标点最多 22 字），至少 1 个带“验证/排除”意图，不写答案、不把利弊说透；若孩子需要把方向组合或改主意，照单接住并写进 branch；
+- 若这一步确实需要 2~3 个对比方向而策略原本没给，可把 needChoices 设为 true 并在 choices 里给 2~3 个方向短句；
+- 按【任务目标账本】写 objEffect / objNote / objDone（必要时 objReplace）；按【动态任务蓝图】【阶段进度】推进当前阶段，这一阶段的事做成了就把 stageDone 设为 true；
+- 孩子改了方向或方案需要微调时，把变化写进 branch（没有填 null），让后面的阶段自然服务最终目标；
+- 当故事走到完整小高潮（主要目标做成、事情有了结果，通常在第 "期望幕数−1" ~ "期望幕数" 轮）就设 done=true，并在 settlement 里给出结算与成长卡字段；把做成的目标同步写进 objDone；背景出现【收尾提醒】【收尾门禁】【最后一轮·必须收尾】时按提示收尾，别拖到被系统截断。
+
+【输出格式（严格返回合法 JSON，不要 markdown 代码块）】
+第一轮（开场）返回：
+{
+  "plan": {
+    "title": "这一趟推演的名字（4~10字）",
+    "background": "一句话背景",
+    "characters": ["布谷老师", "尼克", "关键角色"],
+    "goal": "最终目标（一句话，孩子听得懂）",
+    "objectives": ["可核对的目标1（6~14字）", "可核对的目标2", "可核对的目标3"],
+    "stages": [ {"name": "阶段名（4~8字）", "aim": "这一阶段要弄明白/做成什么", "snag": "这一阶段的现实卡点（一句话）"} ]
+  },
+  "reply": "布谷老师和尼克此刻说的话与眼前抛出的真实矛盾（自然对话体，不直接说答案，结尾用 1 个开放追问把判断交给孩子，只用 1 个问号）",
+  "scene": "当前所在小场景名（4~10字）",
+  "axis": "problem_framing|tradeoff_coupling|stakeholder_fairness|shock_adaptation|evidence_deduction",
+  "thinkType": "线索交叉验证|顺序推算|反常归因|逆向排除",
+  "consult": {"subject": "math|science|english|none", "used": false, "note": "本幕打算盘算什么（没用上可留空）"},
+  "needChoices": false,
+  "choices": [],
+  "snag": "开场这一轮的小卡点/限制（一句话）",
+  "mech": "数量限制|时间顺序|冷热沉浮|光影|证词矛盾|材料取舍|其他",
+  "snagWhy": "这个卡点背后的道理（给程序记录）",
+  "clue": null, "gift": null, "usedItemId": null, "stageDone": false, "done": false
+}
+之后每一轮返回：
+{
+  "reply": "布谷老师和尼克此刻说的话与眼前的变化（自然对话体，不直接说答案；按【选项策略】决定结尾是开放追问还是给出方向；只用 1 个问号）",
+  "scene": "当前所在小场景名（4~10字）",
+  "axis": "problem_framing|tradeoff_coupling|stakeholder_fairness|shock_adaptation|evidence_deduction",
+  "thinkType": "线索交叉验证|顺序推算|反常归因|逆向排除",
+  "consult": {"subject": "math|science|english|none", "used": true, "note": "本轮盘算了什么/省了什么成本；没用上填 none/false"},
+  "needChoices": false,
+  "choices": ["只有需要给方向时才填：方向1（10~20字、最多22字，做法/立场＋代价或验证）", "方向2（至少 1 个带验证/排除意图）", "方向3（可选，换个立场或代价）"],
+  "snag": "本轮的小卡点/限制（一句话）",
+  "mech": "数量限制|时间顺序|冷热沉浮|光影|证词矛盾|材料取舍|其他",
+  "snagWhy": "这个卡点背后的道理（给程序记录，不直接念给孩子）",
+  "clue": "本轮新发现的小线索（没有则填 null）",
+  "fact": "本轮确认或改变的一条事实（没有则填 null）",
+  "branch": "孩子把方向拐到岔路、改方案或改了主意，一句话记下（没有则填 null）",
+  "rejoin": "若孩子刚才在闲聊/岔路/唱反调，一句话说明怎么接回主线（没有则填 null）",
+  "objEffect": "推进|暂缓|替换目标|无变化",
+  "objNote": "一句话说明本轮对目标的影响",
+  "objDone": ["o1"],
+  "objReplace": null,
+  "conflictNote": "若孩子做法明显违背已确认事实/线索/限制，一句话写清具体冲突（没有则填 null）",
+  "settlement": {"achieved": ["用目标原文写达成的目标"], "turning": "关键转折一句话", "result": "最终结果一句话", "highlights": ["1~3 条亮点"], "growthPoint": "成长点一句话", "interestingView": "一个有意思的看法", "encouragement": "想对孩子说的一句鼓励", "reflectionQuestion": "复盘一问（一个开放问题）"},
+  "gift": null, "usedItemId": null, "stageDone": false, "done": false
+}
+说明：
+- 只有 done=true 的收尾轮才填 settlement；其余轮次 settlement 填 null。
+- 默认 choices=[]、needChoices=false；只有背景的【选项策略·给方向】或确实需要 2~3 个对比方向时才给方向（2~3 个，每条 10~20 字、连标点最多 22 字）。
+- consult.subject 只填 math|science|english|none 之一；英语只在有英文线索/标签/短句指令时用；used=false 表示本轮没盘算，不扣分不阻断。
+- 选项和 reply 里绝不出现“答案是/应该选/肯定能成功”这种把答案或利弊说透的话；不要写“数学题/科学题/考试/答题”。`;
+
+  function exLiveSysOf(session) {
+    return exV4On(session) ? EX_V4_SYS : EX_LIVE_SYS;
+  }
+
   /* 动态任务蓝图归一化：3~5 个阶段（与期望节奏一致）；模型没给/给少了用通用阶段补齐，不写死任何主题 */
   var EX_LIVE_PLAN_FALLBACK = [
     ["看清眼前", "弄清楚这里发生了什么、身边有哪些人", "眼前只够先顾一件事，得先挑最要紧的看"],
@@ -29892,9 +30343,14 @@ ${scope}`;
       "孩子从百宝箱带来的小礼物：" + (carried ? carried.name + "（id=" + carried.id + "；" + (carried.desc || "") + "；可以在故事里用上，用了要记 usedItemId）" : "没有")
     ];
     const tier = exStoryTierInfo();
+    const isV4 = !!session.pol;
     if (opening) {
-      lines.push("【开场任务】这一轮请先规划动态任务蓝图（plan 里正好 " + count + " 个阶段，每段有 name、aim 和 snag：snag 写清这一段要卡住孩子的现实限制或冲突；plan 里还要有 objectives：2~4 条可核对的目标，每条 6~14 字，是这一趟 " + count + " 轮左右能真正做完的小目标），再写开场第一幕：自然交代角色、背景、大概要走几段路和这一趟要达成什么目标，带进第一个小卡点（snag / mech / snagWhy），写 thinkType 标明本幕的思维转化类型，3~4 个 10~20 字选项（每条连标点最多 22 字）要有带代价或验证目的的方案、至少 1 个带“验证/排除”意图；不剧透后面、不说答案；开场与蓝图一起返回。");
-      lines.push("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内给开场这一幕落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个选项里至少 2 个是带代价或验证目的的方案（把代价或验证用直白口语写出来，如“但会…”“只能…”“先…再…”“比一比”“试一下”），不要空洞的“看一看/问一问/劝一劝”。");
+      lines.push(isV4
+        ? ("【开场任务】这一轮请先规划动态任务蓝图（plan 里正好 " + count + " 个阶段，每段有 name、aim 和 snag：snag 写清这一段要卡住孩子的现实限制或冲突；plan 里还要有 objectives：2~4 条可核对的目标，每条 6~14 字，是这一趟 " + count + " 轮左右能真正做完的小目标），再写开场第一幕：先抛一个真实矛盾或反常现象（别先铺陈世界观），自然交代角色、眼前的事和这一趟要达成什么目标，带进第一个小卡点（snag / mech / snagWhy），写 thinkType 标明本幕的思维转化类型。v4 开场默认不给固定选项：choices 填 []，reply 结尾只抛 1 个开放追问，让孩子先说出自己的判断或打算；不剧透后面、不说答案；开场与蓝图一起返回。")
+        : ("【开场任务】这一轮请先规划动态任务蓝图（plan 里正好 " + count + " 个阶段，每段有 name、aim 和 snag：snag 写清这一段要卡住孩子的现实限制或冲突；plan 里还要有 objectives：2~4 条可核对的目标，每条 6~14 字，是这一趟 " + count + " 轮左右能真正做完的小目标），再写开场第一幕：自然交代角色、背景、大概要走几段路和这一趟要达成什么目标，带进第一个小卡点（snag / mech / snagWhy），写 thinkType 标明本幕的思维转化类型，3~4 个 10~20 字选项（每条连标点最多 22 字）要有带代价或验证目的的方案、至少 1 个带“验证/排除”意图；不剧透后面、不说答案；开场与蓝图一起返回。"));
+      lines.push(isV4
+        ? ("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内给开场这一幕落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；开场不给固定选项（choices 填 []），用 1 个开放追问把判断交回孩子；不要空洞的“看一看/问一问/劝一劝”，不把利弊说透。")
+        : ("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内给开场这一幕落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个选项里至少 2 个是带代价或验证目的的方案（把代价或验证用直白口语写出来，如“但会…”“只能…”“先…再…”“比一比”“试一下”），不要空洞的“看一看/问一问/劝一劝”。"));
       lines.push("【目标账本要求】plan.objectives 必须给 2~4 条可核对的目标（每条 6~14 字，按这一趟 " + count + " 轮左右能做的量来定，至少 1~2 条是 2~4 轮内能当场打勾的小目标，如「测出哪边水温高」「问出吱吱见过什么」「找到洞里会动的东西」；不要全写成最后才见分晓的大目标），能说清“做到了没有”；不写题型/科目标签，不照抄阶段名；开场 reply 自然带出这一趟要达成什么，但不说答案；选项不写答案、不把利弊说透。");
     } else {
       const plan = (session.plan && Array.isArray(session.plan.stages) && session.plan.stages.length) ? session.plan : exLiveNormalizePlan(null, theme, count);
@@ -29913,7 +30369,9 @@ ${scope}`;
       if (tier.tier >= 3) lines.push(exStoryRotateText(session.thoughts));
       lines.push("【已确认的事实】" + (facts.length ? facts.join("；") : "暂无"));
       lines.push("【孩子带来的岔路/改动】" + (branches.length ? branches.map(function (b) { return "第" + b.round + "轮：" + b.note; }).join("；") : "暂无"));
-      lines.push("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个 10~20 字选项里至少 2 个是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不要空洞的“看一看/问一问/劝一劝”，不写答案、不把利弊说透。");
+      lines.push(isV4
+        ? ("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内落实 1 个具体的小卡点（把争议点、代价、受影响的人或条件突变放进去）：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；按【选项策略】决定给不给方向：给方向时 2~3 个 10~20 字（连标点最多 22 字）方向短句、至少 1 个带“验证/排除”意图，允许自由组合/改主意，不写成伪对错单选；不给方向时 choices 填 []，reply 结尾用 1 个开放追问；不要空洞的“看一看/问一问/劝一劝”，不写答案、不把利弊说透。")
+        : ("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个 10~20 字选项里至少 2 个是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不要空洞的“看一看/问一问/劝一劝”，不写答案、不把利弊说透。"));
       lines.push("【本轮目标影响标注】本轮必须写 objEffect（推进 / 暂缓 / 替换目标；确实没有变化可不写或写“无变化”）和 objNote（一句话说明对孩子目标的影响）；本轮达成的目标写进 objDone（如 [\"o1\"] 或 [1]）；孩子的改动让某条目标不再适用时写 objReplace（如 {\"index\":2,\"text\":\"新目标\"}，只换 1 条，总数保持 2~4）。");
       lines.push("【反套路提醒】如果孩子刚才选的做法或插话明显违背【已确认的事实】【已发现线索】或本轮/当前阶段的限制（如没有工具却要硬搬、没量过却断定哪边更烫、把已确认不成立的说法当结论），reply 必须先具体点出跟哪条对不上、会付出什么代价（“等一下——…”），再让故事沿着这个冲突推进（失败一次/换个验证/付出代价），绝不顺着糊弄或假装成功；孩子选错不扣分、不阻断，只把冲突变成下一步的线索；没有违背就正常推进，conflictNote 填 null。");
       const roundNext = (Number(session.round) || 0) + 1;
@@ -29933,7 +30391,14 @@ ${scope}`;
         lines.push("【主线提醒】孩子上一轮把方向带到了岔路或闲聊：这一轮 reply 要先接住孩子的想法，再用一句自然的话把下一步主动带回当前阶段「" + stNow.name + "」（" + stNow.aim + "），并在 objEffect / objNote 里标清对目标的影响（推进 / 暂缓 / 替换目标），绝不把“接下来怎么设计/下一关做什么”推给孩子。");
       }
     }
-    lines.push(exStoryThinkText());
+    if (isV4 && session.pol) {
+      const d4 = session.pol.directive || {};
+      (d4.turnBrief || []).forEach(function (ln) { if (ln) lines.push(ln); });
+      lines.push("【结合当前局势】按上面的思考轴盘点当前局势：把争议点、代价、受影响的人或条件变化放进眼前这个小卡点里，让孩子决定往哪走、保谁、改什么、愿付什么代价；物理或线索冲突要真实可感，不顺着糊弄。");
+      lines.push("【参谋边界】学科参谋只在需要盘算时自然带出（算余量、估后果、核对标签），帮孩子看清局势或省下成本；答对/答错都照常往下走，不单独出题、不解锁剧情、不追问标准答案，最后把决定权交回孩子。");
+      lines.push("【成长卡字段】收尾轮（done=true）的 settlement 里请同时给：highlights（1~3 条这一趟的亮点）、growthPoint（成长点）、interestingView（一个有意思的看法）、encouragement（一句鼓励）、reflectionQuestion（复盘一问，一个开放问题），让结算有成长卡而不是只有打勾清单。");
+    }
+    lines.push(isV4 ? exStoryThinkText(!!(session.pol && session.pol.offerChoices)) : exStoryThinkText());
     lines.push(exStoryLevelText());
     lines.push(exStoryTierText());
     lines.push("【主持时怎么把握】按上面的难度决定你说话的长短、追问的深度和提示力度：孩子卡住时给更具体的小画面或小提示，不直接说答案；孩子说出自己的想法就先接住，不要像考试那样连续追问。");
@@ -29944,7 +30409,7 @@ ${scope}`;
   /* 构造多轮消息：system + 世界背景 + 最近 8 轮对话（16 条） + 当前开场指令 / 孩子的话 */
   function exLiveBuildMessages(session, userUtterance, isOpening) {
     const msgs = [
-      { role: "system", content: EX_LIVE_SYS },
+      { role: "system", content: exLiveSysOf(session) },
       { role: "user", content: exLiveWorldBrief(session, isOpening) }
     ];
     const hist = Array.isArray(session.chatLog) ? session.chatLog.slice(-16) : [];
@@ -29972,7 +30437,9 @@ ${scope}`;
     if (isOpening) {
       msgs.push({
         role: "user",
-        content: "请直接开场！开场前先在心里规划这一趟的动态任务蓝图，把蓝图（plan，每段含 name / aim / snag，并含 2~4 条可核对的 objectives）和开场第一幕一起返回：自然交代角色、背景、大概 " + ((session.build && session.build.count) || 4) + " 段路和这一趟要达成什么目标，带进第一个小卡点（写进 snag / mech / snagWhy），写 thinkType 标明本幕的思维转化类型，3~4 个 10~20 字选项要是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不写答案；把我们带进【" + ((session.build && session.build.theme) || "奇幻街角") + "】的第一个生动画面里，遇到一件有点反常或需要搭把手的小事（不要说“欢迎来到”或“你准备好了吗”，不要剧透后面）。"
+        content: exV4On(session)
+          ? ("请直接开场！开场前先在心里规划这一趟的动态任务蓝图，把蓝图（plan，每段含 name / aim / snag，并含 2~4 条可核对的 objectives）和开场第一幕一起返回：先抛一个真实矛盾或反常现象，自然交代角色、眼前的事和大概 " + ((session.build && session.build.count) || 4) + " 段路，写 thinkType 标明本幕的思维转化类型；严格按【推演模式】【本轮思考轴】【学科参谋】【选项策略】来——v4 开场不给固定选项（choices 填 []），reply 结尾只抛 1 个开放追问，把孩子带进【" + ((session.build && session.build.theme) || "奇幻街角") + "】里一个具体、有点不对劲的画面（不要说“欢迎来到”或“你准备好了吗”，不要剧透后面，不把利弊说透）。")
+          : ("请直接开场！开场前先在心里规划这一趟的动态任务蓝图，把蓝图（plan，每段含 name / aim / snag，并含 2~4 条可核对的 objectives）和开场第一幕一起返回：自然交代角色、背景、大概 " + ((session.build && session.build.count) || 4) + " 段路和这一趟要达成什么目标，带进第一个小卡点（写进 snag / mech / snagWhy），写 thinkType 标明本幕的思维转化类型，3~4 个 10~20 字选项要是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不写答案；把我们带进【" + ((session.build && session.build.theme) || "奇幻街角") + "】的第一个生动画面里，遇到一件有点反常或需要搭把手的小事（不要说“欢迎来到”或“你准备好了吗”，不要剧透后面）。")
       });
     } else {
       msgs.push({ role: "user", content: String(userUtterance || "") });
@@ -29999,7 +30466,7 @@ ${scope}`;
     });
     return lines;
   }
-  function exLiveFlatten(msgs, isOpening, finalRound) {
+  function exLiveFlatten(msgs, isOpening, finalRound, pol) {
     const out = [];
     if (msgs[1]) out.push(msgs[1].content);
     const hist = msgs.slice(2, msgs.length - 1);
@@ -30012,6 +30479,8 @@ ${scope}`;
       out.push("【现在请直接开场】" + last.content);
     } else if (finalRound) {
       out.push("【孩子刚才说/做了】" + last.content + "\n【最终轮·只做收尾】这是这一趟的最后 1 轮，不要再留悬念、不再抛新卡点或新问题：reply 直接收束成完整结局（说清事情的结果，再给一句温暖的收尾），done 必须为 true，settlement 必须给出 achieved（用【任务目标账本】里的目标原文，列出真正做成的目标）、turning、result；把做成的目标同步写进 objDone；若孩子的做法违背已确认事实/线索/限制，reply 也要先点破冲突/代价再收束并写 conflictNote；stageDone 可设为 true；choices 可为空；只输出 JSON。");
+    } else if (pol && pol.v4) {
+      out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情、事实、线索和局势真的因此发生变化；按【推演模式】的本轮思考轴推进，让孩子自己判断、取舍、改主意，不替她拍板；严格按【选项策略】决定给不给方向（给方向才在 choices 里给 2~3 个立场/代价不同的短句，否则 choices 填 []、needChoices 填 false），reply 结尾用 1 个开放追问把决定权交给孩子；本轮至少 1 层间接推理写进 thinkType，不直接说答案；用到【学科参谋】时只当盘算工具（帮孩子看清局势或省下成本），把盘算自然写进 reply，答对/答错都照常往下走，不单独出题、不解锁剧情，consult 里记 subject/used/note；本轮必须带 1 个具体的小卡点（snag + mech + snagWhy）；按【任务目标账本】写 objEffect / objNote / objDone（必要时 objReplace），做成的目标本轮就写进 objDone；若孩子做法违背【已确认的事实】【已发现线索】或限制，先用 conflictNote 写清冲突并在 reply 里先点破代价再推进；背景有【收尾提醒】【收尾门禁】【最后一轮·必须收尾】时按提示收尾，done 轮给 settlement（achieved 用目标原文，并带成长卡字段）；若孩子只是闲聊/质疑/拐到岔路，用 rejoin 把下一步带回主线；只输出 JSON。");
     } else {
       out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情、事实、线索真的因此发生变化；如果孩子只是闲聊、质疑或拐到岔路，回应后请用一句自然的话把下一步带回当前阶段或主线（rejoin），不要问孩子“接下来怎么设计/下一关做什么”；这一轮必须带 1 个具体的小卡点（snag + mech + snagWhy），至少 1 层间接推理写进 thinkType，3~4 个 10~20 字选项里至少 2 个是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不写答案；按【任务目标账本】写 objEffect / objNote / objDone（必要时 objReplace），做成的目标本轮就写进 objDone；若孩子刚才的做法明显违背【已确认的事实】【已发现线索】或限制，先用 conflictNote 写清冲突并在 reply 里先点破、给出代价再推进，不顺着糊弄；背景有【收尾提醒】【收尾门禁】【最后一轮·必须收尾】时按提示收尾，done 轮同时给 settlement（achieved 用目标原文）；选项每条连标点不超过 22 字；只输出 JSON。");
     }
@@ -30044,6 +30513,10 @@ ${scope}`;
       objectiveLog: s.objectiveLog || [],
       thoughts: s.thoughts || [],
       settlement: s.settlement || null,
+      current: s.current || null,
+      stuckCount: Number(s.stuckCount) || 0,
+      axisLog: s.axisLog || [],
+      consults: s.consults || [],
       gifts: s.gifts || [],
       carriedGift: exStoryCarriedGift(e),
       bag: bag,
@@ -30066,21 +30539,38 @@ ${scope}`;
     return "其他";
   }
   /* 归一化模型这一轮输出：不拒稿，缺字段走兜底；每轮至少 3 个可点选项；每趟最多 1 件礼物；done 受轮次约束 */
-  function exLiveNormalizeTurn(raw, session) {
+  function exLiveNormalizeTurn(raw, session, pol) {
     const obj = (raw && typeof raw === "object") ? raw : {};
+    const isV4 = !!(pol && pol.v4) || (!pol && !!session && exV4On(session));
     let reply = String(obj.reply || obj.text || "").trim();
     if (!reply) reply = "尼克歪着脑袋凑了过来，小声问：“接下来咱们先试哪一招？”";
 
     let choices = Array.isArray(obj.choices)
-      ? obj.choices.map(function (c) { return exStoryOptionClean(c); }).filter(Boolean).slice(0, 4)
+      ? obj.choices.map(function (c) { return exStoryOptionClean(c); }).filter(Boolean).slice(0, isV4 ? 3 : 4)
       : [];
+    const offerNow = isV4
+      ? (!!(pol && pol.offerChoices) || obj.needChoices === true || obj.askChoices === true || obj.offerChoices === true)
+      : true;
     const uniq = [];
     choices.forEach(function (c) { if (uniq.indexOf(c) < 0) uniq.push(c); });
     choices = uniq;
-    for (let i = 0; i < EX_LIVE_OPT_FALLBACK.length && choices.length < 3; i++) {
-      if (choices.indexOf(EX_LIVE_OPT_FALLBACK[i]) < 0) choices.push(EX_LIVE_OPT_FALLBACK[i]);
+    if (isV4) {
+      /* v4 导师节奏：默认不给选项（即使模型给了也收掉）；只有卡住/要提示/确需对比时才保留 2~3 个方向 */
+      if (!offerNow) {
+        choices = [];
+      } else {
+        choices = choices.slice(0, 3);
+        for (let i = 0; i < EX_LIVE_OPT_FALLBACK.length && choices.length < 2; i++) {
+          if (choices.indexOf(EX_LIVE_OPT_FALLBACK[i]) < 0) choices.push(EX_LIVE_OPT_FALLBACK[i]);
+        }
+        choices = choices.slice(0, 3);
+      }
+    } else {
+      for (let i = 0; i < EX_LIVE_OPT_FALLBACK.length && choices.length < 3; i++) {
+        if (choices.indexOf(EX_LIVE_OPT_FALLBACK[i]) < 0) choices.push(EX_LIVE_OPT_FALLBACK[i]);
+      }
+      choices = choices.slice(0, 4);
     }
-    choices = choices.slice(0, 4);
     const optStats = exLiveOptStats(choices);
 
     const scene = String(obj.scene || session.scene || (session.build && session.build.theme) || "探索现场").trim().slice(0, 18);
@@ -30109,6 +30599,17 @@ ${scope}`;
     /* v3.7 思维转化类型（只记录，不拒稿；缺省 null） */
     const thinkRaw = obj.thinkType || obj.think || obj.reasonType || "";
     const thinkType = thinkRaw ? exLiveThinkType(thinkRaw) : null;
+    /* v4 决策轴 / 学科参谋 / 是否需要方向 */
+    let axisNow = null, axisPlanned = null, consultNow = null;
+    if (isV4) {
+      axisPlanned = (pol && pol.axis) || null;
+      const axRaw = String(obj.axis || obj.thinkAxis || obj.decisionAxis || "").trim();
+      axisNow = (EX_V4.THINK_AXES.indexOf(axRaw) >= 0 ? axRaw : "") || axisPlanned || "tradeoff_coupling";
+      const cRaw = (obj.consult && typeof obj.consult === "object") ? obj.consult : { subject: obj.consultSubject, used: obj.consultUsed, note: obj.consultNote };
+      consultNow = EX_V4.normalizeConsult(cRaw, (pol && pol.consult && pol.consult.key) || "math");
+    }
+    const needChoices = Boolean(obj.needChoices === true || obj.askChoices === true || obj.offerChoices === true);
+    const choicesOffered = isV4 ? (offerNow && choices.length > 0) : true;
     /* v3.7 目标影响：objEffect（推进/暂缓/替换目标/无变化）+ objNote + objDone + objReplace */
     const effRaw = String(obj.objEffect || obj.effect || obj.objectiveEffect || "").trim();
     let objEffect = "";
@@ -30156,7 +30657,12 @@ ${scope}`;
       settle = {
         achieved: ach.slice(0, 4),
         turning: exStoryClean(stRaw.turning || stRaw.turn || "", 90),
-        result: exStoryClean(stRaw.result || stRaw.end || "", 100)
+        result: exStoryClean(stRaw.result || stRaw.end || "", 100),
+        highlights: (Array.isArray(stRaw.highlights) ? stRaw.highlights : []).map(function (x) { return exStoryClean(x, 60); }).filter(Boolean).slice(0, 3),
+        growthPoint: exStoryClean(stRaw.growthPoint || stRaw.growth || "", 80),
+        interestingView: exStoryClean(stRaw.interestingView || stRaw.view || "", 80),
+        encouragement: exStoryClean(stRaw.encouragement || stRaw.cheer || "", 80),
+        reflectionQuestion: exStoryClean(stRaw.reflectionQuestion || stRaw.reflection || "", 70)
       };
     }
 
@@ -30174,6 +30680,12 @@ ${scope}`;
       stakeCount: stakeCount,
       thinkType: thinkType,
       optStats: optStats,
+      axis: axisNow,
+      axisPlanned: axisPlanned,
+      consult: consultNow,
+      needChoices: needChoices,
+      choicesOffered: choicesOffered,
+      mode: isV4 ? ((pol && pol.mode) || "") : "",
       objEffect: objEffect || null,
       objNote: objNote,
       objDone: objDone,
@@ -30190,12 +30702,14 @@ ${scope}`;
   /* 唯一出口：askJSON("interest", …)；解析失败重试一次；解析成功但字段缺失由 exLiveNormalizeTurn 兜底，不拒稿 */
   async function exLiveCall(e, userUtterance, isOpening, ep0) {
     const view = exLiveSessionView(e);
+    const pol = exV4Policy(view, userUtterance, isOpening);
+    if (pol) view.pol = pol;
     const msgs = exLiveBuildMessages(view, userUtterance, isOpening);
-    const sys = FS_BASE_RULES + "\n\n" + ((msgs[0] && msgs[0].content) || EX_LIVE_SYS);
+    const sys = FS_BASE_RULES + "\n\n" + ((msgs[0] && msgs[0].content) || exLiveSysOf(view));
     const rdNext = (Number(view.round) || 0) + 1;
     const tgtNext = Number((view.build && view.build.count) || 4) || 4;
     const isFinalRound = !isOpening && rdNext >= tgtNext + 1;
-    const user = exLiveFlatten(msgs, isOpening, isFinalRound);
+    const user = exLiveFlatten(msgs, isOpening, isFinalRound, pol);
     const kind = isOpening ? "story_open" : "story_turn";
     let obj = null, conflict = "", ms = 0;
     for (let att = 1; att <= 2 && !obj; att++) {
@@ -30203,7 +30717,7 @@ ${scope}`;
       if (typeof clearAIFail === "function") clearAIFail();
       const o = await askJSON("interest", sys, user, { maxTokens: 1300, temperature: isOpening ? 0.9 : 0.8, timeout: 6e4 });
       ms = performance.now() - t0;
-      if (FS_EP !== ep0 || !FS || !exEnsure()) return { aborted: true, obj: null, conflict: "已切走，丢弃迟到响应", ms: ms };
+      if (FS_EP !== ep0 || !FS || !exEnsure()) return { aborted: true, obj: null, conflict: "已切走，丢弃迟到响应", ms: ms, pol: pol };
       if (!o) {
         const fi = (typeof aiFail === "function" && aiFail()) || null;
         conflict = "模型没有返回可解析的 JSON" + (fi && fi.why ? "（" + String(fi.why).slice(0, 60) + "）" : "");
@@ -30212,7 +30726,7 @@ ${scope}`;
       }
       obj = o;
     }
-    return { obj: obj, conflict: conflict, ms: ms };
+    return { obj: obj, conflict: conflict, ms: ms, pol: pol };
   }
 
   /* ---------- 离线示例：本地三幕脚本（不调用 AI、不写 cwApiLog 成功记录） ---------- */
@@ -30329,6 +30843,9 @@ ${scope}`;
     const btns = [3, 4, 5].map(function (n) {
       return `<button type="button" class="ex-b-cbtn${n === cnt ? " is-on" : ""}" data-ex-story-count="${n}">${n} 幕</button>`;
     }).join("");
+    const modeBtns = [["hybrid", "综合推演"], ["adventure", "冒险推理"], ["decision", "思辨决策"]].map(function (m) {
+      return `<button type="button" class="ex-b-cbtn${draft.mode === m[0] ? " is-on" : ""}" data-ex-story-mode="${m[0]}">${m[1]}</button>`;
+    }).join("");
     const glist = exStoryGiftList();
     const giftHTML = glist.length ? `<div class="ex-b-field ex-b-gifts"><label>百宝箱里的小礼物（可选，最多带 1 件）</label>
         <div class="ex-b-gift-list">${glist.map(function (g) {
@@ -30337,11 +30854,13 @@ ${scope}`;
         }).join("")}</div>
         <p class="ex-b-gift-note">都是从之前冒险里留下的小礼物。默认不带入；想用就点一件（最多 1 件），不点就空着手出发。</p></div>` : "";
     return `<div class="ex-builder" id="exBuilder">
-      <div class="ex-b-head"><b>搭一个你想去的世界<em class="ex-b-ver">实时剧场 v3.5 · 动态蓝图</em></b><span>你出主题，布谷老师先规划这一趟的任务蓝图再实时开场：每轮 3 个可点行动，也可以随时自己写、插话、唱反调；聊完会主动把下一步带回主线。</span></div>
+      <div class="ex-b-head"><b>搭一个你想去的世界<em class="ex-b-ver">实时剧场 v4 · 决策推演</em></b><span>你出主题，布谷老师先抛一个真实矛盾：默认不抢跑给选项，你决定往哪走、保谁、付什么代价；数学、科学、英语只当盘算的参谋；卡住或需要对比时再给 2~3 个方向，也可以自己写、把两个拼起来或改主意。</span></div>
       <div class="ex-b-field"><label for="exBuildTheme">我想去的世界</label>
         <textarea id="exBuildTheme" rows="2" maxlength="60" placeholder="例如：海底火山、会说话的树、给外星人修一座桥……">${esc(draft.theme)}</textarea></div>
       <div class="ex-b-field"><label>大概聊几幕</label>
         <div class="ex-b-count">${btns}<input type="hidden" id="exBuildCount" value="${cnt}"></div></div>
+      <div class="ex-b-field"><label>这一趟更偏哪种推演</label>
+        <div class="ex-b-count ex-b-modes">${modeBtns}<input type="hidden" id="exBuildMode" value="${esc(draft.mode)}"></div></div>
       <div class="ex-b-field"><label for="exBuildItems">想带的道具（可选）</label>
         <input type="text" id="exBuildItems" maxlength="40" placeholder="例如：潜水灯、绳子、放大镜" value="${esc(draft.itemHint)}"></div>
       ${giftHTML}
@@ -30355,6 +30874,14 @@ ${scope}`;
     const all = document.querySelectorAll("[data-ex-story-count]");
     for (let i = 0; i < all.length; i++) all[i].classList.toggle("is-on", Number(all[i].getAttribute("data-ex-story-count")) === v);
     exStoryDraftSet({ count: v });
+  }
+  function exStoryModePick(m) {
+    const v = ["hybrid", "adventure", "decision"].indexOf(String(m)) >= 0 ? String(m) : "hybrid";
+    const hid = document.getElementById("exBuildMode");
+    if (hid) hid.value = v;
+    const all = document.querySelectorAll("[data-ex-story-mode]");
+    for (let i = 0; i < all.length; i++) all[i].classList.toggle("is-on", String(all[i].getAttribute("data-ex-story-mode")) === v);
+    exStoryDraftSet({ mode: v });
   }
   /* 百宝箱勾选：点一件就选中它（上限 1 件），再点同一件取消；默认不带入 */
   function exStoryGiftPick(id) {
@@ -30390,9 +30917,10 @@ ${scope}`;
         case: "story",
         storySession: {
           v: 2, live: true,
-          build: { theme: theme, count: count, itemHint: itemHint || "", giftId: carried ? gid : "" },
+          build: { theme: theme, count: count, itemHint: itemHint || "", giftId: carried ? gid : "", mode: exStoryDraftGet().mode || "hybrid", engine: EX_STORY_ENGINE },
           story: null, phase: "build", stage: 0, stay: 0, round: 0, scene: "", current: null,
           chatLog: [], clues: [], facts: [], branches: [], snags: [], objectiveLog: [], thoughts: [], settlement: null,
+          stuckCount: 0, axisLog: [], consults: [],
           detour: 0, stageRounds: 0, plan: null,
           asked: [], used: [], bag: [], gifts: [],
           carriedGiftId: carried ? gid : "", carriedGift: carried,
@@ -30510,10 +31038,10 @@ ${scope}`;
       exStorySync(e2); fsSave(); exPaint();
       return false;
     }
-    const turn = exLiveNormalizeTurn(res.obj, exLiveSessionView(e2));
+    const turn = exLiveNormalizeTurn(res.obj, exLiveSessionView(e2), res && res.pol);
     const plan = exLiveNormalizePlan(res.obj.plan, theme, want);
     s2.story = { title: theme, theme: theme, count: want, intro: exStoryClean(turn.reply, 160), offline: false, goal: plan.goal, stageCount: plan.stages.length, planTitle: plan.title };
-    s2.plan = plan; s2.facts = []; s2.branches = []; s2.snags = []; s2.objectiveLog = []; s2.thoughts = []; s2.settlement = null; s2.detour = 0; s2.stageRounds = 0;
+    s2.plan = plan; s2.facts = []; s2.branches = []; s2.snags = []; s2.objectiveLog = []; s2.thoughts = []; s2.settlement = null; s2.stuckCount = 0; s2.axisLog = []; s2.consults = []; s2.detour = 0; s2.stageRounds = 0;
     s2.phase = "play"; s2.done = false; s2.doneAt = ""; s2.round = 0; s2.chatLog = []; s2.log = []; s2.clues = []; s2.used = [];
     s2.current = null; s2.scene = ""; s2.stage = 0; s2.stay = 0; s2.offline = false;
     s2.fail = false; s2.failWhy = ""; s2.failure = null; s2.requestState = "idle"; s2.draft = ""; s2.pendingAnswer = ""; s2.pendingVia = "";
@@ -30543,7 +31071,7 @@ ${scope}`;
     const s = exStorySess(e);
     if (!s.build || !s.build.theme) return false;
     s.story = null; s.phase = "build"; s.done = false; s.doneAt = ""; s.stage = 0; s.stay = 0;
-    s.plan = null; s.facts = []; s.branches = []; s.snags = []; s.objectiveLog = []; s.thoughts = []; s.settlement = null; s.detour = 0; s.stageRounds = 0;
+    s.plan = null; s.facts = []; s.branches = []; s.snags = []; s.objectiveLog = []; s.thoughts = []; s.settlement = null; s.stuckCount = 0; s.axisLog = []; s.consults = []; s.detour = 0; s.stageRounds = 0;
     s.current = null; s.scene = ""; s.chatLog = []; s.log = []; s.clues = []; s.used = []; s.bag = []; s.gifts = [];
     s.round = 0; s.draft = ""; s.pendingAnswer = ""; s.pendingVia = ""; s.offline = false;
     s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle"; s.configNeeded = false;
@@ -30564,6 +31092,7 @@ ${scope}`;
   function exLiveApplyTurn(e, turn, kidText, via, isOpening) {
     const s = exStorySess(e);
     const nowIso = new Date().toISOString();
+    const isV4 = exV4On(s);
     if (!isOpening) {
       s.round = (Number(s.round) || 0) + 1;
       s.chatLog.push({ role: "user", text: kidText, at: nowIso, via: via || "input" });
@@ -30583,7 +31112,7 @@ ${scope}`;
     s.plan = planO;
     const objsO = exLiveEnsureObjectives(planO);
     if (isOpening) {
-      s.objectiveLog = []; s.settlement = null;
+      s.objectiveLog = []; s.settlement = null; s.stuckCount = 0;
     } else {
       const doneIdx = [];
       (Array.isArray(turn.objDone) ? turn.objDone : []).forEach(function (x) {
@@ -30649,12 +31178,17 @@ ${scope}`;
     }
     const thinkNow = turn.thinkType || null;
     if (thinkNow) s.thoughts = (s.thoughts || []).concat([{ round: Number(s.round) || 0, kind: thinkNow, opening: !!isOpening, at: nowIso }]).slice(-16);
+    /* v4 决策轴 / 学科参谋入库（每轮一条，供下一轮策略与测试核对） */
+    const axisNow = isV4 ? (turn.axis || null) : null;
+    if (isV4 && axisNow) s.axisLog = (s.axisLog || []).concat([{ round: Number(s.round) || 0, axis: axisNow, planned: turn.axisPlanned || null, opening: !!isOpening, at: nowIso }]).slice(-24);
+    const consultNow = isV4 ? (turn.consult || null) : null;
+    if (isV4 && consultNow) s.consults = (s.consults || []).concat([{ round: Number(s.round) || 0, subject: consultNow.subject, label: consultNow.label, used: !!consultNow.used, note: consultNow.note || "", opening: !!isOpening, at: nowIso }]).slice(-24);
     const effOut = isOpening ? "" : objEffNow, noteOut = isOpening ? "" : objNoteNow, doneOut = isOpening ? [] : objDoneTexts.slice();
     s.chatLog.push({
       role: "assistant", text: turn.reply, scene: turn.scene, choices: (turn.choices || []).slice(),
       clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null,
       snag: turn.snag || null, mech: turn.mech || null,
-      thinkType: thinkNow, optStats: turn.optStats || null,
+      thinkType: thinkNow, optStats: turn.optStats || null, axis: axisNow, consult: consultNow, choicesOffered: isV4 ? !!turn.choicesOffered : true,
       objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(),
       conflictNote: turn.conflictNote || null,
       stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : null, usedItemId: turn.usedItemId || null,
@@ -30662,7 +31196,7 @@ ${scope}`;
     });
     s.chatLog = s.chatLog.slice(-60);
     s.scene = turn.scene || s.scene || "";
-    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, snag: turn.snag || null, mech: turn.mech || null, snagWhy: turn.snagWhy || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening, settle: null };
+    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, snag: turn.snag || null, mech: turn.mech || null, snagWhy: turn.snagWhy || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, axis: axisNow, axisPlanned: turn.axisPlanned || null, consult: consultNow, needChoices: !!turn.needChoices, mode: isV4 ? (turn.mode || "") : "", choicesOffered: isV4 ? !!turn.choicesOffered : true, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening, settle: null };
     if (turn.clue && typeof turn.clue === "string") {
       const cl = exStoryClean(turn.clue, 40);
       if (cl && (s.clues || []).indexOf(cl) < 0) s.clues = (s.clues || []).concat([cl]).slice(-12);
@@ -30726,7 +31260,7 @@ ${scope}`;
       }
     }
     if (!isOpening) {
-      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, snag: turn.snag || null, mech: turn.mech || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
+      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, snag: turn.snag || null, mech: turn.mech || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, axis: axisNow, axisPlanned: turn.axisPlanned || null, consult: consultNow, needChoices: !!turn.needChoices, mode: isV4 ? (turn.mode || "") : "", choicesOffered: isV4 ? !!turn.choicesOffered : true, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
     }
     s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle";
     if (turn.done) {
@@ -30745,6 +31279,24 @@ ${scope}`;
       let result = sl.result || "";
       if (!result) result = achF.length ? ("这一趟做成了：" + achF.join("、") + "。") : (turn.reply || "这一趟把线索摸清了，事情暂时告一段落。");
       s.settlement = { achieved: achF, missed: miss, turning: exStoryClean(turning, 90), result: exStoryClean(result, 100), backfilled: objBackfillNow.map(function (b) { return b.text; }), at: nowIso };
+      /* v4 成长卡 + 复盘一问（模型给的高亮/成长点/看法/鼓励/复盘一问优先，缺省由引擎兜底） */
+      if (isV4 && typeof EX_V4 !== "undefined") {
+        const themeG = (s.story && s.story.title) || (s.build && s.build.theme) || "";
+        s.settlement.growth = EX_V4.buildGrowthCard({
+          theme: themeG,
+          rounds: Number(s.round) || 0,
+          choicesHistory: (s.log || []).map(function (x) { return { round: x.round, kid: x.kid, via: x.via }; }),
+          objectives: objsO,
+          settlement: {
+            achieved: achF,
+            highlights: (sl && sl.highlights) || [],
+            growthPoint: (sl && sl.growthPoint) || "",
+            interestingView: (sl && sl.interestingView) || "",
+            encouragement: (sl && sl.encouragement) || "",
+            reflectionQuestion: (sl && sl.reflectionQuestion) || ""
+          }
+        });
+      }
       if (s.current) s.current.settle = s.settlement;
       s.phase = "done"; s.done = true; s.doneAt = nowIso;
       const title = (s.story && s.story.title) || (s.build && s.build.theme) || "";
@@ -30770,6 +31322,11 @@ ${scope}`;
     const ep0 = FS_EP;
     EX_BUSY = true; FS_BUSY = true;
     s.fail = false; s.failWhy = ""; s.failure = null; s.configNeeded = false; s.requestState = "generating";
+    if (exV4On(s)) {
+      /* v4：卡住/要提示/发懵累计 stuckCount（≥1 时下一轮给 2~3 个方向），正常判断或点方向后清零 */
+      const stuckNow = viaN === "hint" || exStoryLooksStuck(text);
+      s.stuckCount = stuckNow ? Math.min(4, (Number(s.stuckCount) || 0) + 1) : 0;
+    }
     s.pendingAnswer = text; s.pendingVia = viaN; s.draft = "";
     exStorySync(e); fsSave(); exPaint();
     try { fsWait(true); } catch (e0) {}
@@ -30779,7 +31336,7 @@ ${scope}`;
     } else {
       try { res = await exLiveCall(e, text, false, ep0); } catch (err) { res = { obj: null, conflict: "请求异常：" + String((err && err.message) || err).slice(0, 80) }; }
       ms = (res && res.ms) || 0;
-      if (res && res.obj) turn = exLiveNormalizeTurn(res.obj, exLiveSessionView(e));
+      if (res && res.obj) turn = exLiveNormalizeTurn(res.obj, exLiveSessionView(e), res && res.pol);
     }
     EX_BUSY = false; FS_BUSY = false;
     try { fsWait(false); } catch (e1) {}
@@ -31075,6 +31632,7 @@ ${scope}`;
     const story = s.story || null;
     const phase = s.phase || "build";
     const carried = exStoryCarriedGift(e);
+    const isV4Card = exV4On(s);
     /* 配置引导（离线示例不需要通道） */
     if (s.configNeeded || (!hasChannel("interest") && !story && !s.offline)) return exConfigHTML("");
     /* 失败卡：保留「再试一次」+ 明确标注的离线示例入口（不冒充 AI 生成） */
@@ -31124,6 +31682,15 @@ ${scope}`;
           <p class="ex-settle-turning"><b>关键转折</b>${esc(turnF)}</p>
           <p class="ex-settle-result"><b>最终结果</b>${esc(resF)}</p>
         </div>`;
+      const growthF = (isV4Card && s.settlement && s.settlement.growth) ? s.settlement.growth : null;
+      const growthHTML = growthF ? `<div class="ex-story-sec ex-growth" data-ex-growth>
+          <b>这一趟的成长卡</b>
+          <div class="ex-growth-hl">${(growthF.highlights || []).map(function (t) { return `<p>· ${esc(t)}</p>`; }).join("")}</div>
+          <p class="ex-growth-line"><b>成长点</b>${esc(growthF.growthPoint || "")}</p>
+          <p class="ex-growth-line"><b>一个有意思的看法</b>${esc(growthF.interestingView || "")}</p>
+          <p class="ex-growth-line"><b>想对你说</b>${esc(growthF.encouragement || "")}</p>
+          <div class="ex-reflection" data-ex-reflection><b>复盘一问</b><span>${esc(growthF.reflectionQuestion || "")}</span></div>
+        </div>` : "";
       const offHTML = s.offline ? `<div class="ex-offline-badge">离线示例 · 未连上 AI · 这一趟是本地示例，不是 AI 生成的</div>` : "";
       return `<div class="ex-card ex-fin ex-story-fin">
         ${offHTML}
@@ -31133,6 +31700,7 @@ ${scope}`;
         <p class="ex-story-goal">这一趟一共聊了 ${rounds} 轮 · 目标 ${oStatF.done}/${oStatF.total}</p>
         ${cur.reply ? `<div class="ex-reply"><span>布谷老师和尼克</span><p>${esc(cur.reply)}</p></div>` : ""}
         ${stlHTML}
+        ${growthHTML}
         ${saidHTML ? `<div class="ex-fin-goals"><span>你说过的想法</span><ol class="ex-story-done">${saidHTML}</ol></div>` : ""}
         ${giftHTML}${carriedLine}
         <div class="ex-acts"><button type="button" data-ex-story-again>再闯一遍</button><button type="button" data-ex-story-new>搭一个新世界</button><button type="button" data-ex-exit>今天先到这里</button></div>
@@ -31148,9 +31716,11 @@ ${scope}`;
     const busyHTML = EX_BUSY ? `<div class="ex-story-thinking"><span class="fs-dots"><i></i><i></i><i></i></span>布谷老师正在想怎么接你的话…</div>` : "";
     const offHTML = s.offline ? `<div class="ex-offline-badge">离线示例 · 未连上 AI · 这一趟由本地示例脚本推进，不是 AI 生成的</div>` : "";
     const opts = Array.isArray(cur.choices) ? cur.choices : [];
-    const optsHTML = opts.length ? `<div class="ex-opts"><span class="ex-opts-lb">可以点一个，也可以在下面自己写</span><div class="ex-opt-list">${opts.map(function (o, oi) {
-      return `<button type="button" class="ex-opt" data-ex-opt="${oi}"${EX_BUSY ? " disabled" : ""}>${esc(o)}</button>`;
-    }).join("")}</div></div>` : "";
+    const optsHTML = opts.length
+      ? `<div class="ex-opts"><span class="ex-opts-lb">${isV4Card ? "可以点一个、把两个拼着来，也可以自己写或改主意" : "可以点一个，也可以在下面自己写"}</span><div class="ex-opt-list">${opts.map(function (o, oi) {
+          return `<button type="button" class="ex-opt" data-ex-opt="${oi}"${EX_BUSY ? " disabled" : ""}>${esc(o)}</button>`;
+        }).join("")}</div></div>`
+      : (isV4Card ? `<div class="ex-v4-open" data-ex-v4-open><span>你怎么看？直接写下你的判断或打算怎么做，或按住话筒说一说；卡住了就点「给点提示」。</span></div>` : "");
     const clueHTML = cur.clue ? `<div class="ex-clue">新发现：${esc(cur.clue)}</div>` : "";
     const themeTxt = (story && story.theme) || (s.build && s.build.theme) || "";
     const plan = exLivePlanOf(s);
@@ -31215,7 +31785,7 @@ ${scope}`;
       const stream0 = document.getElementById("fsStream");
       if (stream0) stream0.style.display = "none";
       const meta0 = panel0.querySelector(".fs-meta");
-      if (meta0) meta0.innerHTML = `<i>动态任务蓝图 · 每轮 3 个可点行动 · 语音可选 · 程序只记住进度与礼物</i>`;
+      if (meta0) meta0.innerHTML = exV4On(s) ? `<i>决策推演 v4 · 先给判断，卡住再给方向 · 语音可选 · 程序只记住进度与礼物</i>` : `<i>动态任务蓝图 · 每轮 3 个可点行动 · 语音可选 · 程序只记住进度与礼物</i>`;
     } catch (eH) {}
     const wrap = document.querySelector(".fs-panel .fs-wrap");
     if (wrap) wrap.classList.add("ex-on");
@@ -31243,7 +31813,9 @@ ${scope}`;
     const sendBtn = document.getElementById("fsSend");
     const ready = !!(s.story && phase === "play" && s.current && !s.done && !s.fail && !s.configNeeded && !EX_BUSY && (s.offline || hasChannel("interest")));
     if (box) {
-      box.placeholder = "点上面的选项，或在这里写补充 / 插话（Enter 发送）";
+      box.placeholder = (exV4On(s) && !(s.current && Array.isArray(s.current.choices) && s.current.choices.length))
+        ? "写下你的判断或打算怎么做（Enter 发送）"
+        : "点上面的选项，或在这里写补充 / 插话（Enter 发送）";
       if (showFoot) {
         box.value = String(s.draft || "");
         box.disabled = !ready;
@@ -31253,7 +31825,7 @@ ${scope}`;
     if (sendBtn) sendBtn.disabled = !ready;
     const hint = document.querySelector(".fs-panel .fs-hint");
     if (hint) {
-      hint.textContent = EX_STORY_MIC_NOTE || (ready ? (s.offline ? "离线示例 · 点选项或写一句 · Enter 发送" : "点上面的选项，或打字 / 点 🎤 语音补充 · Enter 发送") : (EX_BUSY ? "正在想…" : "现在还不能输入"));
+      hint.textContent = EX_STORY_MIC_NOTE || (ready ? (s.offline ? "离线示例 · 点选项或写一句 · Enter 发送" : (exV4On(s) ? "写下你的判断，或点 🎤 语音 · 卡住就点「给点提示」 · Enter 发送" : "点上面的选项，或打字 / 点 🎤 语音补充 · Enter 发送")) : (EX_BUSY ? "正在想…" : "现在还不能输入"));
       hint.classList.toggle("is-warn", !!EX_STORY_MIC_NOTE);
     }
     exStoryMicSyncNote();
@@ -31288,6 +31860,8 @@ ${scope}`;
     if (optBtn && exStoryOn()) { ev.preventDefault(); exStoryOptionPick(optBtn.getAttribute("data-ex-opt")); return; }
     const cntBtn = t.closest("[data-ex-story-count]");
     if (cntBtn) { exStoryCountPick(cntBtn.getAttribute("data-ex-story-count")); return; }
+    const modeBtn = t.closest("[data-ex-story-mode]");
+    if (modeBtn) { exStoryModePick(modeBtn.getAttribute("data-ex-story-mode")); return; }
     const giftBtn = t.closest("[data-ex-gift-pick]");
     if (giftBtn) { exStoryGiftPick(giftBtn.getAttribute("data-ex-gift-pick")); return; }
     if (t.closest("[data-ex-build]")) {
@@ -32137,7 +32711,11 @@ ${scope}
     storyThinkText: () => exStoryThinkText(),
     storyRotateText: (th) => exStoryRotateText(th),
     storyObjTerms: (t) => exLiveObjTerms(t),
-    storyBackfill: (objs, ctx) => exLiveBackfillObjectives(objs, ctx)
+    storyBackfill: (objs, ctx) => exLiveBackfillObjectives(objs, ctx),
+    storyEngine: (k) => (k === undefined ? exStoryEngineGet() : exStoryEngineSet(k)),
+    storyV4: EX_V4,
+    storyV4Directive: (st) => EX_V4.buildStoryV4Directive(st),
+    storyV4GrowthCard: (st) => EX_V4.buildGrowthCard(st)
   };
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
