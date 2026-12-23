@@ -9197,6 +9197,21 @@ select.input {
 .ex-mic-note { flex: 1 1 100%; width: 100%; margin: 2px 0 0; padding: 6px 10px; font-size: 12.5px; line-height: 1.55; color: #a63d1c; background: #fff3ec; border: 1.5px solid #f0c2ab; border-radius: 10px; }
 .ex-mic-note[hidden] { display: none; }
 .fs-hint.is-warn { color: #a63d1c; font-weight: 600; }
+/* ===== 故事闯关 v3.7：目标账本 / 目标影响 / 结算 ===== */
+.ex-obj-imp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 6px 0 2px; padding: 5px 10px; font-size: 12.5px; line-height: 1.5; color: var(--ink); background: var(--cream); border: 1px solid var(--line); border-left: 3px solid var(--pink); border-radius: 8px; }
+.ex-obj-imp > b { flex: 0 0 auto; color: var(--pink-deep); font-weight: 700; }
+.ex-obj-imp[data-ex-obj-effect="暂缓"] { border-left-color: #d79a2b; }
+.ex-obj-imp[data-ex-obj-effect="暂缓"] > b { color: #9a6a12; }
+.ex-obj-imp[data-ex-obj-effect="替换目标"] { border-left-color: #7c6bd6; }
+.ex-obj-imp[data-ex-obj-effect="替换目标"] > b { color: #5546b0; }
+.ex-settle { padding: 9px 11px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--cream); }
+.ex-settle-obj { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 4px 0; }
+.ex-settle-lb { font-size: 12px; color: var(--ink-faint); margin-right: 2px; }
+.ex-settle-hit, .ex-settle-miss { display: inline-block; font-size: 12.5px; padding: 2px 8px; border-radius: 999px; line-height: 1.5; }
+.ex-settle-hit { color: #1f6b4a; background: #eaf7ef; border: 1px solid #a8dcc0; font-weight: 600; }
+.ex-settle-miss { color: var(--ink-soft); background: #fff; border: 1px dashed var(--line); }
+.ex-settle-turning, .ex-settle-result { margin: 5px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.ex-settle-turning > b, .ex-settle-result > b { display: inline-block; margin-right: 5px; font-size: 12px; color: var(--ink-faint); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -29085,7 +29100,15 @@ ${scope}`;
   }
 
   /* =====================================================================
-     故事搭建 + 动态任务蓝图实时剧场（2026-12-22 v3.6）
+     故事搭建 + 动态任务蓝图实时剧场（2026-12-23 v3.7）
+     v3.7（在 v3.6 之上加「思维转化强化」+「任务目标账本与结算闭环」）：
+     - 思维转化：每轮至少 1 层间接推理（线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除），写进 thinkType；
+       reply 与选项都不直接给答案、不把利弊说透；选项 10~20 字行动短句，至少 1 个带验证/排除意图。
+     - 目标账本：蓝图产出 2~4 条可核对 objectives，存入 storySession.plan.objectives；卡片顶部极简显示「目标 d/M」；
+       每轮 objEffect（推进 / 暂缓 / 替换目标）+ objNote 落 objectiveLog，插话改方案时标清对目标的影响。
+     - 结算闭环：done 轮走结算态（settlement：达成目标 / 未达成 / 关键转折 / 最终结果），完成卡展示「这一趟的结算」。
+     - 保留 v3.6 卡点/三档难度/语音降级，以及草稿防抖、礼物闭环、离线示例标注、旧 plan/quest 休眠。
+     ---------------------------------------------------------------------
      v3.6（在 v3.5 之上加「剧情加料：跨学科机制卡点」+「桌面语音防秒断降级」）：
      - 每轮必须带 1 个真实的小卡点（数量/次数限制、时间顺序、冷热沉浮、光影、证词矛盾、材料取舍），
        蓝图每段有 snag、每轮输出 snag/mech/snagWhy，程序记进 storySession.snags，不贴考试标签。
@@ -29098,7 +29121,7 @@ ${scope}`;
        （每局最多 1 件/立刻进背包/结束时沉淀 qq.v2.storyGifts/下局默认不勾选手动勾）、离线示例明确标注、
        旧 plan/quest 机制保留为休眠代码。
      ===================================================================== */
-  var EX_STORY_VER = "v3.6";
+  var EX_STORY_VER = "v3.7";
   var EX_STORY_MIC_NOTE = "";
   var EX_STORY_MIC_ST = null;
   var EX_STORY_DEFAULT_COUNT = 4;
@@ -29193,6 +29216,85 @@ ${scope}`;
     const info = EX_STORY_TIER_TEXT[t.tier] || EX_STORY_TIER_TEXT[1];
     return ["【这一趟的卡点难度】第 " + t.tier + " 档（" + info.label + "）", "【卡点设计规则】" + info.rule].join("\n");
   }
+  /* ========== v3.7 思维转化 / 选项尺度 / 任务目标账本 ========== */
+  var EX_LIVE_THINK_LIST = ["线索交叉验证", "顺序推算", "反常归因", "逆向排除", "其他"];
+  function exLiveThinkType(raw) {
+    const t = String(raw == null ? "" : raw).trim();
+    if (EX_LIVE_THINK_LIST.indexOf(t) >= 0) return t;
+    if (!t) return "其他";
+    if (/排除|逆向|倒推|剩下|不可能是/.test(t)) return "逆向排除";
+    if (/顺序|时间|先后|推算|节奏|步骤/.test(t)) return "顺序推算";
+    if (/反常|归因|为什么|原因|异常|不对劲/.test(t)) return "反常归因";
+    if (/交叉|印证|对照|比对|多条线索|核对|互相|验证/.test(t)) return "线索交叉验证";
+    if (/证词|说法|矛盾|对不上|口供|两方/.test(t)) return "线索交叉验证";
+    if (/因果|推理|推断/.test(t)) return "反常归因";
+    return "其他";
+  }
+  /* 每轮注入：思维转化 + 选项尺度（开场与每一轮共用） */
+  function exStoryThinkText() {
+    return [
+      "【思维转化（每轮必做）】每轮至少安排 1 层间接推理，写进 thinkType：线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除。把线索和反常现象摆在孩子眼前，让孩子自己连起来；reply 不直接说出结论或答案，选项里也绝不写答案、不把整套利弊说透。",
+      "【选项尺度】3~4 个行动短句，每个 10~20 字（连标点最多 22 字，超过 22 字就是不合格：删掉修饰词，只留「做法＋代价/验证」主干，如“先踩最稳的桩，看晃不晃，但只剩一次机会”），至少 1 个带“验证/排除”意图（如“先试一小块看会不会…”“换一样对照，排除…”；不写“验证/排除”字样也要有这层意思）；不要长句说教，不要“看一看/问一问/劝一劝”。"
+    ].join("\n");
+  }
+  /* 选项是否带“验证/排除”意图（只记录不拒稿） */
+  var EX_LIVE_VERIFY_RE = /(验证|排除|试探|对照|对比|比对|比一比|比着|核对|确认|查清|弄清|分辨|对不对|测|量|数一数|称|算一算|试|查一查|听一听|敲一敲|照一照|摸一摸|掂一掂|看.{0,10}(会不会|是不是|能不能|哪|多|准|有没有|跟不跟|响不响|变不变|涨不涨|缩不缩|爬不爬|动不动|亮不亮|松不松|滑不滑|沉不沉|烫不烫|凉不凉|热不热|开不开|停不停|稳不稳|空不空|往哪|是啥|是什么)|比.{0,10}(谁|哪|更|快|慢|多|少|高|低|先)|再决定|才决定)/;
+  function exLiveOptVerify(t) { return EX_LIVE_VERIFY_RE.test(String(t || "")); }
+  /* 选项是否像“把答案/利弊说透”的剧透句（只记录不拒稿） */
+  var EX_LIVE_SPOILER_RE = /(正确答案|答案是|应该选|选这个就|肯定能|一定能|保证能|准没错|这样就能|就能解决|肯定行)/;
+  function exLiveOptSpoiler(t) { return EX_LIVE_SPOILER_RE.test(String(t || "")); }
+  /* 选项有效字数（去掉空白与标点） */
+  function exLiveOptLen(t) {
+    return String(t || "").replace(/[\s，。！？、；：""''（）()?!.,~～…—\-·「」『』《》]/g, "").length;
+  }
+  function exLiveOptStats(opts) {
+    const arr = Array.isArray(opts) ? opts : [];
+    const lens = arr.map(exLiveOptLen);
+    return {
+      n: arr.length,
+      lenMin: lens.length ? Math.min.apply(null, lens) : 0,
+      lenMax: lens.length ? Math.max.apply(null, lens) : 0,
+      longCount: lens.filter(function (n) { return n > 22; }).length,
+      shortCount: lens.filter(function (n) { return n < 5; }).length,
+      verifyCount: arr.filter(exLiveOptVerify).length,
+      spoilerCount: arr.filter(exLiveOptSpoiler).length
+    };
+  }
+  /* 任务目标账本：2~4 条可核对目标（{id,text,done,doneRound}）；模型没给/不足 2 条时用通用目标补齐 */
+  var EX_LIVE_OBJ_FALLBACK = ["摸清眼前发生了什么", "找到并验证办法", "把事情做成并说清结果"];
+  function exLiveNormalizeObjectives(raw, keep) {
+    const out = [];
+    const push = function (x, done, doneRound) {
+      let t = "";
+      if (x && typeof x === "object") t = exStoryClean(x.text || x.name || x.title || x.goal || "", 24);
+      else t = exStoryClean(x, 24);
+      if (t.length < 2) return;
+      if (out.some(function (o) { return o.text === t || exStoryDice(o.text, t) >= 0.8; })) return;
+      if (out.length < 4) out.push({ id: "o" + (out.length + 1), text: t, done: !!done, doneRound: Number(doneRound) || 0 });
+    };
+    if (Array.isArray(raw)) raw.forEach(function (x) { if (x && typeof x === "object") push(x, x.done, x.doneRound); else push(x, false, 0); });
+    if (out.length < 2 && keep !== false) {
+      for (let i = 0; i < EX_LIVE_OBJ_FALLBACK.length && out.length < 2; i++) push(EX_LIVE_OBJ_FALLBACK[i], false, 0);
+    }
+    return out.slice(0, 4).map(function (o, i) { return { id: "o" + (i + 1), text: o.text, done: !!o.done, doneRound: Number(o.doneRound) || 0 }; });
+  }
+  function exLiveEnsureObjectives(plan) {
+    if (!plan || typeof plan !== "object") return [];
+    if (!Array.isArray(plan.objectives) || plan.objectives.length < 2) {
+      plan.objectives = exLiveNormalizeObjectives(plan.objectives || null, true);
+    } else {
+      plan.objectives = plan.objectives.slice(0, 4).map(function (o, i) {
+        if (!o || typeof o !== "object") return { id: "o" + (i + 1), text: exStoryClean(o, 24) || ("目标" + (i + 1)), done: false, doneRound: 0 };
+        return { id: String(o.id || ("o" + (i + 1))), text: exStoryClean(o.text || o.name || "", 24) || ("目标" + (i + 1)), done: !!o.done, doneRound: Number(o.doneRound) || 0 };
+      });
+    }
+    return plan.objectives;
+  }
+  function exLiveObjStats(plan) {
+    const objs = (plan && Array.isArray(plan.objectives)) ? plan.objectives : [];
+    const done = objs.filter(function (o) { return o && o.done; }).length;
+    return { total: objs.length, done: done };
+  }
   /* 字符二元组 Dice（离线示例/兼容保留） */
   function exStoryDice(a, b) {
     const x = exStoryQKey(a), y = exStoryQKey(b);
@@ -29205,11 +29307,11 @@ ${scope}`;
     const total = Math.max(0, x.length - 1) + Math.max(0, y.length - 1);
     return total ? (2 * hit) / total : 0;
   }
-  /* 选项清洗：去掉 ABCD 题库编号，限制长度 */
+  /* 选项清洗：去掉 ABCD 题库编号；v3.7 选项控制在 10~20 字行动短句，程序上限 30 字（超长截断，只防失控） */
   function exStoryOptionClean(x) {
-    let t = exStoryClean(x, 48);
+    let t = exStoryClean(x, 44);
     t = t.replace(/^[A-Da-d]\s*[.、．:：)）]\s*/, "").replace(/^[（(]\s*[A-Da-d1-4]\s*[)）]\s*/, "").replace(/^[①②③④]\s*/, "");
-    return t.slice(0, 40);
+    return t.slice(0, 30);
   }
   /* 选项兜底池：保证每轮至少 3 个可点行动，不因模型少给选项而卡死；也带「代价/验证」的抓手 */
   var EX_LIVE_OPT_FALLBACK = [
@@ -29340,6 +29442,9 @@ ${scope}`;
         facts: [],
         branches: [],
         snags: [],
+        objectiveLog: [],
+        thoughts: [],
+        settlement: null,
         detour: 0,
         stageRounds: 0,
         plan: null,
@@ -29376,6 +29481,9 @@ ${scope}`;
     if (!Array.isArray(s.facts)) s.facts = [];
     if (!Array.isArray(s.branches)) s.branches = [];
     if (!Array.isArray(s.snags)) s.snags = [];
+    if (!Array.isArray(s.objectiveLog)) s.objectiveLog = [];
+    if (!Array.isArray(s.thoughts)) s.thoughts = [];
+    if (s.settlement === undefined) s.settlement = null;
     if (typeof s.detour !== "number") s.detour = Number(s.detour) || 0;
     if (typeof s.stageRounds !== "number") s.stageRounds = Number(s.stageRounds) || 0;
     if (s.plan === undefined) s.plan = null;
@@ -29388,7 +29496,8 @@ ${scope}`;
       s.v = 2; s.live = true;
       s.build = { theme: String((s.build && s.build.theme) || oldTitle || "").slice(0, 60), count: oldCount, itemHint: String((s.build && s.build.itemHint) || "").slice(0, 40), giftId: String(s.carriedGiftId || (s.build && s.build.giftId) || "") };
       s.story = null; s.phase = "build"; s.current = null; s.chatLog = []; s.log = []; s.clues = []; s.scene = "";
-      s.facts = []; s.branches = []; s.snags = []; s.detour = 0; s.stageRounds = 0; s.plan = null;
+      s.facts = []; s.branches = []; s.snags = []; s.objectiveLog = []; s.thoughts = []; s.settlement = null;
+      s.detour = 0; s.stageRounds = 0; s.plan = null;
       s.round = 0; s.done = false; s.doneAt = ""; s.offline = false; s.fail = false; s.failWhy = ""; s.failure = null;
       s.requestState = "idle"; s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.stage = 0; s.stay = 0;
       s.asked = []; s.used = []; s.bag = [];
@@ -29499,25 +29608,32 @@ ${scope}`;
 2. 顺着孩子的话拐弯：孩子既可以点你给的行动选项，也可能随时打字提出怪点子、质疑规则或突然改变主意——你必须先接住孩子的想法并让剧情真的因此发生变化，再自然带出一个生活化的小麻烦或小发现。
 3. 主动带回主线：允许孩子插话、短聊、换做法或改方案；接住之后，你要主动把下一步接回当前阶段或最终目标，用一句自然的话把话题牵回来，绝不把“接下来怎么设计/下一关做什么”推给孩子。
 4. 每轮必须有 1 个真实的小卡点（生活里的限制或冲突，不是考试题）：从数量/次数限制、时间和先后顺序、冷热/沉浮/温度等可见现象、光影明暗、两方说法对不上（证词矛盾）、材料不够要取舍里选一种，让孩子在选方案时估一估、比一比、排个先后或倒推原因。卡点要藏在角色反应和眼前状况里，不贴“数学题/科学题/计算题”标签，不说“请计算/请分析/A 还是 B”。
-5. 严禁考试腔与提前剧透：在孩子还没决定怎么行动前，绝不提前说出“这样做会成功”或直接给出答案；也不要用“请思考/请分析”这类课本应用题口吻。
-6. 选项要求：每轮给 3~4 个短句选项，每个都必须是“带代价或验证目的的方案”——说清楚做什么，以及要付出什么代价（耗掉 1 次机会/用掉一截绳子/多花一点时间/放弃另一样）或为了验证什么（先试一小块/两样对照着比/先量一量再决定）。用直白口语把代价或验证写出来（如“但会…”“只能…”“先…再…”“比一比”“试一下”“看它会不会…”），让人一眼看出要付出什么或验证什么。不要空洞的“看一看/问一问/劝一劝/想一想”，也不要只给猜测或判断题；至少 2 个选项带明确代价或验证目的。
+5. 严禁考试腔，强化思维转化、绝不直接给答案：每一轮至少让孩子做 1 层间接推理，写进 thinkType，从「线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除」里选一种。把线索和反常现象摆在孩子眼前，让孩子自己把它们连起来、推出下一步；reply 不直接说出结论或答案，选项里也绝不写答案、不把整套利弊说透。也不要用“请思考/请分析”这类课本应用题口吻。
+6. 选项要求：每轮给 3~4 个行动短句，每个 10~20 字（连标点最多 22 字，超过 22 字就是不合格，删掉修饰词只留「做法＋代价/验证」主干），且都要是“带代价或验证目的的方案”——要付出什么代价（耗掉 1 次机会/用掉一截绳子/多花一点时间/放弃另一样）或为了验证什么（先试一小块/两样对照着比/换一样排除掉）。至少 1 个选项明确带“验证/排除”意图（如“先试一小块看会不会…”“换一样对照，看能不能排除…”）。用直白口语把代价或验证写出来（如“但会…”“只能…”“先…再…”“比一比”“试一下”“看它会不会…”）。不要空洞的“看一看/问一问/劝一劝/想一想”，不要长句说教，不要只给猜测或判断题。
 7. 礼物规则：整趟冒险最多送出 1 件有故事感的小礼物（放在合适的契机），若背景提示“本趟已发过礼物”或已带入百宝箱礼物，则不再重复发新礼物。
+8. 任务目标账本与结算：plan 里给出 2~4 条可核对的 objectives（每条 6~14 字，按这一趟 3~5 轮能做的量来定，至少 1~2 条是 2~4 轮内能当场打勾的小目标，如“测出哪边水温高 / 问出吱吱见过什么 / 找到洞里会动的东西”；不要全写成“让老树重新出声”这种要到最后才见分晓的大目标，不写空泛口号）；每轮用 objEffect（推进 / 暂缓 / 替换目标）和 objNote 明确标注本轮对孩子目标的影响；孩子插话或改方案时允许调整局部路径，但要把影响标清楚，必要时用 objReplace 替换其中 1 条目标；每轮结束前都检查：只要这一轮孩子已经知道/拿到/确认/做成了某条目标要的结果，就算达成，立刻把编号写进 objDone（如 ["o2"]），不要因为后面还有事就不标，也不要攒到最后才补。收尾（done=true）必须走结算态：在 settlement 里总结达成的目标（achieved 用目标原文）、关键转折与最终结果，reply 要是一个温暖、完整、有结果的收尾（事情做成了），绝不停在“卡住了/没办法了/不知道怎么办”的尴尬处；也不要拖到被系统截断。
 
 【第一轮：先规划动态任务蓝图，再开场】
 第一次回答时，先在心里为这一趟设计一份简洁的动态任务蓝图（不是写死的固定剧情，后面可以随孩子改变），并和开场一起返回：
 - plan.stages 数量等于期望节奏（3~5 个阶段），每个阶段有 name（4~8字）、aim（这一阶段要弄明白或做成什么，一句话）和 snag（这一阶段要卡住孩子的现实限制或冲突，一句话，如「只剩 3 次机会，要测 4 处水温」）；
+- plan.objectives 是 2~4 条可核对的目标（每条 6~14 字，按这一趟 3~5 轮能做的量来定，至少 1~2 条是 2~4 轮内能当场打勾的小目标，如「测出哪边水温高」「问出吱吱见过什么」「找到洞里会动的东西」；不要全写成最后才见分晓的大目标），能说清“做到了没有”，不写题型/科目标签，不要照抄阶段名；
 - plan.goal 是这一趟最终要一起完成/弄明白的事；
 - plan.background 一句话交代这是哪儿、发生了什么；
 - plan.characters 列出故事里的关键角色（含布谷老师和尼克）；
-- reply 是开场第一幕：自然交代角色、背景、大概要走几段路（阶段数）和最终目标，带进第一个小卡点（数量/时间/冷热/光影/说法矛盾），不剧透后面会发生什么；结尾只带 1 个问号。
+- reply 是开场第一幕：自然交代角色、背景、大概要走几段路（阶段数）和这一趟要达成什么目标，带进第一个小卡点（数量/时间/冷热/光影/说法矛盾），不剧透后面、不说答案；结尾只带 1 个问号；
+- thinkType 写出开场这一幕安排的思维转化类型；choices 给 3~4 个 10~20 字行动短句，至少 1 个带“验证/排除”意图。
 
 【之后的每一轮】
 - 先接住孩子刚才的话，让剧情、事实、线索真的随之变化；
 - 如果孩子只是闲聊、质疑或拐到岔路，先用一小段回应他，再用一句自然的话把下一步带回当前阶段或主线（rejoin 写这句话；没有岔路就填 null）；
+- 每轮必须安排 1 层间接推理（写进 thinkType）：线索交叉验证 / 顺序推算 / 反常归因 / 逆向排除；把线索或反常之处摆在孩子眼前，让他自己推，不直接说答案；
 - 每轮必须落地 1 个具体的小卡点：写进 snag（一句话说明限制/冲突），mech 标明类别（数量限制/时间顺序/冷热沉浮/光影/证词矛盾/材料取舍/其他；优先从前面六类里挑最贴近的一类，确实都不像才写“其他”，相邻两轮尽量换不同类别），snagWhy 写下这个卡点背后的道理（给程序记录，不直接念给孩子）；
-- 选项围绕这个卡点来：至少 2 个是带代价或验证目的的方案（例如「先用 A 测一次，但会耗掉仅剩的 1 次机会」「先拿一小块试试，再决定用不用整块」），另外的可以是换做法或质疑，但都要具体；
+- 选项围绕这个卡点来：3~4 个 10~20 字行动短句（连标点最多 22 字，超了就是不合格），至少 2 个带明确代价或验证目的，至少 1 个明确带“验证/排除”意图，绝不写答案、不把利弊说透；
+- 每轮按【任务目标账本】写 objEffect（推进 / 暂缓 / 替换目标）和 objNote（一句话说清本轮对目标的影响；没有变化可不写或写“无变化”）；每轮结束前检查：只要这一轮孩子已经知道/拿到/确认/做成了某条目标要的结果，就算达成，立刻把编号写进 objDone（如 ["o1"] 或 [1]），不要因为后面还有事就不标，也不要攒到最后才补；孩子的改动让某条目标不再适用时，写 objReplace（如 {"index":2,"text":"新目标"}，只换 1 条，总数保持 2~4）；
 - 按背景里的【动态任务蓝图】和【阶段进度】推进当前阶段；这一阶段的事做成了/弄明白了，就把 stageDone 设为 true；
-- 如果孩子改了方向、方案需要微调，把变化写进 branch（没有就填 null），并让后面的阶段自然服务最终目标，不要重新问孩子“接下来怎么设计”。
+- 如果孩子改了方向、方案需要微调，把变化写进 branch（没有就填 null），并让后面的阶段自然服务最终目标，不要重新问孩子“接下来怎么设计”；
+- 当故事走到完整小高潮（主要目标做成、事情有了结果，通常在第 "期望幕数−1" ~ "期望幕数" 轮）就把 done 设为 true，不必等所有阶段都标完；同时在 settlement 里给出结算：achieved（用【任务目标账本】里的目标原文写达成的目标）、turning（关键转折，一句话）、result（最终结果，一句话），并把做成的目标同步写进 objDone；reply 要温暖、完整地收尾，不停在尴尬处。
+- 背景里出现【收尾提醒】【收尾门禁】【最后一轮·必须收尾】时，按提示在该轮或下一轮设 done=true 并给 settlement；别拖到系统替你截断。
 
 【输出格式（严格返回合法 JSON，不要 markdown 代码块）】
 第一轮（开场）返回：
@@ -29527,14 +29643,16 @@ ${scope}`;
     "background": "一句话背景",
     "characters": ["布谷老师", "尼克", "关键角色"],
     "goal": "最终目标（一句话，孩子听得懂）",
+    "objectives": ["可核对的目标1（4~12字）", "可核对的目标2", "可核对的目标3"],
     "stages": [ {"name": "阶段名（4~8字）", "aim": "这一阶段要弄明白/做成什么", "snag": "这一阶段的现实卡点（一句话）"} ]
   },
-  "reply": "布谷老师和尼克此刻说的话与眼前发生的变化（自然对话体，结尾带一个让人想接话的小悬念或小抉择，只用 1 个问号）",
+  "reply": "布谷老师和尼克此刻说的话与眼前发生的变化（自然对话体，不直接说答案，结尾带一个让人想接话的小悬念或小抉择，只用 1 个问号）",
   "scene": "当前所在小场景名（4~10字）",
+  "thinkType": "线索交叉验证|顺序推算|反常归因|逆向排除",
   "choices": [
-    "行动选项1（带代价或验证目的的口语短句，6~22字，如：先用绳子量一截，但会耗掉一次机会）",
-    "行动选项2（带代价或验证目的，6~22字）",
-    "行动选项3（换个做法或带点质疑，6~22字）"
+    "行动选项1（10~20字、连标点最多22字，行动短句，带代价或验证目的，如：先用绳子量一截，但会耗掉一次机会）",
+    "行动选项2（10~20字、最多22字，带代价或验证目的，至少 1 个带验证/排除意图）",
+    "行动选项3（10~20字、最多22字，换个做法或带点质疑）"
   ],
   "snag": "开场这一轮的小卡点/限制（一句话）",
   "mech": "数量限制|时间顺序|冷热沉浮|光影|证词矛盾|材料取舍|其他",
@@ -29547,12 +29665,13 @@ ${scope}`;
 }
 之后每一轮返回：
 {
-  "reply": "布谷老师和尼克此刻说的话与眼前发生的变化（自然对话体，结尾带一个让人想接话的小悬念或小抉择，只用 1 个问号）",
+  "reply": "布谷老师和尼克此刻说的话与眼前发生的变化（自然对话体，不直接说答案，结尾带一个让人想接话的小悬念或小抉择，只用 1 个问号）",
   "scene": "当前所在小场景名（4~10字）",
+  "thinkType": "线索交叉验证|顺序推算|反常归因|逆向排除",
   "choices": [
-    "行动选项1（带代价或验证目的的口语短句，6~22字）",
-    "行动选项2（带代价或验证目的，6~22字）",
-    "行动选项3（换个做法或带点质疑，6~22字）"
+    "行动选项1（10~20字、连标点最多22字，行动短句，带代价或验证目的）",
+    "行动选项2（10~20字、最多22字，带代价或验证目的，至少 1 个带验证/排除意图）",
+    "行动选项3（10~20字、最多22字，换个做法或带点质疑）"
   ],
   "snag": "本轮的小卡点/限制（一句话）",
   "mech": "数量限制|时间顺序|冷热沉浮|光影|证词矛盾|材料取舍|其他",
@@ -29561,6 +29680,11 @@ ${scope}`;
   "fact": "本轮确认或改变的一条事实（没有则填 null）",
   "branch": "若孩子把方向拐到岔路或改了方案，一句话记下（没有则填 null）",
   "rejoin": "若孩子刚才在闲聊/岔路/唱反调，一句话说明怎么接回主线（没有则填 null）",
+  "objEffect": "推进|暂缓|替换目标",
+  "objNote": "一句话说明本轮对目标的影响（给程序记录，也便于卡片上标出来）",
+  "objDone": ["o1"],
+  "objReplace": null,
+  "settlement": null,
   "gift": null,
   "usedItemId": null,
   "stageDone": false,
@@ -29568,7 +29692,9 @@ ${scope}`;
 }
 说明：
 - gift 仅在合适时机送出 1 次，格式为 {"name":"物品名","desc":"一句话来历"}，其余轮次填 null。
-- 当故事自然走到完整小高潮、所有阶段的事都做成了且已互动至少 3~5 轮时，可将 "done" 设为 true 温柔收尾，否则保持 false。`;
+- 当故事走到完整小高潮（主要目标做成、事情有了结果，通常在进行到期望幕数前后；互动至少 3 轮）就把 "done" 设为 true，并在同一轮返回 "settlement": {"achieved":["用目标原文写达成的目标"],"turning":"关键转折一句话","result":"最终结果一句话"}；收尾轮把做成的目标同步写进 objDone。不要拖到被系统截断；背景出现【收尾提醒】【收尾门禁】【最后一轮·必须收尾】时按提示收尾；否则 "settlement" 填 null。
+- objDone 用目标编号数组（如 ["o1","o3"]），只写本轮新达成的目标——每轮做成哪条就立刻写进去，不要攒到最后；objReplace 仅在改用新目标时写 {"index":目标编号数字,"text":"新目标（6~14字）"}，其余填 null。
+- 选项和 reply 里绝不出现“答案是/应该选/肯定能成功”这种把答案或利弊说透的话。`;
 
   /* 动态任务蓝图归一化：3~5 个阶段（与期望节奏一致）；模型没给/给少了用通用阶段补齐，不写死任何主题 */
   var EX_LIVE_PLAN_FALLBACK = [
@@ -29603,11 +29729,13 @@ ${scope}`;
       if (nm && chars.indexOf(nm) < 0 && chars.length < 6) chars.push(nm);
     });
     const aiPlan = !!(raw && typeof raw === "object" && Array.isArray(o.stages) && o.stages.length);
+    const goalTxt = exStoryClean(o.goal, 80) || ("和布谷老师、尼克一起弄明白「" + th + "」里的怪事，想出办法");
     return {
       title: exStoryClean(o.title, 24) || (th + "的小冒险"),
       background: exStoryClean(o.background || o.setting, 80) || ("在「" + th + "」里，发生了一件有点反常的小事。"),
       characters: chars,
-      goal: exStoryClean(o.goal, 80) || ("和布谷老师、尼克一起弄明白「" + th + "」里的怪事，想出办法"),
+      goal: goalTxt,
+      objectives: exLiveNormalizeObjectives(o.objectives || o.objs || null, true),
       stages: stages,
       madeBy: aiPlan ? "ai" : "fallback"
     };
@@ -29615,7 +29743,7 @@ ${scope}`;
   /* 取本局蓝图：优先 session.plan；旧 v3.4 存档没有蓝图时按主题/幕数即时派生一份通用蓝图（不改存档） */
   function exLivePlanOf(s) {
     if (!s) return exLiveNormalizePlan(null, "", EX_STORY_DEFAULT_COUNT);
-    if (s.plan && Array.isArray(s.plan.stages) && s.plan.stages.length) return s.plan;
+    if (s.plan && Array.isArray(s.plan.stages) && s.plan.stages.length) { exLiveEnsureObjectives(s.plan); return s.plan; }
     const th = (s.build && s.build.theme) || (s.story && s.story.theme) || "";
     return exLiveNormalizePlan(null, th, (s.build && s.build.count) || EX_STORY_DEFAULT_COUNT);
   }
@@ -29649,8 +29777,9 @@ ${scope}`;
     ];
     const tier = exStoryTierInfo();
     if (opening) {
-      lines.push("【开场任务】这一轮请先规划动态任务蓝图（plan 里正好 " + count + " 个阶段，每段有 name、aim 和 snag：snag 写清这一段要卡住孩子的现实限制或冲突），再写开场第一幕：自然交代角色、背景、大概要走几段路和最终目标，带进第一个小卡点（snag / mech / snagWhy），3~4 个选项要有带代价或验证目的的方案；不剧透后面；开场与蓝图一起返回。");
+      lines.push("【开场任务】这一轮请先规划动态任务蓝图（plan 里正好 " + count + " 个阶段，每段有 name、aim 和 snag：snag 写清这一段要卡住孩子的现实限制或冲突；plan 里还要有 objectives：2~4 条可核对的目标，每条 6~14 字，是这一趟 " + count + " 轮左右能真正做完的小目标），再写开场第一幕：自然交代角色、背景、大概要走几段路和这一趟要达成什么目标，带进第一个小卡点（snag / mech / snagWhy），写 thinkType 标明本幕的思维转化类型，3~4 个 10~20 字选项（每条连标点最多 22 字）要有带代价或验证目的的方案、至少 1 个带“验证/排除”意图；不剧透后面、不说答案；开场与蓝图一起返回。");
       lines.push("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内给开场这一幕落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个选项里至少 2 个是带代价或验证目的的方案（把代价或验证用直白口语写出来，如“但会…”“只能…”“先…再…”“比一比”“试一下”），不要空洞的“看一看/问一问/劝一劝”。");
+      lines.push("【目标账本要求】plan.objectives 必须给 2~4 条可核对的目标（每条 6~14 字，按这一趟 " + count + " 轮左右能做的量来定，至少 1~2 条是 2~4 轮内能当场打勾的小目标，如「测出哪边水温高」「问出吱吱见过什么」「找到洞里会动的东西」；不要全写成最后才见分晓的大目标），能说清“做到了没有”；不写题型/科目标签，不照抄阶段名；开场 reply 自然带出这一趟要达成什么，但不说答案；选项不写答案、不把利弊说透。");
     } else {
       const plan = (session.plan && Array.isArray(session.plan.stages) && session.plan.stages.length) ? session.plan : exLiveNormalizePlan(null, theme, count);
       const stIdx = exLiveStageIdx(session, plan);
@@ -29660,16 +29789,33 @@ ${scope}`;
       const branches = Array.isArray(session.branches) ? session.branches.slice(-3) : [];
       lines.push("【动态任务蓝图】名称：" + plan.title + "；背景：" + plan.background + "；角色：" + ((plan.characters || []).join("、") || "布谷老师、尼克") + "；最终目标：" + plan.goal);
       lines.push("【阶段进度】共 " + plan.stages.length + " 个阶段，现在在第 " + (stIdx + 1) + " 个：「" + stNow.name + "」——" + stNow.aim + "；这一段的小卡点：" + (stNow.snag || "（见蓝图）") + "；已完成的阶段：" + (doneNames.length ? doneNames.join("、") : "还没有"));
+      const objsL = exLiveEnsureObjectives(plan);
+      const oStL = exLiveObjStats(plan);
+      lines.push("【任务目标账本】" + objsL.map(function (o, i) { return "目标" + (i + 1) + "「" + o.text + "」" + (o.done ? "（已达成·第" + (o.doneRound || 0) + "轮）" : "（未达成）"); }).join("；") + "；进度：目标 " + oStL.done + "/" + oStL.total);
+      const objsRecent = Array.isArray(session.objectiveLog) ? session.objectiveLog.slice(-3) : [];
+      if (objsRecent.length) lines.push("【最近的目标影响】" + objsRecent.map(function (x) { return "第" + x.round + "轮 " + x.effect + (x.note ? "（" + x.note + "）" : ""); }).join("；"));
       lines.push("【已确认的事实】" + (facts.length ? facts.join("；") : "暂无"));
       lines.push("【孩子带来的岔路/改动】" + (branches.length ? branches.map(function (b) { return "第" + b.round + "轮：" + b.note; }).join("；") : "暂无"));
-      lines.push("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个选项里至少 2 个是带代价或验证目的的方案，不要空洞的“看一看/问一问/劝一劝”。");
+      lines.push("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个 10~20 字选项里至少 2 个是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不要空洞的“看一看/问一问/劝一劝”，不写答案、不把利弊说透。");
+      lines.push("【本轮目标影响标注】本轮必须写 objEffect（推进 / 暂缓 / 替换目标；确实没有变化可不写或写“无变化”）和 objNote（一句话说明对孩子目标的影响）；本轮达成的目标写进 objDone（如 [\"o1\"] 或 [1]）；孩子的改动让某条目标不再适用时写 objReplace（如 {\"index\":2,\"text\":\"新目标\"}，只换 1 条，总数保持 2~4）。");
+      const roundNext = (Number(session.round) || 0) + 1;
+      const tgt = Number(count) || 4;
+      lines.push("【目标达成检查】每轮结束前检查：这一轮把【任务目标账本】里的哪条目标真正做成了？做成几条就立刻把编号写进 objDone（如 [\"o2\"]），不要攒到最后才补；收尾轮把做成的目标全部写进 objDone 或 settlement.achieved（用目标原文），别把没做完的写成达成。");
+      if (roundNext >= tgt + 1) {
+        lines.push("【最后一轮·必须收尾】本轮必须设 done=true（系统不会再给下一轮）：把做成的目标写进 objDone，并在 settlement 里用目标原文写 achieved、给 turning 和 result；reply 要温暖、完整地说清结果，绝不停在“卡住了/没办法了/不知道怎么办”。");
+      } else if (roundNext >= tgt) {
+        lines.push("【收尾门禁】已是最后两轮（期望幕数 " + tgt + "，当前第 " + roundNext + " 轮）：请在本轮把故事推向完整小高潮并设 done=true，同时在 settlement 里给出 achieved（用目标原文）、turning、result，把做成的目标同步写进 objDone；reply 要温暖完整地说清结果；如果本轮还差一口气，下一轮必须收尾。");
+      } else if (roundNext >= tgt - 1) {
+        lines.push("【收尾提醒】这一趟已接近尾声（期望幕数 " + tgt + "，当前第 " + roundNext + " 轮）：从现在起，主要目标一做成、事情有了结果就立刻设 done=true 并给 settlement；每轮做成的目标马上写进 objDone，别等到最后。");
+      }
       if (tier.tier >= 3 && (facts.length || (Array.isArray(session.clues) && session.clues.length))) {
         lines.push("【多轮伏笔回收】这一轮至少回收 1 条【已发现线索】或【已确认的事实】（在 snag 或 reply 里自然用上，别另起炉灶）。");
       }
       if (Number(session.detour) > 0) {
-        lines.push("【主线提醒】孩子上一轮把方向带到了岔路或闲聊：这一轮 reply 要先接住孩子的想法，再用一句自然的话把下一步主动带回当前阶段「" + stNow.name + "」（" + stNow.aim + "），绝不把“接下来怎么设计/下一关做什么”推给孩子。");
+        lines.push("【主线提醒】孩子上一轮把方向带到了岔路或闲聊：这一轮 reply 要先接住孩子的想法，再用一句自然的话把下一步主动带回当前阶段「" + stNow.name + "」（" + stNow.aim + "），并在 objEffect / objNote 里标清对目标的影响（推进 / 暂缓 / 替换目标），绝不把“接下来怎么设计/下一关做什么”推给孩子。");
       }
     }
+    lines.push(exStoryThinkText());
     lines.push(exStoryLevelText());
     lines.push(exStoryTierText());
     lines.push("【主持时怎么把握】按上面的难度决定你说话的长短、追问的深度和提示力度：孩子卡住时给更具体的小画面或小提示，不直接说答案；孩子说出自己的想法就先接住，不要像考试那样连续追问。");
@@ -29708,7 +29854,7 @@ ${scope}`;
     if (isOpening) {
       msgs.push({
         role: "user",
-        content: "请直接开场！开场前先在心里规划这一趟的动态任务蓝图，把蓝图（plan，每段含 name / aim / snag）和开场第一幕一起返回：自然交代角色、背景、大概 " + ((session.build && session.build.count) || 4) + " 段路和最终目标，带进第一个小卡点（写进 snag / mech / snagWhy），3~4 个选项要是带代价或验证目的的方案；把我们带进【" + ((session.build && session.build.theme) || "奇幻街角") + "】的第一个生动画面里，遇到一件有点反常或需要搭把手的小事（不要说“欢迎来到”或“你准备好了吗”，不要剧透后面）。"
+        content: "请直接开场！开场前先在心里规划这一趟的动态任务蓝图，把蓝图（plan，每段含 name / aim / snag，并含 2~4 条可核对的 objectives）和开场第一幕一起返回：自然交代角色、背景、大概 " + ((session.build && session.build.count) || 4) + " 段路和这一趟要达成什么目标，带进第一个小卡点（写进 snag / mech / snagWhy），写 thinkType 标明本幕的思维转化类型，3~4 个 10~20 字选项要是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不写答案；把我们带进【" + ((session.build && session.build.theme) || "奇幻街角") + "】的第一个生动画面里，遇到一件有点反常或需要搭把手的小事（不要说“欢迎来到”或“你准备好了吗”，不要剧透后面）。"
       });
     } else {
       msgs.push({ role: "user", content: String(userUtterance || "") });
@@ -29735,7 +29881,7 @@ ${scope}`;
     });
     return lines;
   }
-  function exLiveFlatten(msgs, isOpening) {
+  function exLiveFlatten(msgs, isOpening, finalRound) {
     const out = [];
     if (msgs[1]) out.push(msgs[1].content);
     const hist = msgs.slice(2, msgs.length - 1);
@@ -29746,8 +29892,10 @@ ${scope}`;
     const last = msgs[msgs.length - 1] || { content: "" };
     if (isOpening) {
       out.push("【现在请直接开场】" + last.content);
+    } else if (finalRound) {
+      out.push("【孩子刚才说/做了】" + last.content + "\n【最终轮·只做收尾】这是这一趟的最后 1 轮，不要再留悬念、不再抛新卡点或新问题：reply 直接收束成完整结局（说清事情的结果，再给一句温暖的收尾），done 必须为 true，settlement 必须给出 achieved（用【任务目标账本】里的目标原文，列出真正做成的目标）、turning、result；把做成的目标同步写进 objDone；stageDone 可设为 true；choices 可为空；只输出 JSON。");
     } else {
-      out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情、事实、线索真的因此发生变化；如果孩子只是闲聊、质疑或拐到岔路，回应后请用一句自然的话把下一步带回当前阶段或主线（rejoin），不要问孩子“接下来怎么设计/下一关做什么”；这一轮必须带 1 个具体的小卡点（snag + mech + snagWhy），3~4 个选项里至少 2 个是带代价或验证目的的方案；只输出 JSON。");
+      out.push("【孩子刚才说/做了】" + last.content + "\n请先接住孩子的话，让剧情、事实、线索真的因此发生变化；如果孩子只是闲聊、质疑或拐到岔路，回应后请用一句自然的话把下一步带回当前阶段或主线（rejoin），不要问孩子“接下来怎么设计/下一关做什么”；这一轮必须带 1 个具体的小卡点（snag + mech + snagWhy），至少 1 层间接推理写进 thinkType，3~4 个 10~20 字选项里至少 2 个是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不写答案；按【任务目标账本】写 objEffect / objNote / objDone（必要时 objReplace），做成的目标本轮就写进 objDone；背景有【收尾提醒】【收尾门禁】【最后一轮·必须收尾】时按提示收尾，done 轮同时给 settlement（achieved 用目标原文）；选项每条连标点不超过 22 字；只输出 JSON。");
     }
     return out.join("\n");
   }
@@ -29775,6 +29923,8 @@ ${scope}`;
       facts: s.facts || [],
       branches: s.branches || [],
       detour: Number(s.detour) || 0,
+      objectiveLog: s.objectiveLog || [],
+      settlement: s.settlement || null,
       gifts: s.gifts || [],
       carriedGift: exStoryCarriedGift(e),
       bag: bag,
@@ -29812,6 +29962,7 @@ ${scope}`;
       if (choices.indexOf(EX_LIVE_OPT_FALLBACK[i]) < 0) choices.push(EX_LIVE_OPT_FALLBACK[i]);
     }
     choices = choices.slice(0, 4);
+    const optStats = exLiveOptStats(choices);
 
     const scene = String(obj.scene || session.scene || (session.build && session.build.theme) || "探索现场").trim().slice(0, 18);
     const clue = obj.clue && typeof obj.clue === "string" && obj.clue.trim() ? obj.clue.trim().slice(0, 40) : null;
@@ -29836,6 +29987,56 @@ ${scope}`;
     const mech = snag ? exLiveMechType(obj.mech || snagRaw) : null;
     const snagWhy = obj.snagWhy && typeof obj.snagWhy === "string" && obj.snagWhy.trim() ? exStoryClean(obj.snagWhy, 80) : null;
     const stakeCount = exLiveChoiceStakeCount(choices);
+    /* v3.7 思维转化类型（只记录，不拒稿；缺省 null） */
+    const thinkRaw = obj.thinkType || obj.think || obj.reasonType || "";
+    const thinkType = thinkRaw ? exLiveThinkType(thinkRaw) : null;
+    /* v3.7 目标影响：objEffect（推进/暂缓/替换目标/无变化）+ objNote + objDone + objReplace */
+    const effRaw = String(obj.objEffect || obj.effect || obj.objectiveEffect || "").trim();
+    let objEffect = "";
+    if (/替换|换目标|改目标|replace/i.test(effRaw)) objEffect = "替换目标";
+    else if (/暂缓|暂停|延后|缓一缓|先放|hold/i.test(effRaw)) objEffect = "暂缓";
+    else if (/推进|前进|往前|完成|达成|advance/i.test(effRaw)) objEffect = "推进";
+    else if (/无变化|不变|没有变化|none|无/i.test(effRaw)) objEffect = "无变化";
+    const noteRaw = obj.objNote || obj.effectNote || obj.objectiveNote || "";
+    const objNote = noteRaw && String(noteRaw).trim() ? exStoryClean(noteRaw, 80) : null;
+    const doneRaw = Array.isArray(obj.objDone) ? obj.objDone : (obj.objDone != null && obj.objDone !== "" ? [obj.objDone] : []);
+    const objDone = [];
+    doneRaw.forEach(function (x) {
+      if (typeof x === "number" && isFinite(x)) objDone.push(Math.floor(x));
+      else {
+        const tx0 = String(x == null ? "" : x).trim();
+        if (!tx0) return;
+        const m = /^o?(\d+)$/i.exec(tx0);
+        if (m) objDone.push(Number(m[1]));
+        else objDone.push(exStoryClean(tx0, 24));
+      }
+    });
+    let objReplace = null;
+    const rpRaw = obj.objReplace || obj.replaceObjective || null;
+    if (rpRaw && typeof rpRaw === "object" && !Array.isArray(rpRaw)) {
+      const ix = Number(rpRaw.index != null ? rpRaw.index : (rpRaw.n != null ? rpRaw.n : rpRaw.id));
+      const tx = exStoryClean(rpRaw.text || rpRaw.name || "", 24);
+      if (isFinite(ix) && ix >= 1 && tx.length >= 2) objReplace = { index: Math.floor(ix), text: tx };
+    } else if (Array.isArray(rpRaw) && rpRaw.length >= 2) {
+      const ix = Number(rpRaw[0]);
+      const tx = exStoryClean(rpRaw[1], 24);
+      if (isFinite(ix) && ix >= 1 && tx.length >= 2) objReplace = { index: Math.floor(ix), text: tx };
+    }
+    /* v3.7 收尾结算（仅 done 轮使用；缺字段由 exLiveApplyTurn 兜底） */
+    const stRaw = obj.settlement || obj.settle || null;
+    let settle = null;
+    if (stRaw && typeof stRaw === "object") {
+      const ach = [];
+      (Array.isArray(stRaw.achieved) ? stRaw.achieved : []).forEach(function (x) {
+        const t = exStoryClean(x && typeof x === "object" ? (x.text || x.name || "") : x, 24);
+        if (t && ach.indexOf(t) < 0) ach.push(t);
+      });
+      settle = {
+        achieved: ach.slice(0, 4),
+        turning: exStoryClean(stRaw.turning || stRaw.turn || "", 90),
+        result: exStoryClean(stRaw.result || stRaw.end || "", 100)
+      };
+    }
 
     return {
       reply: reply,
@@ -29849,6 +30050,13 @@ ${scope}`;
       mech: mech,
       snagWhy: snagWhy,
       stakeCount: stakeCount,
+      thinkType: thinkType,
+      optStats: optStats,
+      objEffect: objEffect || null,
+      objNote: objNote,
+      objDone: objDone,
+      objReplace: objReplace,
+      settle: settle,
       stageDone: Boolean(obj.stageDone),
       gift: gift,
       usedItemId: obj.usedItemId ? String(obj.usedItemId) : null,
@@ -29861,13 +30069,16 @@ ${scope}`;
     const view = exLiveSessionView(e);
     const msgs = exLiveBuildMessages(view, userUtterance, isOpening);
     const sys = FS_BASE_RULES + "\n\n" + ((msgs[0] && msgs[0].content) || EX_LIVE_SYS);
-    const user = exLiveFlatten(msgs, isOpening);
+    const rdNext = (Number(view.round) || 0) + 1;
+    const tgtNext = Number((view.build && view.build.count) || 4) || 4;
+    const isFinalRound = !isOpening && rdNext >= tgtNext + 1;
+    const user = exLiveFlatten(msgs, isOpening, isFinalRound);
     const kind = isOpening ? "story_open" : "story_turn";
     let obj = null, conflict = "", ms = 0;
     for (let att = 1; att <= 2 && !obj; att++) {
       const t0 = performance.now();
       if (typeof clearAIFail === "function") clearAIFail();
-      const o = await askJSON("interest", sys, user, { maxTokens: 1100, temperature: isOpening ? 0.9 : 0.8, timeout: 6e4 });
+      const o = await askJSON("interest", sys, user, { maxTokens: 1300, temperature: isOpening ? 0.9 : 0.8, timeout: 6e4 });
       ms = performance.now() - t0;
       if (FS_EP !== ep0 || !FS || !exEnsure()) return { aborted: true, obj: null, conflict: "已切走，丢弃迟到响应", ms: ms };
       if (!o) {
@@ -29894,6 +30105,7 @@ ${scope}`;
       title: "离线示例 · " + th, offline: true,
       intro: "这是离线示例，不是 AI 生成的：AI 这会儿没连上，先用一趟写好的示例冒险继续玩、练练手。",
       goal: "把三幕示例走完，看看实时冒险大概是什么样子",
+      objectives: ["借着手电看清台阶再下楼", "量出两杯水哪杯更热", "把测量结果记明白"],
       stageCount: 3,
       stages: [
         { id: "s1", name: "看清台阶", snag: "楼道里没灯，只有一把手电，得先照亮脚下", scene: "楼道里没开灯，前面有五级台阶，你看不清脚下。", q: "楼道里黑漆漆的，五级台阶就在前面。你会先怎么做？", options: ["先用手电筒照一照", "摸着墙慢慢往下走", "先喊一声看看有没有人"], hint: "想想哪件东西能发光。", key: "用手电筒照亮台阶看清再走" },
@@ -29909,16 +30121,18 @@ ${scope}`;
     const st = off.stages[0] || {};
     s.story = { title: off.title, theme: theme, count: 3, intro: off.intro, offline: true, goal: off.goal, stageCount: 3 };
     s.plan = { title: off.title, background: off.intro, characters: ["布谷老师", "尼克"], goal: off.goal,
+      objectives: exLiveNormalizeObjectives(off.objectives, true),
       stages: off.stages.map(function (st) { return { name: st.name, aim: st.q, snag: st.snag || "", done: false }; }), madeBy: "offline" };
-    s.facts = []; s.branches = []; s.snags = []; s.detour = 0; s.stageRounds = 0;
+    s.facts = []; s.branches = []; s.snags = []; s.objectiveLog = []; s.thoughts = []; s.settlement = null; s.detour = 0; s.stageRounds = 0;
     s.offline = true; s.phase = "play"; s.stage = 0; s.stay = 0; s.round = 0; s.done = false; s.doneAt = "";
     s.chatLog = []; s.log = []; s.clues = []; s.used = []; s.current = null; s.scene = st.name || "离线示例";
     s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle"; s.configNeeded = false;
     const nowIso = new Date().toISOString();
     const reply = "【离线示例】" + (off.intro || "") + " " + (st.scene || "") + " " + (st.q || "");
     const choices = (st.options || []).slice();
-    s.chatLog = [{ role: "assistant", text: reply, scene: s.scene, choices: choices, clue: null, gift: null, done: false, at: nowIso, opening: true }];
-    s.current = { reply: reply, scene: s.scene, choices: choices, clue: null, done: false, isOpening: true };
+    s.thoughts = [{ round: 0, kind: "线索交叉验证", opening: true, at: nowIso }];
+    s.chatLog = [{ role: "assistant", text: reply, scene: s.scene, choices: choices, clue: null, gift: null, done: false, at: nowIso, opening: true, thinkType: "线索交叉验证", optStats: exLiveOptStats(choices) }];
+    s.current = { reply: reply, scene: s.scene, choices: choices, clue: null, done: false, isOpening: true, thinkType: "线索交叉验证", optStats: exLiveOptStats(choices) };
     exStorySync(e);
     if (FS) { FS.title = s.story.title; FS.setting = "离线示例：" + theme; }
     fsSave(); exPaint();
@@ -29941,18 +30155,20 @@ ${scope}`;
     const stay = Number(s.stay) || 0;
     if (!(hit >= 2 || numHit || stay >= 2)) {
       s.stay = stay + 1;
-      return { reply: "【离线示例】还差一点。" + (st.hint || "再想想眼前的线索。"), scene: st.name || "离线示例", choices: (st.options || []).slice(), clue: null, gift: null, usedItemId: null, done: false };
+      return { reply: "【离线示例】还差一点。" + (st.hint || "再想想眼前的线索。"), scene: st.name || "离线示例", choices: (st.options || []).slice(), clue: null, gift: null, usedItemId: null, done: false, thinkType: "线索交叉验证", objEffect: "暂缓", objNote: "还没抓住关键，先多看一眼再定", objDone: [], optStats: exLiveOptStats((st.options || []).slice()) };
     }
     s.stay = 0;
     if (si + 1 >= stages.length) {
       s.stage = si;
       if (s.plan && s.plan.stages && s.plan.stages[si]) s.plan.stages[si].done = true;
-      return { reply: "【离线示例】你说到了要点：" + (key || "思路对上了") + "。这一趟示例走完了。", scene: st.name || "离线示例", choices: [], clue: null, gift: null, usedItemId: null, done: true };
+      return { reply: "【离线示例】你说到了要点：" + (key || "思路对上了") + "。这一趟示例走完了。", scene: st.name || "离线示例", choices: [], clue: null, gift: null, usedItemId: null, done: true, thinkType: "逆向排除", objEffect: "推进", objNote: "完成「" + (st.name || "最后一步") + "」", objDone: [si + 1],
+        settle: { achieved: (s.plan && s.plan.objectives ? s.plan.objectives.map(function (o) { return o.text; }) : []), turning: "三幕示例一步步走下来，把看到的线索都对上了。", result: "离线示例走完了：你按顺序做成了这三件事。" } };
     }
     const ni = si + 1, ns = stages[ni] || {};
     if (s.plan && s.plan.stages && s.plan.stages[si]) s.plan.stages[si].done = true;
     s.stage = ni;
-    return { reply: "【离线示例】你说到了要点：" + (key || "思路对上了") + "。 " + (ns.scene || "") + " " + (ns.q || ""), scene: ns.name || "离线示例", choices: (ns.options || []).slice(), clue: null, gift: null, usedItemId: null, done: false };
+    return { reply: "【离线示例】你说到了要点：" + (key || "思路对上了") + "。 " + (ns.scene || "") + " " + (ns.q || ""), scene: ns.name || "离线示例", choices: (ns.options || []).slice(), clue: null, gift: null, usedItemId: null, done: false,
+      thinkType: ["线索交叉验证", "顺序推算", "反常归因"][si % 3], objEffect: "推进", objNote: "完成「" + (st.name || "这一步") + "」", objDone: [si + 1], optStats: exLiveOptStats((ns.options || []).slice()) };
   }
   /* 离线示例入口：直接进入本地三幕脚本（不调用 AI、不写 cwApiLog） */
   function exStoryOfflineStart() {
@@ -30053,7 +30269,8 @@ ${scope}`;
           v: 2, live: true,
           build: { theme: theme, count: count, itemHint: itemHint || "", giftId: carried ? gid : "" },
           story: null, phase: "build", stage: 0, stay: 0, round: 0, scene: "", current: null,
-          chatLog: [], clues: [], facts: [], branches: [], snags: [], detour: 0, stageRounds: 0, plan: null,
+          chatLog: [], clues: [], facts: [], branches: [], snags: [], objectiveLog: [], thoughts: [], settlement: null,
+          detour: 0, stageRounds: 0, plan: null,
           asked: [], used: [], bag: [], gifts: [],
           carriedGiftId: carried ? gid : "", carriedGift: carried,
           log: [], done: false, doneAt: "",
@@ -30173,14 +30390,14 @@ ${scope}`;
     const turn = exLiveNormalizeTurn(res.obj, exLiveSessionView(e2));
     const plan = exLiveNormalizePlan(res.obj.plan, theme, want);
     s2.story = { title: theme, theme: theme, count: want, intro: exStoryClean(turn.reply, 160), offline: false, goal: plan.goal, stageCount: plan.stages.length, planTitle: plan.title };
-    s2.plan = plan; s2.facts = []; s2.branches = []; s2.snags = []; s2.detour = 0; s2.stageRounds = 0;
+    s2.plan = plan; s2.facts = []; s2.branches = []; s2.snags = []; s2.objectiveLog = []; s2.thoughts = []; s2.settlement = null; s2.detour = 0; s2.stageRounds = 0;
     s2.phase = "play"; s2.done = false; s2.doneAt = ""; s2.round = 0; s2.chatLog = []; s2.log = []; s2.clues = []; s2.used = [];
     s2.current = null; s2.scene = ""; s2.stage = 0; s2.stay = 0; s2.offline = false;
     s2.fail = false; s2.failWhy = ""; s2.failure = null; s2.requestState = "idle"; s2.draft = ""; s2.pendingAnswer = ""; s2.pendingVia = "";
     const gotGift = exLiveApplyTurn(e2, turn, "", "opening", true);
     if (FS) { FS.title = theme; FS.setting = "实时剧场：" + theme; }
     fsSave();
-    cwApiLog("story_open", res.ms || 0, true, "开场第一幕" + (gotGift ? "/礼物" : "") + "/蓝图" + plan.stages.length + "阶段" + (plan.madeBy === "ai" ? "" : "(兜底)"));
+    cwApiLog("story_open", res.ms || 0, true, "开场第一幕" + (gotGift ? "/礼物" : "") + "/蓝图" + plan.stages.length + "阶段/目标" + plan.objectives.length + "条" + (plan.madeBy === "ai" ? "" : "(兜底)"));
     exPaint();
     try { exSpeak(turn.reply, { key: "story|" + FS.key + "|0|open", force: true }); } catch (e4) {}
     return true;
@@ -30203,7 +30420,7 @@ ${scope}`;
     const s = exStorySess(e);
     if (!s.build || !s.build.theme) return false;
     s.story = null; s.phase = "build"; s.done = false; s.doneAt = ""; s.stage = 0; s.stay = 0;
-    s.plan = null; s.facts = []; s.branches = []; s.snags = []; s.detour = 0; s.stageRounds = 0;
+    s.plan = null; s.facts = []; s.branches = []; s.snags = []; s.objectiveLog = []; s.thoughts = []; s.settlement = null; s.detour = 0; s.stageRounds = 0;
     s.current = null; s.scene = ""; s.chatLog = []; s.log = []; s.clues = []; s.used = []; s.bag = []; s.gifts = [];
     s.round = 0; s.draft = ""; s.pendingAnswer = ""; s.pendingVia = ""; s.offline = false;
     s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle"; s.configNeeded = false;
@@ -30237,16 +30454,73 @@ ${scope}`;
         s.gifts = (s.gifts || []).concat([gotGift]);
       }
     }
+    /* v3.7 目标账本：本轮对目标的影响（推进 / 暂缓 / 替换目标 / 无变化）+ 达成目标 + 替换目标；程序兜底不缺字段 */
+    let objEffNow = "", objNoteNow = "", objDoneTexts = [], objReplaced = null;
+    const planO = (s.plan && Array.isArray(s.plan.stages) && s.plan.stages.length) ? s.plan : exLivePlanOf(s);
+    s.plan = planO;
+    const objsO = exLiveEnsureObjectives(planO);
+    if (isOpening) {
+      s.objectiveLog = []; s.settlement = null;
+    } else {
+      const doneIdx = [];
+      (Array.isArray(turn.objDone) ? turn.objDone : []).forEach(function (x) {
+        let ix = -1;
+        if (typeof x === "number" && isFinite(x)) ix = Math.floor(x) - 1;
+        else {
+          const tx = String(x == null ? "" : x).trim();
+          const m = /^o?(\d+)$/i.exec(tx);
+          if (m) ix = Number(m[1]) - 1;
+          else { const tx2 = exStoryClean(tx, 24); ix = objsO.findIndex(function (o) { return o.text === tx2 || (tx2 && exStoryDice(o.text, tx2) >= 0.75); }); }
+        }
+        if (ix >= 0 && ix < objsO.length && doneIdx.indexOf(ix) < 0) doneIdx.push(ix);
+      });
+      doneIdx.forEach(function (ix) {
+        if (!objsO[ix].done) { objsO[ix].done = true; objsO[ix].doneRound = Number(s.round) || 0; objDoneTexts.push(objsO[ix].text); }
+      });
+      /* 收尾轮：模型在 settlement.achieved 里列出的达成目标，按文本近似匹配补记进账本（与 objDone 去重） */
+      if (turn.done && turn.settle && Array.isArray(turn.settle.achieved) && turn.settle.achieved.length) {
+        turn.settle.achieved.forEach(function (tx) {
+          const ix = objsO.findIndex(function (o) { return !o.done && (o.text === tx || exStoryDice(o.text, tx) >= 0.6); });
+          if (ix >= 0) { objsO[ix].done = true; objsO[ix].doneRound = Number(s.round) || 0; if (objDoneTexts.indexOf(objsO[ix].text) < 0) objDoneTexts.push(objsO[ix].text); }
+        });
+      }
+      if (turn.objReplace && turn.objReplace.index >= 1 && turn.objReplace.index <= objsO.length) {
+        const rp0 = objsO[turn.objReplace.index - 1];
+        if (rp0 && rp0.text !== turn.objReplace.text) {
+          objReplaced = { from: rp0.text, to: turn.objReplace.text };
+          rp0.text = turn.objReplace.text; rp0.done = false; rp0.doneRound = 0;
+        }
+      }
+      objEffNow = turn.objEffect || "";
+      if (!objEffNow) objEffNow = (turn.stageDone || objDoneTexts.length) ? "推进" : (objReplaced ? "替换目标" : (turn.branch ? "暂缓" : "无变化"));
+      if (objReplaced && objEffNow !== "替换目标") objEffNow = "替换目标";
+      objNoteNow = String(turn.objNote || "").trim();
+      if (!objNoteNow) {
+        if (objReplaced) objNoteNow = "目标换成「" + objReplaced.to + "」";
+        else if (objDoneTexts.length) objNoteNow = "达成「" + objDoneTexts.join("、") + "」";
+        else if (objEffNow === "暂缓") objNoteNow = "先缓一缓，稍后再回到原来的目标";
+        else if (objEffNow === "推进") objNoteNow = "朝目标往前走了一步";
+      }
+      if (objReplaced && objNoteNow.indexOf(objReplaced.to) < 0) objNoteNow = (objNoteNow ? objNoteNow + " " : "") + "（「" + objReplaced.from + "」→「" + objReplaced.to + "」）";
+      objNoteNow = exStoryClean(objNoteNow, 90);
+      const objRec = { round: Number(s.round) || 0, effect: objEffNow, note: objNoteNow, done: objDoneTexts.slice(), replace: objReplaced, at: nowIso };
+      s.objectiveLog = (s.objectiveLog || []).concat([objRec]).slice(-24);
+    }
+    const thinkNow = turn.thinkType || null;
+    if (thinkNow) s.thoughts = (s.thoughts || []).concat([{ round: Number(s.round) || 0, kind: thinkNow, opening: !!isOpening, at: nowIso }]).slice(-16);
+    const effOut = isOpening ? "" : objEffNow, noteOut = isOpening ? "" : objNoteNow, doneOut = isOpening ? [] : objDoneTexts.slice();
     s.chatLog.push({
       role: "assistant", text: turn.reply, scene: turn.scene, choices: (turn.choices || []).slice(),
       clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null,
       snag: turn.snag || null, mech: turn.mech || null,
+      thinkType: thinkNow, optStats: turn.optStats || null,
+      objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced,
       stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : null, usedItemId: turn.usedItemId || null,
       done: !!turn.done, at: nowIso
     });
     s.chatLog = s.chatLog.slice(-60);
     s.scene = turn.scene || s.scene || "";
-    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, snag: turn.snag || null, mech: turn.mech || null, snagWhy: turn.snagWhy || null, stakeCount: Number(turn.stakeCount) || 0, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening };
+    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, snag: turn.snag || null, mech: turn.mech || null, snagWhy: turn.snagWhy || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening, settle: null };
     if (turn.clue && typeof turn.clue === "string") {
       const cl = exStoryClean(turn.clue, 40);
       if (cl && (s.clues || []).indexOf(cl) < 0) s.clues = (s.clues || []).concat([cl]).slice(-12);
@@ -30310,10 +30584,26 @@ ${scope}`;
       }
     }
     if (!isOpening) {
-      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, snag: turn.snag || null, mech: turn.mech || null, stakeCount: Number(turn.stakeCount) || 0, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
+      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, snag: turn.snag || null, mech: turn.mech || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
     }
     s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle";
     if (turn.done) {
+      /* v3.7 收尾结算态：总结达成的目标、关键转折与最终结果（模型 settlement 优先，缺字段程序按账本/岔路兜底） */
+      const sl = turn.settle || {};
+      const ach = objsO.filter(function (o) { return o.done; }).map(function (o) { return o.text; });
+      const achF = ach.slice(0, 4);
+      const miss = objsO.filter(function (o) { return !o.done; }).map(function (o) { return o.text; });
+      const branchesAll = Array.isArray(s.branches) ? s.branches : [];
+      let turning = sl.turning || "";
+      if (!turning) {
+        if (branchesAll.length) { const b0 = branchesAll[branchesAll.length - 1]; turning = "第 " + b0.round + " 轮你改过方向（" + b0.note + "），后来还是把注意力带回了主线。"; }
+        else if (objDoneTexts.length) turning = "关键一步是「" + objDoneTexts[objDoneTexts.length - 1] + "」";
+        else turning = "一路顺着线索一点点试，最后把办法对上了。";
+      }
+      let result = sl.result || "";
+      if (!result) result = achF.length ? ("这一趟做成了：" + achF.join("、") + "。") : (turn.reply || "这一趟把线索摸清了，事情暂时告一段落。");
+      s.settlement = { achieved: achF, missed: miss, turning: exStoryClean(turning, 90), result: exStoryClean(result, 100), at: nowIso };
+      if (s.current) s.current.settle = s.settlement;
       s.phase = "done"; s.done = true; s.doneAt = nowIso;
       const title = (s.story && s.story.title) || (s.build && s.build.theme) || "";
       try { exStoryGiftDeposit(s.gifts, title); } catch (eG) {}
@@ -30678,14 +30968,29 @@ ${scope}`;
       const carriedLine = carried ? `<div class="ex-story-sec"><b>这趟带入的小礼物</b><p>🎁 ${esc(carried.name)}${exStoryUsedIds(e).indexOf(carried.id) >= 0 ? "（用上了）" : "（这一趟没用上）"}</p></div>` : "";
       const planF = exLivePlanOf(s);
       const goalF = (story && story.goal) || planF.goal || "";
+      const objsF = exLiveEnsureObjectives(planF);
+      const oStatF = exLiveObjStats(planF);
+      const stlF = s.settlement || cur.settle || {};
+      const achF = Array.isArray(stlF.achieved) && stlF.achieved.length ? stlF.achieved : objsF.filter(function (o) { return o.done; }).map(function (o) { return o.text; });
+      const missF = Array.isArray(stlF.missed) ? stlF.missed : objsF.filter(function (o) { return !o.done; }).map(function (o) { return o.text; });
+      const turnF = stlF.turning || ((s.branches && s.branches.length) ? ("第 " + s.branches[s.branches.length - 1].round + " 轮你改过方向（" + s.branches[s.branches.length - 1].note + "），后来还是把注意力带回了主线。") : "一路顺着线索试下来，最后把办法对上了。");
+      const resF = stlF.result || (achF.length ? ("这一趟做成了：" + achF.join("、") + "。") : (cur.reply || "这一趟到这里告一段落。"));
+      const stlHTML = `<div class="ex-story-sec ex-settle" data-ex-settle>
+          <b>这一趟的结算 · 目标 ${oStatF.done}/${oStatF.total}</b>
+          <div class="ex-settle-obj"><span class="ex-settle-lb">达成的目标</span>${achF.length ? achF.map(function (t) { return `<span class="ex-settle-hit">✓ ${esc(t)}</span>`; }).join("") : `<span class="ex-settle-miss">这一趟把线索摸到了这里，还没走到能打勾的一步</span>`}</div>
+          ${missF.length ? `<div class="ex-settle-obj"><span class="ex-settle-lb">下次还可以做</span>${missF.map(function (t) { return `<span class="ex-settle-miss">○ ${esc(t)}</span>`; }).join("")}</div>` : ""}
+          <p class="ex-settle-turning"><b>关键转折</b>${esc(turnF)}</p>
+          <p class="ex-settle-result"><b>最终结果</b>${esc(resF)}</p>
+        </div>`;
       const offHTML = s.offline ? `<div class="ex-offline-badge">离线示例 · 未连上 AI · 这一趟是本地示例，不是 AI 生成的</div>` : "";
       return `<div class="ex-card ex-fin ex-story-fin">
         ${offHTML}
         <b>这一趟冒险完成了！</b>
         <h3 class="ex-story-title">${esc(story.title)}</h3>
         ${goalF ? `<p class="ex-story-goal">这一趟要一起做成的事：${esc(goalF)}</p>` : ""}
-        <p class="ex-story-goal">这一趟一共聊了 ${rounds} 轮</p>
+        <p class="ex-story-goal">这一趟一共聊了 ${rounds} 轮 · 目标 ${oStatF.done}/${oStatF.total}</p>
         ${cur.reply ? `<div class="ex-reply"><span>布谷老师和尼克</span><p>${esc(cur.reply)}</p></div>` : ""}
+        ${stlHTML}
         ${saidHTML ? `<div class="ex-fin-goals"><span>你说过的想法</span><ol class="ex-story-done">${saidHTML}</ol></div>` : ""}
         ${giftHTML}${carriedLine}
         <div class="ex-acts"><button type="button" data-ex-story-again>再闯一遍</button><button type="button" data-ex-story-new>搭一个新世界</button><button type="button" data-ex-exit>今天先到这里</button></div>
@@ -30708,6 +31013,11 @@ ${scope}`;
     const themeTxt = (story && story.theme) || (s.build && s.build.theme) || "";
     const plan = exLivePlanOf(s);
     const stIdx = exLiveStageIdx(s, plan);
+    const objsP = exLiveEnsureObjectives(plan);
+    const oStatP = exLiveObjStats(plan);
+    const objTip = objsP.map(function (o, i) { return (o.done ? "✓ " : "○ ") + (i + 1) + ". " + o.text; }).join(" / ");
+    const effTxt = cur.objEffect || "";
+    const impHTML = (effTxt && effTxt !== "无变化") ? `<div class="ex-obj-imp" data-ex-obj-effect="${esc(effTxt)}"><b>目标影响：${esc(effTxt)}</b>${cur.objNote ? `<span>${esc(cur.objNote)}</span>` : ""}</div>` : "";
     const planHTML = `<div class="ex-plan">
         <div class="ex-plan-goal">这一趟要一起做成：${esc(plan.goal)}</div>
         <div class="ex-plan-stages">${plan.stages.map(function (st, i) {
@@ -30717,12 +31027,13 @@ ${scope}`;
       </div>`;
     return `<div class="ex-card ex-story-play">
       ${offHTML}
-      <div class="ex-story-bar"><span class="ex-story-prog">已聊 ${Number(s.round) || 0} 轮 · 阶段 ${stIdx + 1}/${plan.stages.length} · ${esc(cur.scene || s.scene || "")}</span></div>
+      <div class="ex-story-bar"><span class="ex-story-prog" title="${esc(objTip)}">已聊 ${Number(s.round) || 0} 轮 · 阶段 ${stIdx + 1}/${plan.stages.length} · 目标 ${oStatP.done}/${oStatP.total} · ${esc(cur.scene || s.scene || "")}</span></div>
       <div class="ex-goal">这一趟要去的地方：${esc(themeTxt)}</div>
       ${planHTML}
       ${bagHTML ? `<div class="ex-bag"><span class="ex-bag-lb">背包</span>${bagHTML}</div>` : ""}
       ${carried ? `<div class="ex-curitem ex-curitem-gift"><b>自带小礼物：🎁 ${esc(carried.name)}</b><span>${esc(carried.desc)}</span><em>可以在故事里用上；用了就在话里说说你是怎么用的</em></div>` : ""}
       ${cur.reply ? `<div class="ex-reply"><span>布谷老师和尼克</span><p>${esc(cur.reply)}</p></div>` : ""}
+      ${impHTML}
       ${clueHTML}
       ${optsHTML}
       ${busyHTML}
@@ -31678,7 +31989,10 @@ ${scope}
     storyTierOf: (lv, diff) => exStoryTierOf(lv, diff),
     storyTierText: () => exStoryTierText(),
     storyOptStake: (t) => exLiveOptStake(t),
-    storyMicNote: () => (typeof EX_STORY_MIC_NOTE === "string" ? EX_STORY_MIC_NOTE : "")
+    storyMicNote: () => (typeof EX_STORY_MIC_NOTE === "string" ? EX_STORY_MIC_NOTE : ""),
+    storyOptStats: (opts) => exLiveOptStats(opts),
+    storyOptVerify: (t) => exLiveOptVerify(t),
+    storyThinkText: () => exStoryThinkText()
   };
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
