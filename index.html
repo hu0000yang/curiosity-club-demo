@@ -9222,6 +9222,61 @@ select.input {
 .ex-growth-line > b, .ex-reflection > b { display: inline-block; margin-right: 5px; font-size: 12px; color: var(--ink-faint); font-weight: 600; }
 .ex-reflection { margin-top: 8px; padding: 7px 9px; font-size: 13px; line-height: 1.6; color: var(--pink-deep); background: var(--pink-soft); border-radius: 10px; }
 .ex-reflection span { color: var(--ink); }
+/* ===== v5 图文互动空间：预设/道具标签池/场景热区/滚动对话流/续关 ===== */
+.ex-b-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; }
+.ex-b-presets-lb { font-size: 12px; color: var(--ink-faint); }
+.ex-b-chip { font: inherit; font-size: 12.5px; line-height: 1.2; padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.ex-b-chip.is-on { border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); font-weight: 600; }
+.ex-b-props { margin-top: 6px; }
+.ex-b-props label small { margin-left: 4px; font-weight: 400; color: var(--ink-faint); }
+.ex-b-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.ex-b-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 5px 0 6px; }
+.ex-b-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 4px 8px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: var(--cream); color: var(--ink); }
+.ex-b-tag.is-chip { border-style: solid; border-color: var(--pink); background: #fff; color: var(--pink-deep); }
+.ex-b-tag.is-ai { border-style: dashed; border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); }
+.ex-b-tag button { font: inherit; font-size: 14px; line-height: 1; padding: 0 3px; border: 0; background: transparent; color: var(--ink-faint); cursor: pointer; }
+.ex-b-tags-none { font-size: 12.5px; color: var(--ink-faint); }
+.ex-b-prop-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.ex-b-prop-add input { flex: 1 1 150px; min-width: 0; font: inherit; font-size: 13.5px; padding: 7px 10px; border-radius: 10px; border: 1.5px solid var(--line-strong); background: #fff; color: var(--ink); }
+.ex-b-prop-add button { font: inherit; font-size: 12.5px; padding: 7px 11px; border-radius: 10px; border: 1.5px solid var(--line-strong); background: #fff; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.ex-b-prop-add button.ex-b-ai { border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); font-weight: 600; }
+.ex-b-prop-add button.ex-b-ai.is-busy, .ex-b-prop-add button[disabled] { opacity: .6; cursor: default; }
+.ex-scene { position: relative; margin: 6px 0 4px; border-radius: 14px; overflow: hidden; border: 1.5px solid var(--line-strong); background: var(--cream); }
+.ex-scene-map { position: relative; line-height: 0; }
+.ex-scene-map svg { display: block; width: 100%; height: auto; }
+.ex-hotspots { position: absolute; inset: 0; pointer-events: none; }
+.ex-hot { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 30%; font: inherit; font-size: 11.5px; line-height: 1.15; padding: 4px 7px; border-radius: 10px; border: 1.5px solid var(--line-strong); background: rgba(255, 255, 255, .92); color: var(--ink); cursor: pointer; touch-action: manipulation; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.ex-hot b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ex-hot em { font-style: normal; font-size: 10.5px; color: var(--ink-faint); }
+.ex-hot.is-idle { border-style: dashed; }
+.ex-hot.is-active { border-color: var(--pink); background: var(--pink-soft); color: var(--pink-deep); box-shadow: 0 0 0 2px var(--pink); z-index: 2; }
+.ex-hot.is-active em { color: var(--pink-deep); }
+.ex-hot.is-solved { opacity: .72; border-color: var(--line); background: rgba(255, 255, 255, .78); }
+.ex-prop-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 5px; font-size: 12px; line-height: 1.5; color: var(--ink-faint); }
+.ex-focus-prop { margin: 0 0 6px; padding: 6px 9px; border-radius: 10px; border: 1.5px solid var(--pink); background: var(--pink-soft); font-size: 13px; line-height: 1.55; color: var(--ink); }
+.ex-focus-prop b { color: var(--pink-deep); }
+.ex-chat { display: flex; flex-direction: column; gap: 7px; max-height: 300px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin: 6px 0 8px; padding: 8px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--cream); }
+.ex-bub { max-width: 92%; padding: 7px 10px; border-radius: 12px; font-size: 13.5px; line-height: 1.6; }
+.ex-bub p { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; }
+.ex-bub.is-kid { align-self: flex-end; background: var(--pink-soft); border: 1.5px solid var(--pink); color: var(--ink); }
+.ex-bub.is-host { align-self: flex-start; background: #fff; border: 1.5px solid var(--line-strong); color: var(--ink); }
+.ex-bub-tag { display: block; font-size: 11px; font-weight: 600; color: var(--ink-faint); }
+.ex-bub.is-kid .ex-bub-tag { color: var(--pink-deep); }
+.ex-prop-tag { display: inline-block; margin: 2px 4px 0 0; font-size: 11.5px; color: var(--pink-deep); background: #fff; border: 1px solid var(--pink); border-radius: 999px; padding: 0 6px; }
+.ex-tip { margin-top: 5px; padding: 5px 8px; border-radius: 9px; font-size: 12.5px; line-height: 1.55; }
+.ex-tip.is-consult { background: var(--cream); border: 1px dashed var(--line-strong); color: var(--ink-soft); }
+.ex-tip.is-clash { background: var(--pink-soft); border: 1.5px solid var(--pink); color: var(--pink-deep); }
+.ex-extend { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--pink); background: var(--pink-soft); }
+.ex-extend > b { display: block; font-size: 14px; color: var(--pink-deep); margin-bottom: 3px; }
+.ex-extend > p { margin: 4px 0; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.ex-extend-done { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 5px 0; font-size: 12px; color: var(--ink-faint); }
+.ex-extend-tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #fff; border: 1.5px solid var(--line-strong); color: var(--ink); }
+.ex-extend-note { color: var(--ink-faint) !important; font-size: 12px !important; }
+.ex-extend-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.ex-extend-row button { font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--line-strong); background: #fff; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.ex-extend-row button[data-ex-story-extend] { border-color: var(--pink); background: var(--pink); color: #fff; font-weight: 600; }
+.ex-extend-row button[disabled] { opacity: .55; cursor: default; }
+@media (max-width: 520px) { .ex-chat { max-height: 240px; } .ex-hot { font-size: 10.5px; padding: 3px 5px; } }
 </style>
 </head>
 <body>
@@ -29446,6 +29501,313 @@ var EX_V4 = (function () {
   };
 })();
 try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0) {}
+/* =====================================================================
+   work/ex_story_v5_scene.js —— 兴趣世界 v5 图文互动空间（纯函数，零外部依赖）
+   内容：
+   - 可点道具/线索池：DEFAULT_PROP_PRESETS / buildPropHotspots / appendExtensionProps
+   - 滚动上下文裁剪：compactContextForPrompt（只留最近 3~4 轮摘要 + 当前道具焦点）
+   - 关卡进度：evaluateStageProgress（已解道具数 >= 关卡数 才能续关）
+   - 主题色板空间图：scenePalette / sceneCacheKey / buildSceneSVG（同一 主题+配置 只生成一次，
+     缓存存 storySession.sceneCache；本仓没有生图通道，统一用主题色板 SVG 兜底，不冒充生图）
+   本文件不读写 DOM、不读写存档、不调用模型，可单独测试；宿主（ex_story_v3.js）通过
+   EX_STORY_V5.* 取道具池、场景图与裁剪结果；测试/调试通过 window.__explore.storyV5 访问。
+   ===================================================================== */
+var EX_STORY_V5 = (function () {
+  "use strict";
+
+  var VERSION = "v5.0";
+
+  /* 搭建页快捷主题（孩子也可以完全自己写） */
+  var THEME_PRESETS = Object.freeze(["班级图书角", "海底火山", "会说话的树"]);
+
+  /* 搭建页道具/线索候选芯片（点选进出 draft.props；不选时用 DEFAULT_PROP_PRESETS 兜底） */
+  var DEFAULT_PROP_CHIPS = Object.freeze(["书架", "圆桌", "通道", "标签牌", "窗边光线"]);
+
+  var DEFAULT_PROP_PRESETS = Object.freeze([
+    { id: "shelf", label: "书架", kind: "prop", x: 22, y: 46, clue: "层板承重与标签分类" },
+    { id: "table", label: "圆桌", kind: "prop", x: 52, y: 66, clue: "多人讨论与空间动线" },
+    { id: "passage", label: "通道", kind: "prop", x: 80, y: 52, clue: "进出口遮挡与通行效率" },
+    { id: "clue_a", label: "额外线索·光影", kind: "clue", x: 35, y: 26, clue: "窗边日照与反光变化" },
+    { id: "clue_b", label: "额外线索·暗号", kind: "clue", x: 68, y: 30, clue: "编号/英文标签对照" }
+  ]);
+
+  function cleanLabel(s, n) {
+    return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n || 12);
+  }
+
+  /**
+   * 依据关卡数生成道具池（数量 >= stageCount，保证有余量可探索/续关）
+   * 自定义道具/线索排在内置预设前面（孩子自己点选的优先出现）；按标签去重。
+   */
+  function buildPropHotspots(opts) {
+    var o = opts || {};
+    var stageCount = o.stageCount == null ? 4 : o.stageCount;
+    var customProps = Array.isArray(o.customProps) ? o.customProps : [];
+    var extraClues = Array.isArray(o.extraClues) ? o.extraClues : [];
+    var target = Math.max(3, Math.min(8, Number(stageCount) || 4));
+    var pool = [
+      ...customProps.map(function (item, idx) {
+        return (typeof item === "string"
+          ? { id: "c_" + (idx + 1), label: cleanLabel(item, 12), kind: "prop", x: 18 + ((idx * 19) % 68), y: 34 + ((idx * 15) % 42), clue: "" }
+          : item);
+      }),
+      ...extraClues.map(function (item, idx) {
+        return (typeof item === "string"
+          ? { id: "e_" + (idx + 1), label: cleanLabel(item, 12), kind: "clue", x: 25 + ((idx * 21) % 58), y: 24 + ((idx * 17) % 45), clue: "" }
+          : item);
+      }),
+      ...DEFAULT_PROP_PRESETS
+    ];
+
+    var seen = new Set();
+    var deduped = [];
+    for (var i = 0; i < pool.length; i++) {
+      var p = pool[i];
+      if (!p) continue;
+      var key = cleanLabel(p.label || p.id || "", 24);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      deduped.push({
+        id: p.id || ("prop_" + (deduped.length + 1)),
+        label: key,
+        kind: p.kind || "prop",
+        x: Number.isFinite(Number(p.x)) ? Number(p.x) : 50,
+        y: Number.isFinite(Number(p.y)) ? Number(p.y) : 50,
+        clue: p.clue || "",
+        status: "idle", /* idle | active | solved */
+        turns: 0
+      });
+    }
+
+    var desiredCount = Math.max(target, Math.min(deduped.length, target + 1));
+    return deduped.slice(0, Math.max(target, desiredCount));
+  }
+
+  /**
+   * 续关时追加 1~2 个新道具/突变线索，不丢弃旧空间上下文
+   */
+  function appendExtensionProps(hotspots, extensionRound, aiClues) {
+    var base = Array.isArray(hotspots) ? hotspots.map(function (h) { return Object.assign({}, h); }) : [];
+    var clues = Array.isArray(aiClues) ? aiClues : [];
+    var candidates = clues.length
+      ? clues
+      : [
+          "突发线索 " + (Number(extensionRound) || 1) + "·规则变更",
+          "隐藏角落 " + (Number(extensionRound) || 1) + "·备选方案"
+        ];
+
+    candidates.slice(0, 2).forEach(function (label, i) {
+      var id = "ext_" + (Number(extensionRound) || 1) + "_" + i + "_" + Date.now().toString(36);
+      base.push({
+        id: id,
+        label: String(label).slice(0, 18),
+        kind: "clue",
+        x: 20 + ((base.length * 17) % 64),
+        y: 28 + ((base.length * 13) % 48),
+        clue: "续关新增条件，需结合前文取舍",
+        status: "idle",
+        turns: 0
+      });
+    });
+    return base;
+  }
+
+  /**
+   * 裁剪滚动上下文历史，控制每次请求 Token 消耗
+   * messages: [{role:"user"|"assistant", propLabel?, text}]；只保留最近 maxTurns 轮（默认 4 轮 = 8 条），
+   * 每条文本最多 140 字；返回 {activeProp, recent}，不修改入参。
+   */
+  function compactContextForPrompt(messages, activeProp, maxTurns) {
+    var mt = Number(maxTurns) || 4;
+    var arr = Array.isArray(messages) ? messages : [];
+    var recent = arr.slice(-mt * 2).map(function (m) {
+      return {
+        role: m && m.role === "user" ? "user" : "assistant",
+        prop: m && m.propLabel ? String(m.propLabel).slice(0, 12) : "",
+        text: String((m && m.text) || "").slice(0, 140)
+      };
+    });
+    return {
+      activeProp: activeProp ? { id: activeProp.id, label: activeProp.label, clue: activeProp.clue } : null,
+      recent: recent
+    };
+  }
+
+  /**
+   * 判断是否达到当前阶段目标（允许继续挑战或结算）
+   */
+  function evaluateStageProgress(hotspots, targetCount) {
+    var arr = Array.isArray(hotspots) ? hotspots : [];
+    var solvedCount = arr.filter(function (h) { return h && h.status === "solved"; }).length;
+    var need = Math.max(1, Number(targetCount) || 4);
+    return {
+      solvedCount: solvedCount,
+      totalProps: arr.length,
+      targetCount: need,
+      canExtend: solvedCount >= need
+    };
+  }
+
+  function propStatusLabel(status) {
+    if (status === "solved") return "已完成";
+    if (status === "active") return "当前";
+    return "未探";
+  }
+
+  function propStats(props) {
+    var arr = Array.isArray(props) ? props : [];
+    var o = { total: arr.length, idle: 0, active: 0, solved: 0 };
+    arr.forEach(function (p) {
+      if (!p) return;
+      if (p.status === "solved") o.solved++;
+      else if (p.status === "active") o.active++;
+      else o.idle++;
+    });
+    return o;
+  }
+
+  function normPropList(raw, max) {
+    var out = [];
+    var cap = Math.max(1, Math.min(8, Number(max) || 6));
+    (Array.isArray(raw) ? raw : []).forEach(function (x) {
+      var t = cleanLabel(typeof x === "string" ? x : (x && (x.label || x.name || "")) || "", 12);
+      if (t && out.indexOf(t) < 0 && out.length < cap) out.push(t);
+    });
+    return out;
+  }
+
+  /* ---------- 主题色板 + SVG 空间场景图（缓存兜底；无生图通道时不冒充 AI 生图） ---------- */
+  function hashStr(str) {
+    var h = 5381;
+    var s = String(str || "");
+    for (var i = 0; i < s.length; i++) h = (((h * 33) ^ s.charCodeAt(i)) >>> 0);
+    return h >>> 0;
+  }
+
+  var SCENE_PALETTES = {
+    library: { wall: "#f3e2c7", wall2: "#e7d0aa", floor: "#c9a678", wood: "#8d6239", accent: "#d9774d", accent2: "#f0b35e", glass: "#bfe3f2", glow: "#fff1c9", ink: "#4a3524" },
+    ocean: { wall: "#173a5e", wall2: "#0f2c4a", floor: "#0a2238", wood: "#274d72", accent: "#ff7a59", accent2: "#ffc857", glass: "#7fd3e6", glow: "#bfefff", ink: "#e8f4ff" },
+    forest: { wall: "#e8f0d8", wall2: "#d3e3bd", floor: "#9fbf86", wood: "#7c5a3a", accent: "#4f9d63", accent2: "#e6b655", glass: "#c8ecf4", glow: "#f7f3c8", ink: "#2f4327" },
+    space: { wall: "#2b2f4a", wall2: "#1d2037", floor: "#15182b", wood: "#3d4266", accent: "#f07f9b", accent2: "#7fd1e0", glass: "#a9c4ff", glow: "#ffe9c7", ink: "#eef0ff" }
+  };
+
+  function themeKind(theme) {
+    var t = String(theme || "");
+    if (/图书|书|阅览|阅读|教室|角/.test(t)) return "library";
+    if (/海|火山|潜水|海底|岛|水|河|湖|船|港口|桥/.test(t)) return "ocean";
+    if (/树|林|森|花|草|园|山|洞|恐龙|动物/.test(t)) return "forest";
+    if (/星|月|太空|宇宙|外星|火|夜/.test(t)) return "space";
+    return "";
+  }
+
+  function scenePalette(theme) {
+    var kind = themeKind(theme) || "";
+    var base = kind ? SCENE_PALETTES[kind] : null;
+    if (base) return Object.assign({ kind: kind, hue: hashStr(theme) % 360 }, base);
+    var h = hashStr(theme) % 360;
+    var h2 = (h + 28) % 360;
+    return {
+      kind: "auto", hue: h,
+      wall: "hsl(" + h + ",38%,90%)",
+      wall2: "hsl(" + h + ",32%,82%)",
+      floor: "hsl(" + h2 + ",30%,68%)",
+      wood: "hsl(" + h2 + ",32%,42%)",
+      accent: "hsl(" + ((h + 150) % 360) + ",52%,56%)",
+      accent2: "hsl(" + ((h + 40) % 360) + ",70%,64%)",
+      glass: "hsl(" + ((h + 190) % 360) + ",60%,84%)",
+      glow: "hsl(" + ((h + 45) % 360) + ",80%,90%)",
+      ink: "#35323f"
+    };
+  }
+
+  /* 场景缓存键：主题 + 关卡数 + 首批道具标签（续关追加道具不改 key，保留同一张场景图） */
+  function sceneCacheKey(theme, count, props) {
+    var labels = (Array.isArray(props) ? props : []).map(function (p) { return p && (p.label || p.id) || ""; }).join(",");
+    var raw = String(theme || "") + "|" + String(Number(count) || 4) + "|" + labels;
+    return "v5-" + hashStr(raw).toString(36) + "-" + (Number(count) || 4);
+  }
+
+  /**
+   * 生成主题色板 SVG 空间场景图（室内/现场底图，不含道具热区；热区由宿主用 HTML 按钮叠在上面，
+   * 这样续关追加新道具时不用重画场景图）。输出稳定可复现（同 key 同字节），便于缓存比对。
+   */
+  function buildSceneSVG(theme, opts) {
+    var o = opts || {};
+    var pal = scenePalette(theme);
+    var key = String(o.key || sceneCacheKey(theme, o.count || 4, o.props || []));
+    var gid = "exg" + hashStr(key).toString(36);
+    var kind = pal.kind;
+    var deco = "";
+    if (kind === "library") {
+      deco = '<rect x="18" y="74" width="64" height="80" rx="4" fill="' + pal.wood + '"/>'
+        + '<rect x="24" y="82" width="52" height="10" fill="' + pal.wall + '"/><rect x="24" y="104" width="52" height="10" fill="' + pal.wall + '"/>'
+        + '<rect x="28" y="84" width="7" height="8" fill="' + pal.accent + '"/><rect x="37" y="82" width="6" height="10" fill="' + pal.accent2 + '"/><rect x="46" y="85" width="8" height="7" fill="#5a8f6a"/>'
+        + '<rect x="30" y="106" width="6" height="8" fill="' + pal.accent2 + '"/><rect x="39" y="104" width="8" height="10" fill="' + pal.accent + '"/>'
+        + '<rect x="216" y="20" width="92" height="64" rx="6" fill="' + pal.glass + '" stroke="' + pal.wood + '" stroke-width="5"/>'
+        + '<line x1="262" y1="20" x2="262" y2="84" stroke="' + pal.wood + '" stroke-width="4"/><line x1="216" y1="52" x2="308" y2="52" stroke="' + pal.wood + '" stroke-width="4"/>';
+    } else if (kind === "ocean") {
+      deco = '<path d="M0 122 Q40 110 80 122 T160 122 T240 122 T320 122 V200 H0 Z" fill="' + pal.floor + '" opacity="0.85"/>'
+        + '<circle cx="270" cy="48" r="20" fill="' + pal.glow + '" opacity="0.75"/>'
+        + '<path d="M96 112 C112 92 136 92 150 112 C136 100 112 100 96 112 Z" fill="' + pal.accent + '" opacity="0.85"/>'
+        + '<circle cx="48" cy="70" r="5" fill="' + pal.glass + '" opacity="0.9"/><circle cx="62" cy="52" r="3" fill="' + pal.glass + '" opacity="0.8"/><circle cx="72" cy="76" r="2.5" fill="' + pal.glass + '" opacity="0.8"/>'
+        + '<circle cx="142" cy="60" r="4" fill="' + pal.glass + '" opacity="0.8"/><circle cx="156" cy="74" r="2.5" fill="' + pal.glass + '" opacity="0.7"/>'
+        + '<path d="M236 128 Q248 116 260 128 Q248 140 260 152 Q248 164 236 152 Q248 140 236 128 Z" fill="' + pal.accent2 + '" opacity="0.85"/>';
+    } else if (kind === "forest") {
+      deco = '<rect x="272" y="74" width="20" height="84" rx="5" fill="' + pal.wood + '"/>'
+        + '<circle cx="282" cy="66" r="34" fill="' + pal.accent + '" opacity="0.9"/><circle cx="258" cy="80" r="22" fill="' + pal.accent + '" opacity="0.8"/><circle cx="306" cy="82" r="20" fill="' + pal.accent + '" opacity="0.8"/>'
+        + '<circle cx="270" cy="140" r="7" fill="' + pal.accent2 + '"/><circle cx="312" cy="150" r="5" fill="' + pal.wall + '" opacity="0.8"/>'
+        + '<path d="M30 158 q10 -12 20 0 q10 -10 22 0 q8 -8 16 0" stroke="' + pal.accent + '" stroke-width="4" fill="none" opacity="0.7"/>'
+        + '<circle cx="60" cy="40" r="16" fill="' + pal.glow + '" opacity="0.8"/>';
+    } else if (kind === "space") {
+      deco = '<circle cx="270" cy="48" r="22" fill="' + pal.glow + '" opacity="0.9"/><circle cx="262" cy="42" r="6" fill="' + pal.wall2 + '" opacity="0.5"/>'
+        + '<circle cx="52" cy="42" r="2.5" fill="' + pal.glass + '"/><circle cx="96" cy="70" r="2" fill="' + pal.glass + '"/><circle cx="140" cy="34" r="2.5" fill="' + pal.glass + '"/><circle cx="182" cy="58" r="1.8" fill="' + pal.glass + '"/>'
+        + '<rect x="22" y="118" width="88" height="40" rx="10" fill="' + pal.wood + '" opacity="0.9"/><circle cx="48" cy="138" r="9" fill="' + pal.glass + '"/><circle cx="84" cy="138" r="9" fill="' + pal.accent + '"/>'
+        + '<path d="M0 168 Q80 150 160 168 T320 168 V200 H0 Z" fill="' + pal.floor + '"/>';
+    } else {
+      deco = '<rect x="26" y="86" width="58" height="68" rx="5" fill="' + pal.wood + '" opacity="0.85"/>'
+        + '<rect x="34" y="94" width="42" height="12" rx="3" fill="' + pal.wall + '"/><rect x="34" y="114" width="42" height="12" rx="3" fill="' + pal.wall + '"/>'
+        + '<circle cx="270" cy="56" r="24" fill="' + pal.glow + '" opacity="0.85"/>'
+        + '<path d="M70 150 q22 -16 44 0 q22 -12 44 0" stroke="' + pal.accent + '" stroke-width="5" fill="none" opacity="0.55"/>';
+    }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" role="img" aria-label="' + escAttr(cleanLabel(theme, 20) + "的空间场景图") + '">'
+      + '<defs>'
+      + '<linearGradient id="' + gid + 'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.wall + '"/><stop offset="1" stop-color="' + pal.wall2 + '"/></linearGradient>'
+      + '<radialGradient id="' + gid + 'l" cx="0.5" cy="0.1" r="0.9"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity="0.85"/><stop offset="1" stop-color="' + pal.glow + '" stop-opacity="0"/></radialGradient>'
+      + '</defs>'
+      + '<rect x="0" y="0" width="360" height="200" fill="url(#' + gid + 'w)"/>'
+      + '<rect x="0" y="132" width="360" height="68" fill="' + pal.floor + '"/>'
+      + '<path d="M0 132 H360" stroke="' + pal.wood + '" stroke-width="2" opacity="0.35"/>'
+      + '<rect x="0" y="0" width="360" height="200" fill="url(#' + gid + 'l)"/>'
+      + '<rect x="286" y="70" width="58" height="96" rx="4" fill="' + pal.wood + '" opacity="0.55"/>'
+      + '<circle cx="294" cy="118" r="2.6" fill="' + pal.glow + '"/>'
+      + '<g opacity="0.95">' + deco + '</g>'
+      + '<rect x="0" y="0" width="360" height="200" fill="none" stroke="' + pal.wood + '" stroke-opacity="0.25" stroke-width="2"/>'
+      + '</svg>';
+    return svg;
+  }
+
+  function escAttr(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  return {
+    VERSION: VERSION,
+    THEME_PRESETS: THEME_PRESETS,
+    DEFAULT_PROP_CHIPS: DEFAULT_PROP_CHIPS,
+    DEFAULT_PROP_PRESETS: DEFAULT_PROP_PRESETS,
+    buildPropHotspots: buildPropHotspots,
+    appendExtensionProps: appendExtensionProps,
+    compactContextForPrompt: compactContextForPrompt,
+    evaluateStageProgress: evaluateStageProgress,
+    propStatusLabel: propStatusLabel,
+    propStats: propStats,
+    normPropList: normPropList,
+    scenePalette: scenePalette,
+    sceneCacheKey: sceneCacheKey,
+    buildSceneSVG: buildSceneSVG
+  };
+})();
+try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } catch (e0) {}
 
   /* =====================================================================
      故事搭建 + 决策主线双核推演剧场（2026-12-23 v4.0）
@@ -29487,7 +29849,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
        （每局最多 1 件/立刻进背包/结束时沉淀 qq.v2.storyGifts/下局默认不勾选手动勾）、离线示例明确标注、
        旧 plan/quest 机制保留为休眠代码。
      ===================================================================== */
-  var EX_STORY_VER = "v4.0";
+  var EX_STORY_VER = "v5.0";
   /* v4 引擎选择：新搭的冒险默认走 v4（决策主线 + 知识参谋 + 导师节奏）；
      "v3" 仅保留给经典剧情回归（window.__explore.storyEngine("v3")），不靠 UI 暴露。 */
   var EX_STORY_ENGINE = "v4";
@@ -29501,6 +29863,93 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
   var EX_STORY_DRAFT_T = null;
   var EX_STORY_FORM_T = null;
   var EX_STORY_LAST_ERR = "";
+  /* ===== v5 图文互动空间：状态、道具热区、场景图缓存、滚动对话流、续关 ===== */
+  var EX_V5_AI_BUSY = false;
+  function exV5Api() { return (typeof EX_STORY_V5 !== "undefined" && EX_STORY_V5) ? EX_STORY_V5 : null; }
+  function exV5On(session) { return !!exV5Api() && exV4On(session); }
+  function exStoryPropList(raw, max) {
+    const V = exV5Api();
+    if (V) return V.normPropList(raw, max);
+    const out = [];
+    (Array.isArray(raw) ? raw : []).forEach(function (x) {
+      const t = exStoryClean(typeof x === "string" ? x : (x && (x.label || x.name || "")) || "", 12);
+      if (t && out.indexOf(t) < 0 && out.length < (max || 6)) out.push(t);
+    });
+    return out;
+  }
+  function exStoryBuildProps(count, props, extraClues) {
+    const V = exV5Api();
+    if (!V) return [];
+    const n = Number(count);
+    return V.buildPropHotspots({ stageCount: (n >= 3 && n <= 8) ? n : 4, customProps: props || [], extraClues: extraClues || [] });
+  }
+  function exStoryPropOf(s, id) {
+    return ((s && Array.isArray(s.props)) ? s.props : []).find(function (p) { return p && p.id === id; }) || null;
+  }
+  function exStoryReconcileActive(s) {
+    if (!s) return null;
+    const arr = Array.isArray(s.props) ? s.props : [];
+    if (!arr.length) { s.activePropId = ""; return null; }
+    const prevId = s.activePropId || "";
+    let a = arr.find(function (p) { return p && p.id === prevId; });
+    if (!a || a.status === "solved") {
+      /* 当前道具已完成：焦点自动移到下一个还没探完的道具（优先别的 active，其次第一个未解） */
+      a = arr.find(function (p) { return p && p.id !== prevId && p.status === "active"; })
+        || arr.find(function (p) { return p && p.status !== "solved"; })
+        || a || arr[0];
+    }
+    arr.forEach(function (p) { if (p && p !== a && p.status === "active") p.status = "idle"; });
+    if (a && a.status !== "solved") a.status = "active";
+    s.activePropId = a ? a.id : "";
+    return a;
+  }
+  function exStoryEnsureV5(s) {
+    if (!s || typeof s !== "object") return;
+    if (!s.build || typeof s.build !== "object") s.build = { theme: "", count: EX_STORY_DEFAULT_COUNT, itemHint: "", giftId: "", mode: "hybrid" };
+    if (!Array.isArray(s.build.props)) s.build.props = [];
+    if (!Array.isArray(s.build.extraClues)) s.build.extraClues = [];
+    if (!Array.isArray(s.props)) s.props = [];
+    if (!s.sceneCache || typeof s.sceneCache !== "object") s.sceneCache = null;
+    if (typeof s.extensionRound !== "number" || !isFinite(s.extensionRound)) s.extensionRound = 0;
+    if (typeof s.extRoundStart !== "number" || !isFinite(s.extRoundStart)) s.extRoundStart = 0;
+    const V = exV5Api();
+    const cntB = Number(s.build.count);
+    const cnt0 = ([3, 4, 5].indexOf(Number(s.settingCount)) >= 0) ? Number(s.settingCount) : ((cntB >= 3 && cntB <= 8) ? cntB : EX_STORY_DEFAULT_COUNT);
+    if (!s.settingCount) s.settingCount = Math.min(5, Math.max(3, cnt0));
+    if (!s.props.length && V && s.phase !== "done") {
+      const d = exStoryDraftGet();
+      const cps = s.build.props && s.build.props.length ? s.build.props : d.props;
+      const ecl = s.build.extraClues && s.build.extraClues.length ? s.build.extraClues : d.extraClues;
+      s.props = exStoryBuildProps(s.settingCount, cps, ecl);
+      const priorDone = (s.plan && Array.isArray(s.plan.stages)) ? s.plan.stages.filter(function (x) { return x && x.done; }).length : 0;
+      const doneN = Math.max(priorDone, s.done ? s.settingCount : 0);
+      s.props.forEach(function (p, i) { if (i < doneN) p.status = "solved"; });
+    }
+    if (!s.props.length && V && s.phase === "done") {
+      const d = exStoryDraftGet();
+      s.props = exStoryBuildProps(s.settingCount, s.build.props && s.build.props.length ? s.build.props : d.props, s.build.extraClues && s.build.extraClues.length ? s.build.extraClues : d.extraClues);
+      s.props.forEach(function (p) { p.status = "solved"; });
+    }
+    exStoryReconcileActive(s);
+    if (V && typeof s.sceneKey !== "string") s.sceneKey = "";
+    if (V && !s.sceneKey) {
+      s.sceneKey = V.sceneCacheKey((s.build && s.build.theme) || "", Number(s.settingCount) || 4, s.props.slice(0, Math.max(1, (Number(s.settingCount) || 4) + 1)));
+    }
+  }
+  /* 场景图缓存：同一 主题+配置 只生成一次并写进 storySession.sceneCache；续关不换 key、不重画 */
+  function exV5SceneCache(s) {
+    const V = exV5Api();
+    if (!V || !s) return null;
+    if (!s.sceneKey) {
+      s.sceneKey = V.sceneCacheKey((s.build && s.build.theme) || "", Number(s.settingCount) || 4, (s.props || []).slice(0, Math.max(1, (Number(s.settingCount) || 4) + 1)));
+    }
+    if (s.sceneCache && s.sceneCache.key === s.sceneKey && s.sceneCache.svg) {
+      return { key: s.sceneKey, svg: s.sceneCache.svg, reused: true };
+    }
+    const svg = V.buildSceneSVG((s.build && s.build.theme) || "", { count: Number(s.settingCount) || 4, key: s.sceneKey, props: s.props || [] });
+    s.sceneCache = { key: s.sceneKey, svg: svg, at: new Date().toISOString() };
+    return { key: s.sceneKey, svg: svg, reused: false };
+  }
 
   function exStoryOn() {
     return !!(FS && FS.explore && FS.explore.case === "story");
@@ -29861,11 +30310,13 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
           count: [3, 4, 5].indexOf(Number(d.count)) >= 0 ? Number(d.count) : EX_STORY_DEFAULT_COUNT,
           itemHint: String(d.itemHint || "").slice(0, 40),
           giftId: String(d.giftId || "").slice(0, 60),
-          mode: ["hybrid", "adventure", "decision"].indexOf(String(d.mode)) >= 0 ? String(d.mode) : "hybrid"
+          mode: ["hybrid", "adventure", "decision"].indexOf(String(d.mode)) >= 0 ? String(d.mode) : "hybrid",
+          props: exStoryPropList(d.props, 6),
+          extraClues: exStoryPropList(d.extraClues, 6)
         };
       }
     } catch (e) {}
-    return { theme: "", count: EX_STORY_DEFAULT_COUNT, itemHint: "", giftId: "", mode: "hybrid" };
+    return { theme: "", count: EX_STORY_DEFAULT_COUNT, itemHint: "", giftId: "", mode: "hybrid", props: [], extraClues: [] };
   }
   function exStoryDraftSet(patchObj) {
     try {
@@ -29877,11 +30328,19 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       nx.itemHint = String(nx.itemHint || "").slice(0, 40);
       nx.giftId = String(nx.giftId || "").slice(0, 60);
       nx.mode = ["hybrid", "adventure", "decision"].indexOf(String(nx.mode)) >= 0 ? String(nx.mode) : "hybrid";
+      nx.props = exStoryPropList((patchObj && patchObj.props !== undefined) ? patchObj.props : cur.props, 6);
+      nx.extraClues = exStoryPropList((patchObj && patchObj.extraClues !== undefined) ? patchObj.extraClues : cur.extraClues, 6);
       s.storyDraft = nx;
       cwWriteStore(s);
       const e = exEnsure();
       if (e && e.case === "story" && e.storySession && (e.storySession.phase || "build") === "build" && !e.storySession.story) {
-        e.storySession.build = Object.assign({}, e.storySession.build || {}, { theme: nx.theme, count: nx.count, itemHint: nx.itemHint, mode: nx.mode });
+        e.storySession.build = Object.assign({}, e.storySession.build || {}, { theme: nx.theme, count: nx.count, itemHint: nx.itemHint, mode: nx.mode, props: nx.props.slice(), extraClues: nx.extraClues.slice() });
+        e.storySession.settingCount = nx.count;
+        e.storySession.props = exStoryBuildProps(nx.count, nx.props, nx.extraClues);
+        exStoryReconcileActive(e.storySession);
+        const Vd = exV5Api();
+        e.storySession.sceneKey = Vd ? Vd.sceneCacheKey(nx.theme, nx.count, e.storySession.props.slice(0, Math.max(1, nx.count + 1))) : "";
+        if (e.storySession.sceneCache && e.storySession.sceneCache.key !== e.storySession.sceneKey) e.storySession.sceneCache = null;
         exStorySync(e);
       }
     } catch (e) {}
@@ -29942,7 +30401,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       const d = exStoryDraftGet();
       s = {
         v: 2, live: true,
-        build: { theme: String(b.theme || "").slice(0, 60), count: [3, 4, 5].indexOf(Number(b.count)) >= 0 ? Number(b.count) : EX_STORY_DEFAULT_COUNT, itemHint: String(b.itemHint || "").slice(0, 40), giftId: String(b.giftId || d.giftId || "") },
+        build: { theme: String(b.theme || "").slice(0, 60), count: [3, 4, 5].indexOf(Number(b.count)) >= 0 ? Number(b.count) : EX_STORY_DEFAULT_COUNT, itemHint: String(b.itemHint || "").slice(0, 40), giftId: String(b.giftId || d.giftId || ""), props: exStoryPropList(b.props || d.props, 6), extraClues: exStoryPropList(b.extraClues || d.extraClues, 6) },
         story: e.story || null,
         phase: e.storyPhase || "build",
         stage: Math.max(0, Number(e.storyStage) || 0),
@@ -29964,6 +30423,13 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
         detour: 0,
         stageRounds: 0,
         plan: null,
+        settingCount: [3, 4, 5].indexOf(Number(b.count)) >= 0 ? Number(b.count) : EX_STORY_DEFAULT_COUNT,
+        extensionRound: 0,
+        extRoundStart: 0,
+        props: [],
+        activePropId: "",
+        sceneKey: "",
+        sceneCache: null,
         asked: Array.isArray(e.storyAsked) ? e.storyAsked.slice() : [],
         used: Array.isArray(e.storyUsed) ? e.storyUsed.slice() : [],
         bag: Array.isArray(e.storyBag) ? e.storyBag.slice() : [],
@@ -30021,8 +30487,11 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       s.round = 0; s.done = false; s.doneAt = ""; s.offline = false; s.fail = false; s.failWhy = ""; s.failure = null;
       s.requestState = "idle"; s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.stage = 0; s.stay = 0;
       s.asked = []; s.used = []; s.bag = [];
+      s.props = []; s.activePropId = ""; s.sceneKey = ""; s.sceneCache = null;
+      s.extensionRound = 0; s.extRoundStart = 0; s.settingCount = oldCount;
       s.at = new Date().toISOString();
     }
+    exStoryEnsureV5(s);
     return s;
   }
   /* session → 旧字段投影（storyLog/storyGifts/current/... + FS.turns + e.log） */
@@ -30424,8 +30893,11 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
         : ("【本轮卡点要求】按【卡点设计规则】在第 " + tier.tier + " 档的分寸内落实 1 个具体的小卡点：snag 一句话说清限制/冲突，mech 标明类别，snagWhy 写道理；3~4 个 10~20 字选项里至少 2 个是带代价或验证目的的方案、至少 1 个带“验证/排除”意图，不要空洞的“看一看/问一问/劝一劝”，不写答案、不把利弊说透。"));
       lines.push("【本轮目标影响标注】本轮必须写 objEffect（推进 / 暂缓 / 替换目标；确实没有变化可不写或写“无变化”）和 objNote（一句话说明对孩子目标的影响）；本轮达成的目标写进 objDone（如 [\"o1\"] 或 [1]）；孩子的改动让某条目标不再适用时写 objReplace（如 {\"index\":2,\"text\":\"新目标\"}，只换 1 条，总数保持 2~4）。");
       lines.push("【反套路提醒】如果孩子刚才选的做法或插话明显违背【已确认的事实】【已发现线索】或本轮/当前阶段的限制（如没有工具却要硬搬、没量过却断定哪边更烫、把已确认不成立的说法当结论），reply 必须先具体点出跟哪条对不上、会付出什么代价（“等一下——…”），再让故事沿着这个冲突推进（失败一次/换个验证/付出代价），绝不顺着糊弄或假装成功；孩子选错不扣分、不阻断，只把冲突变成下一步的线索；没有违背就正常推进，conflictNote 填 null。");
-      const roundNext = (Number(session.round) || 0) + 1;
-      const tgt = Number(count) || 4;
+      const extStart = Number(session.extRoundStart) || 0;
+      const extR = Number(session.extensionRound) || 0;
+      const roundNext = ((Number(session.round) || 0) + 1) - extStart;
+      /* 续关后按「新一段刚开场」重新计节奏：续关第 1 次给 3 轮、第 2 次给 4 轮，不把续关首轮误判成最后一轮 */
+      const tgt = extStart > 0 ? (2 + Math.max(1, extR)) : (Number(count) || 4);
       lines.push("【目标达成检查】每轮结束前检查：这一轮把【任务目标账本】里的哪条目标真正做成了？做成几条就立刻把编号写进 objDone（如 [\"o2\"]），不要攒到最后才补；收尾轮把做成的目标全部写进 objDone 或 settlement.achieved（用目标原文），别把没做完的写成达成。");
       if (roundNext >= tgt + 1) {
         lines.push("【最后一轮·必须收尾】本轮必须设 done=true（系统不会再给下一轮）：把做成的目标写进 objDone，并在 settlement 里用目标原文写 achieved、给 turning 和 result；reply 要温暖、完整地说清结果，绝不停在“卡住了/没办法了/不知道怎么办”。");
@@ -30448,6 +30920,18 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       lines.push("【参谋边界】学科参谋只在需要盘算时自然带出（算余量、估后果、核对标签），帮孩子看清局势或省下成本；答对/答错都照常往下走，不单独出题、不解锁剧情、不追问标准答案，最后把决定权交回孩子。");
       lines.push("【成长卡字段】收尾轮（done=true）的 settlement 里请同时给：highlights（1~3 条这一趟的亮点）、growthPoint（成长点）、interestingView（一个有意思的看法）、encouragement（一句鼓励）、reflectionQuestion（复盘一问，一个开放问题），让结算有成长卡而不是只有打勾清单。");
     }
+    if (exV5On(session)) {
+      const V5b = exV5Api();
+      const propsArr = Array.isArray(session.props) ? session.props : [];
+      const act5 = propsArr.find(function (p) { return p && p.id === session.activePropId; }) || propsArr.find(function (p) { return p && p.status === "active"; }) || propsArr[0] || null;
+      const stat5 = V5b ? V5b.propStats(propsArr) : { total: propsArr.length, idle: 0, active: 0, solved: 0 };
+      const pStatTxt = function (p) { return p.status === "solved" ? "已完成" : (p.status === "active" ? "当前" : "未探"); };
+      lines.push("【空间场景】" + (session.sceneCache && session.sceneCache.key ? "同一张场景图已缓存（不重画）；" : "") + "可点道具热区 " + propsArr.length + " 个：已完成 " + stat5.solved + " / 当前 " + stat5.active + " / 未探 " + stat5.idle + "；道具只是眼前能看、能量、能挪的抓手，不改变上面的推演、目标与选项规则。");
+      if (propsArr.length) lines.push("【道具热点】" + propsArr.map(function (p) { return (act5 && p.id === act5.id ? "★" : "") + p.label + "（" + pStatTxt(p) + "）"; }).join("、") + (Number(session.extensionRound) ? ("；同场景续关第 " + Number(session.extensionRound) + " 次") : ""));
+      if (act5) lines.push("【当前焦点道具】「" + act5.label + "」" + (act5.clue ? "——" + act5.clue : "") + "（" + pStatTxt(act5) + "）");
+      lines.push("【道具焦点用法】这一轮优先从「当前焦点道具」切入一个小卡点或追问（把它当成眼前可看、可摸、可量、可挪的东西），也可以顺手带到别的未探道具；孩子若自己提到别的道具或改主意，就顺着孩子换成那个道具；不要生硬重复道具名，不要因为道具答对/答错判分，也不要把选项写成名词解释。");
+      if (Number(session.extRoundStart) > 0) lines.push("【同场景续关】这是同一场景的续关：保留原有的场景图、已解道具、线索与事实；本段重点围绕新追加的道具/突发条件继续推演，孩子可以随时改主意或回到老办法。");
+    }
     lines.push(isV4 ? exStoryThinkText(!!(session.pol && session.pol.offerChoices)) : exStoryThinkText());
     lines.push(exStoryLevelText());
     lines.push(exStoryTierText());
@@ -30462,28 +30946,46 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       { role: "system", content: exLiveSysOf(session) },
       { role: "user", content: exLiveWorldBrief(session, isOpening) }
     ];
-    const hist = Array.isArray(session.chatLog) ? session.chatLog.slice(-16) : [];
-    hist.forEach(function (turn) {
-      if (!turn) return;
-      if (turn.role === "user") {
-        msgs.push({ role: "user", content: String(turn.text || "") });
-      } else {
-        msgs.push({
-          role: "assistant",
-          content: JSON.stringify({
-            reply: turn.text || "",
-            scene: turn.scene || session.scene || "",
-            choices: Array.isArray(turn.choices) ? turn.choices : [],
-            clue: turn.clue || null,
-            gift: turn.gift ? { name: turn.gift, desc: "" } : null,
-            usedItemId: turn.usedItemId || null,
-            stageDone: Boolean(turn.stageDone),
-            rejoin: turn.rejoin || null,
-            done: Boolean(turn.done)
-          })
-        });
-      }
-    });
+    const V5M = exV5Api();
+    const useV5M = exV5On(session) && V5M && typeof V5M.compactContextForPrompt === "function";
+    const histAll = Array.isArray(session.chatLog) ? session.chatLog : [];
+    if (useV5M) {
+      /* v5 控 Token：历史只带 compactContextForPrompt 的最近 3~4 轮摘要（每条 ≤140 字）+ 当前道具焦点；不把整篇长对话塞回 messages */
+      const actM = (session.props || []).find(function (p) { return p && p.id === session.activePropId; }) || null;
+      const packed = V5M.compactContextForPrompt(histAll.map(function (t) {
+        return t ? { role: t.role === "user" ? "user" : "assistant", propLabel: t.propLabel || "", text: t.text || "" } : null;
+      }).filter(Boolean), actM ? { id: actM.id, label: actM.label, clue: actM.clue || "" } : null, 4);
+      (packed.recent || []).forEach(function (r) {
+        if (r.role === "user") {
+          msgs.push({ role: "user", content: (r.prop ? "〔道具：" + r.prop + "〕" : "") + String(r.text || "") });
+        } else {
+          msgs.push({ role: "assistant", content: JSON.stringify({ reply: r.text || "", v5: true, prop: r.prop || "" }) });
+        }
+      });
+    } else {
+      const hist = histAll.slice(-16);
+      hist.forEach(function (turn) {
+        if (!turn) return;
+        if (turn.role === "user") {
+          msgs.push({ role: "user", content: String(turn.text || "") });
+        } else {
+          msgs.push({
+            role: "assistant",
+            content: JSON.stringify({
+              reply: turn.text || "",
+              scene: turn.scene || session.scene || "",
+              choices: Array.isArray(turn.choices) ? turn.choices : [],
+              clue: turn.clue || null,
+              gift: turn.gift ? { name: turn.gift, desc: "" } : null,
+              usedItemId: turn.usedItemId || null,
+              stageDone: Boolean(turn.stageDone),
+              rejoin: turn.rejoin || null,
+              done: Boolean(turn.done)
+            })
+          });
+        }
+      });
+    }
     if (isOpening) {
       msgs.push({
         role: "user",
@@ -30507,7 +31009,9 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       } else {
         let o = null;
         try { o = JSON.parse(m.content); } catch (e) {}
-        if (o && o.reply) {
+        if (o && o.v5 && o.reply) {
+          lines.push("布谷老师" + (o.prop ? "〔道具：" + o.prop + "〕" : "") + "：" + String(o.reply || ""));
+        } else if (o && o.reply) {
           lines.push("布谷老师：" + o.reply + "（场景：" + (o.scene || scene || "") + "；当时给的选项：" + ((o.choices || []).join(" / ") || "无") + "）");
         } else {
           lines.push("布谷老师：" + String(m.content || ""));
@@ -30523,6 +31027,9 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     if (hist.length) {
       out.push("【最近对话（从早到晚，只作上下文，接着往下演）】");
       exLiveHistoryLines(hist).forEach(function (x) { out.push(x); });
+    }
+    if (pol && pol.v5) {
+      out.push("【道具焦点与已解清单】当前聚焦「" + (pol.activePropLabel || "自由探索") + "」；已解道具 " + (Number(pol.solved) || 0) + "/" + (Number(pol.propTotal) || 0) + "，未探 " + (Number(pol.idle) || 0) + " 个（续关时按新道具继续）");
     }
     const last = msgs[msgs.length - 1] || { content: "" };
     if (isOpening) {
@@ -30571,7 +31078,13 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       gifts: s.gifts || [],
       carriedGift: exStoryCarriedGift(e),
       bag: bag,
-      round: Number(s.round) || 0
+      round: Number(s.round) || 0,
+      props: s.props || [],
+      activePropId: s.activePropId || "",
+      extensionRound: Number(s.extensionRound) || 0,
+      extRoundStart: Number(s.extRoundStart) || 0,
+      sceneCache: s.sceneCache || null,
+      sceneKey: s.sceneKey || ""
     };
   }
 
@@ -30637,7 +31150,10 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
 
     const roundNow = (Number(session.round) || 0) + 1;
     const targetRounds = Number(session.build && session.build.count) || 4;
-    const done = Boolean(obj.done && roundNow >= Math.max(3, targetRounds - 1)) || roundNow >= targetRounds + 2;
+    const extStartN = Number(session.extRoundStart) || 0;
+    const roundSeg = extStartN > 0 ? (roundNow - extStartN) : roundNow;
+    const targetSeg = extStartN > 0 ? (2 + Math.max(1, Number(session.extensionRound) || 0)) : targetRounds;
+    const done = Boolean(obj.done && roundNow >= Math.max(3, targetRounds - 1)) || roundSeg >= targetSeg + 2;
     const fact = obj.fact && typeof obj.fact === "string" && obj.fact.trim() ? exStoryClean(obj.fact, 60) : null;
     const branch = obj.branch && typeof obj.branch === "string" && obj.branch.trim() ? exStoryClean(obj.branch, 60) : null;
     const rejoin = obj.rejoin && typeof obj.rejoin === "string" && obj.rejoin.trim() ? exStoryClean(obj.rejoin, 60) : null;
@@ -30755,6 +31271,13 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     const view = exLiveSessionView(e);
     const pol = exV4Policy(view, userUtterance, isOpening);
     if (pol) view.pol = pol;
+    if (pol && exV5On(view) && exV5Api()) {
+      const V5c = exV5Api();
+      const stc = V5c.propStats(view.props || []);
+      const actc = (view.props || []).find(function (p) { return p && p.id === view.activePropId; }) || null;
+      pol.v5 = true; pol.activePropId = actc ? actc.id : ""; pol.activePropLabel = actc ? actc.label : "";
+      pol.propTotal = stc.total; pol.solved = stc.solved; pol.idle = stc.idle;
+    }
     const msgs = exLiveBuildMessages(view, userUtterance, isOpening);
     const sys = FS_BASE_RULES + "\n\n" + ((msgs[0] && msgs[0].content) || exLiveSysOf(view));
     const rdNext = (Number(view.round) || 0) + 1;
@@ -30904,20 +31427,175 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
           return `<button type="button" class="ex-b-gift${on ? " is-on" : ""}" data-ex-gift-pick="${esc(g.id)}" aria-pressed="${on ? "true" : "false"}"><b>🎁 ${esc(g.name)}</b><small>${esc(g.desc || "")}</small></button>`;
         }).join("")}</div>
         <p class="ex-b-gift-note">都是从之前冒险里留下的小礼物。默认不带入；想用就点一件（最多 1 件），不点就空着手出发。</p></div>` : "";
+    const V5H = exV5Api();
+    const presets = (V5H && Array.isArray(V5H.THEME_PRESETS)) ? V5H.THEME_PRESETS : ["班级图书角", "海底火山", "会说话的树"];
+    const presetHTML = presets.map(function (t) {
+      const on = draft.theme === t;
+      return `<button type="button" class="ex-b-chip${on ? " is-on" : ""}" data-ex-theme-preset="${esc(t)}" aria-pressed="${on ? "true" : "false"}">${on ? "✓ " : ""}${esc(t)}</button>`;
+    }).join("");
     return `<div class="ex-builder" id="exBuilder">
-      <div class="ex-b-head"><b>搭一个你想去的世界<em class="ex-b-ver">实时剧场 v4 · 决策推演</em></b><span>你出主题，布谷老师先抛一个真实矛盾：默认不抢跑给选项，你决定往哪走、保谁、付什么代价；数学、科学、英语只当盘算的参谋；卡住或需要对比时再给 2~3 个方向，也可以自己写、把两个拼起来或改主意。</span></div>
+      <div class="ex-b-head"><b>搭一个你想去的世界<em class="ex-b-ver">实时剧场 · 图文空间 v5 · 决策推演</em></b><span>你出主题，布谷老师先抛一个真实矛盾：默认不抢跑给选项，你决定往哪走、保谁、付什么代价；每次进入会画一张空间场景图（按主题+配置缓存，不重复生成），上面有可点道具热区，点一个道具就聚焦到它上面看看。数学、科学、英语只当盘算的参谋；卡住或需要对比时再给 2~3 个方向，也可以自己写、把两个拼起来或改主意。</span></div>
       <div class="ex-b-field"><label for="exBuildTheme">我想去的世界</label>
-        <textarea id="exBuildTheme" rows="2" maxlength="60" placeholder="例如：海底火山、会说话的树、给外星人修一座桥……">${esc(draft.theme)}</textarea></div>
+        <textarea id="exBuildTheme" rows="2" maxlength="60" placeholder="例如：海底火山、会说话的树、给外星人修一座桥……">${esc(draft.theme)}</textarea>
+        <div class="ex-b-presets" data-ex-theme-presets><span class="ex-b-presets-lb">快捷预设：</span>${presetHTML}</div></div>
       <div class="ex-b-field"><label>大概聊几幕</label>
         <div class="ex-b-count">${btns}<input type="hidden" id="exBuildCount" value="${cnt}"></div></div>
       <div class="ex-b-field"><label>这一趟更偏哪种推演</label>
         <div class="ex-b-count ex-b-modes">${modeBtns}<input type="hidden" id="exBuildMode" value="${esc(draft.mode)}"></div></div>
-      <div class="ex-b-field"><label for="exBuildItems">想带的道具（可选）</label>
+      <div class="ex-b-field"><label for="exBuildItems">想带的道具/装备（可选）</label>
         <input type="text" id="exBuildItems" maxlength="40" placeholder="例如：潜水灯、绳子、放大镜" value="${esc(draft.itemHint)}"></div>
+      <div class="ex-b-field ex-b-props"><label>场景里的道具 / 线索标签池<small>（点选候选芯片，或自己添加；会变成场景图上的可点热区，数量不少于关卡数）</small></label>
+        <div id="exV5PropPool" data-ex-v5-pool>${exV5PropPoolHTML(draft)}</div>
+        <p class="ex-b-gift-note">「AI 补线索」只在你点按钮时请求 1 次（走本机已配置的模型通道）；平时不调用、不额外烧 Token。不选也有一组默认道具。</p>
+      </div>
       ${giftHTML}
       <div class="ex-b-acts"><button type="button" class="ex-b-go" data-ex-build>开启这一趟冒险</button></div>
     </div>${last}`;
   }
+  function exV5PropPoolHTML(draft) {
+    const V = exV5Api();
+    const chips = (V && V.DEFAULT_PROP_CHIPS) ? V.DEFAULT_PROP_CHIPS.slice() : ["书架", "圆桌", "通道", "标签牌", "窗边光线"];
+    const sel = Array.isArray(draft.props) ? draft.props.slice() : [];
+    const clues = Array.isArray(draft.extraClues) ? draft.extraClues.slice() : [];
+    const chipHTML = chips.map(function (c) {
+      const on = sel.indexOf(c) >= 0;
+      return `<button type="button" class="ex-b-chip${on ? " is-on" : ""}" data-ex-prop-chip="${esc(c)}" aria-pressed="${on ? "true" : "false"}">${on ? "✓ " : ""}${esc(c)}</button>`;
+    }).join("");
+    const chipsCls = chips.filter(function (c) { return sel.indexOf(c) >= 0; });
+    const listHTML = sel.map(function (c) {
+      const isChip = chipsCls.indexOf(c) >= 0;
+      return `<span class="ex-b-tag${isChip ? " is-chip" : ""}" data-ex-prop-tag="${esc(c)}">${esc(c)}<button type="button" data-ex-prop-del="${esc(c)}" aria-label="移除${esc(c)}">×</button></span>`;
+    }).join("");
+    const clueHTML = clues.map(function (c) {
+      return `<span class="ex-b-tag is-ai" data-ex-clue-tag="${esc(c)}">AI线索·${esc(c)}<button type="button" data-ex-clue-del="${esc(c)}" aria-label="移除${esc(c)}">×</button></span>`;
+    }).join("");
+    const tagsHTML = (listHTML + clueHTML) || `<span class="ex-b-tags-none">还没选自定义标签；不选就用默认的 书架 / 圆桌 / 通道 / 线索</span>`;
+    return `<div class="ex-b-chips" data-ex-props-chips>${chipHTML}</div>
+      <div class="ex-b-tags" data-ex-prop-tags>${tagsHTML}</div>
+      <div class="ex-b-prop-add"><input type="text" id="exBuildPropInput" maxlength="12" placeholder="自己加一个，如：旧铁盒、窗台、半截粉笔" autocomplete="off"><button type="button" data-ex-prop-add>加入</button><button type="button" class="ex-b-ai${EX_V5_AI_BUSY ? " is-busy" : ""}" data-ex-ai-clues${EX_V5_AI_BUSY ? " disabled" : ""}>${EX_V5_AI_BUSY ? "AI 补线索中…" : "✨ AI 补线索"}</button></div>`;
+  }
+  function exV5RefreshBuilderPool() {
+    const host = document.getElementById("exV5PropPool");
+    if (host) host.innerHTML = exV5PropPoolHTML(exStoryDraftGet());
+  }
+  function exStoryThemePresetPick(t) {
+    const th = exStoryClean(t, 60);
+    if (!th) return false;
+    const ta = document.getElementById("exBuildTheme");
+    if (ta) ta.value = th;
+    exStoryDraftSet({ theme: th });
+    const all = document.querySelectorAll("[data-ex-theme-preset]");
+    for (let i = 0; i < all.length; i++) {
+      const label = all[i].getAttribute("data-ex-theme-preset") || "";
+      const on = label === th;
+      all[i].classList.toggle("is-on", on);
+      all[i].setAttribute("aria-pressed", on ? "true" : "false");
+      all[i].textContent = (on ? "✓ " : "") + label;
+    }
+    return true;
+  }
+  function exStoryPropChipPick(label) {
+    const l = exStoryClean(label, 12);
+    if (!l) return false;
+    const cur = exStoryDraftGet();
+    const arr = cur.props.slice();
+    const ix = arr.indexOf(l);
+    if (ix >= 0) arr.splice(ix, 1);
+    else {
+      if (arr.length >= 6) { if (typeof toast === "function") toast("最多先带 6 个道具/标签，先删掉一个再加。"); return false; }
+      arr.push(l);
+    }
+    exStoryDraftSet({ props: arr });
+    exV5RefreshBuilderPool();
+    return true;
+  }
+  function exStoryPropAdd() {
+    const inp = document.getElementById("exBuildPropInput");
+    const l = exStoryClean((inp && inp.value) || "", 12);
+    const cur = exStoryDraftGet();
+    if (l.length < 1) {
+      if (typeof toast === "function") toast("先写一个道具或标签的名字，比如「旧铁盒」。");
+      try { if (inp) inp.focus(); } catch (e0) {}
+      return false;
+    }
+    if (cur.props.indexOf(l) >= 0 || cur.extraClues.indexOf(l) >= 0) {
+      if (typeof toast === "function") toast("已经有了「" + l + "」，换一个吧。");
+      return false;
+    }
+    if (cur.props.length >= 6) {
+      if (typeof toast === "function") toast("最多先带 6 个道具/标签，先删掉一个再加。");
+      return false;
+    }
+    exStoryDraftSet({ props: cur.props.concat([l]) });
+    exV5RefreshBuilderPool();
+    const inp2 = document.getElementById("exBuildPropInput");
+    if (inp2) { inp2.value = ""; try { inp2.focus(); } catch (e1) {} }
+    return true;
+  }
+  function exStoryPropDel(label, isClue) {
+    const l = exStoryClean(label, 12);
+    if (!l) return false;
+    const cur = exStoryDraftGet();
+    if (isClue) exStoryDraftSet({ extraClues: cur.extraClues.filter(function (x) { return x !== l; }) });
+    else exStoryDraftSet({ props: cur.props.filter(function (x) { return x !== l; }) });
+    exV5RefreshBuilderPool();
+    return true;
+  }
+  /* 「AI 补线索」：只在点按钮时调 1 次 askJSON("interest", …)（走本机配置的模型通道），平时不调用 */
+  async function exStoryAiCluesRun() {
+    if (EX_V5_AI_BUSY) return false;
+    const d0 = exStoryDraftGet();
+    const thEl = document.getElementById("exBuildTheme");
+    const theme = exStoryClean((thEl && thEl.value) || d0.theme || "", 40);
+    if (theme.length < 2) {
+      if (typeof toast === "function") toast("先写下你想去的世界，再让 AI 帮忙补线索。");
+      try { if (thEl) thEl.focus(); } catch (e0) {}
+      return false;
+    }
+    if (!hasChannel("interest")) {
+      if (typeof toast === "function") toast("先连上模型通道，AI 才能帮忙补线索；不补也可以直接开局。");
+      return false;
+    }
+    EX_V5_AI_BUSY = true;
+    exV5RefreshBuilderPool();
+    const sys = "你是“布谷老师”的场景搭景助手。【AI 补线索】只输出 JSON，不要 markdown 代码块，不要向孩子提问。";
+    const propsNow = exStoryPropList(d0.props, 6).concat(exStoryPropList(d0.extraClues, 6));
+    const user = "【AI 补线索】主题：「" + theme + "」" + (propsNow.length ? ("；已有道具/线索：" + propsNow.join("、")) : "")
+      + "。请为孩子这一趟探索补 2~4 个有画面感、能动手查看或当线索用的新道具/标签（每个 3~8 个字，如“旧铁盒”“窗台光斑”“半截粉笔”），不要和已有的重复、不要解释，只返回 {\"clues\":[\"…\",\"…\"]}。";
+    const t0 = performance.now();
+    let o = null, ms = 0, why = "";
+    try {
+      o = await askJSON("interest", sys, user, { maxTokens: 320, temperature: 0.85, timeout: 3e4 });
+      ms = performance.now() - t0;
+    } catch (err) {
+      ms = performance.now() - t0;
+      why = String((err && err.message) || err).slice(0, 80);
+    }
+    EX_V5_AI_BUSY = false;
+    let list = [];
+    if (o && typeof o === "object") {
+      const raw = Array.isArray(o.clues) ? o.clues : (Array.isArray(o.items) ? o.items : (Array.isArray(o.props) ? o.props : (typeof o.clues === "string" ? o.clues.split(/[、,，;；\n]/) : [])));
+      list = exStoryPropList(raw, 4);
+    }
+    if (list.length) {
+      const cur = exStoryDraftGet();
+      const have = cur.props.concat(cur.extraClues);
+      const fresh = list.filter(function (x) { return have.indexOf(x) < 0; });
+      const merged = exStoryPropList(cur.extraClues.concat(fresh), 6);
+      const added = merged.filter(function (x) { return cur.extraClues.indexOf(x) < 0; }).length;
+      if (added > 0) exStoryDraftSet({ extraClues: merged });
+      cwApiLog("v5_props", ms || 0, true, "AI 补线索 +" + added + "（" + theme + "）");
+      exV5RefreshBuilderPool();
+      if (typeof toast === "function") toast(added ? ("AI 补了 " + added + " 条线索：" + fresh.slice(0, 3).join("、")) : "这些线索已经在了，换个主题或再点一次试试。");
+      return true;
+    }
+    why = why || "unparsed";
+    cwApiLog("v5_props", ms || 0, false, "AI 补线索失败：" + why);
+    exV5RefreshBuilderPool();
+    if (typeof toast === "function") toast("线索这次没补上，不影响开局：可以直接开始，或再点一次。");
+    return false;
+  }
+
   function exStoryCountPick(n) {
     const v = [3, 4, 5].indexOf(Number(n)) >= 0 ? Number(n) : EX_STORY_DEFAULT_COUNT;
     const hid = document.getElementById("exBuildCount");
@@ -30955,6 +31633,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     const prev = (prevSaved && prevSaved.explore && prevSaved.explore.case === "story" && prevSaved.explore.sessionId)
       ? { sessionId: prevSaved.explore.sessionId, round: Number(prevSaved.explore.round) || 0, at: prevSaved.at || "", title: prevSaved.title || "" } : null;
     const gid = String(giftId || "");
+    const d5n = exStoryDraftGet();
     let carried = null;
     if (gid) { const g = exStoryGiftList().find(function (x) { return x.id === gid; }); if (g) carried = { id: g.id, name: g.name, desc: g.desc || "" }; }
     FS = {
@@ -30968,11 +31647,13 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
         case: "story",
         storySession: {
           v: 2, live: true,
-          build: { theme: theme, count: count, itemHint: itemHint || "", giftId: carried ? gid : "", mode: exStoryDraftGet().mode || "hybrid", engine: EX_STORY_ENGINE },
+          build: { theme: theme, count: count, itemHint: itemHint || "", giftId: carried ? gid : "", mode: exStoryDraftGet().mode || "hybrid", engine: EX_STORY_ENGINE, props: exStoryPropList(d5n.props, 6), extraClues: exStoryPropList(d5n.extraClues, 6) },
           story: null, phase: "build", stage: 0, stay: 0, round: 0, scene: "", current: null,
           chatLog: [], clues: [], facts: [], branches: [], snags: [], objectiveLog: [], thoughts: [], settlement: null,
           stuckCount: 0, axisLog: [], consults: [],
           detour: 0, stageRounds: 0, plan: null,
+          settingCount: [3, 4, 5].indexOf(Number(count)) >= 0 ? Number(count) : EX_STORY_DEFAULT_COUNT,
+          extensionRound: 0, extRoundStart: 0, props: [], activePropId: "", sceneKey: "", sceneCache: null,
           asked: [], used: [], bag: [], gifts: [],
           carriedGiftId: carried ? gid : "", carriedGift: carried,
           log: [], done: false, doneAt: "",
@@ -30985,6 +31666,13 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       }
     };
     exEnsure();
+    const s5n = FS.explore.storySession;
+    s5n.props = exStoryBuildProps(s5n.settingCount, s5n.build.props, s5n.build.extraClues);
+    s5n.activePropId = "";
+    exStoryReconcileActive(s5n);
+    const V5n = exV5Api();
+    s5n.sceneKey = V5n ? V5n.sceneCacheKey(theme || "", s5n.settingCount, s5n.props.slice(0, Math.max(1, s5n.settingCount + 1))) : "";
+    exV5SceneCache(s5n);
     exStorySync(FS.explore);
     return FS;
   }
@@ -31096,6 +31784,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     s2.phase = "play"; s2.done = false; s2.doneAt = ""; s2.round = 0; s2.chatLog = []; s2.log = []; s2.clues = []; s2.used = [];
     s2.current = null; s2.scene = ""; s2.stage = 0; s2.stay = 0; s2.offline = false;
     s2.fail = false; s2.failWhy = ""; s2.failure = null; s2.requestState = "idle"; s2.draft = ""; s2.pendingAnswer = ""; s2.pendingVia = "";
+    try { if (exV5Api()) { exStoryEnsureV5(s2); exV5SceneCache(s2); } } catch (eV7) {}
     const gotGift = exLiveApplyTurn(e2, turn, "", "opening", true);
     if (FS) { FS.title = theme; FS.setting = "实时剧场：" + theme; }
     fsSave();
@@ -31126,6 +31815,17 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     s.current = null; s.scene = ""; s.chatLog = []; s.log = []; s.clues = []; s.used = []; s.bag = []; s.gifts = [];
     s.round = 0; s.draft = ""; s.pendingAnswer = ""; s.pendingVia = ""; s.offline = false;
     s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle"; s.configNeeded = false;
+    const stCntR = [3, 4, 5].indexOf(Number(s.settingCount)) >= 0 ? Number(s.settingCount) : (Number(s.build && s.build.count) || EX_STORY_DEFAULT_COUNT);
+    const d5r = exStoryDraftGet();
+    s.settingCount = stCntR;
+    s.extensionRound = 0; s.extRoundStart = 0;
+    s.build = Object.assign({}, s.build, { count: stCntR, props: exStoryPropList(d5r.props, 6), extraClues: exStoryPropList(d5r.extraClues, 6) });
+    s.props = exStoryBuildProps(stCntR, d5r.props, d5r.extraClues);
+    s.activePropId = "";
+    exStoryReconcileActive(s);
+    const V5r = exV5Api();
+    s.sceneKey = V5r ? V5r.sceneCacheKey((s.build && s.build.theme) || "", stCntR, s.props.slice(0, Math.max(1, stCntR + 1))) : "";
+    if (s.sceneCache && s.sceneCache.key !== s.sceneKey) s.sceneCache = null;
     exStorySync(e);
     fsSave(); exPaint();
     if (!hasChannel("interest")) { s.configNeeded = true; exStorySync(e); fsSave(); exPaint(); return true; }
@@ -31144,9 +31844,12 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     const s = exStorySess(e);
     const nowIso = new Date().toISOString();
     const isV4 = exV4On(s);
+    const V5t = exV5On(s) ? exV5Api() : null;
+    const curPropT = V5t ? ((s.props || []).find(function (p) { return p && p.id === s.activePropId; }) || null) : null;
+    const propTagT = curPropT ? { propId: curPropT.id, propLabel: curPropT.label } : { propId: "", propLabel: "" };
     if (!isOpening) {
       s.round = (Number(s.round) || 0) + 1;
-      s.chatLog.push({ role: "user", text: kidText, at: nowIso, via: via || "input" });
+      s.chatLog.push(Object.assign({ role: "user", text: kidText, at: nowIso, via: via || "input" }, propTagT));
     }
     let gotGift = null;
     if (turn.gift && turn.gift.name && !(s.gifts || []).length) {
@@ -31236,7 +31939,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     if (isV4 && consultNow) s.consults = (s.consults || []).concat([{ round: Number(s.round) || 0, subject: consultNow.subject, label: consultNow.label, used: !!consultNow.used, note: consultNow.note || "", opening: !!isOpening, at: nowIso }]).slice(-24);
     const effOut = isOpening ? "" : objEffNow, noteOut = isOpening ? "" : objNoteNow, doneOut = isOpening ? [] : objDoneTexts.slice();
     s.chatLog.push({
-      role: "assistant", text: turn.reply, scene: turn.scene, choices: (turn.choices || []).slice(),
+      role: "assistant", text: turn.reply, scene: turn.scene, propId: propTagT.propId, propLabel: propTagT.propLabel, choices: (turn.choices || []).slice(),
       clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null,
       snag: turn.snag || null, mech: turn.mech || null,
       thinkType: thinkNow, optStats: turn.optStats || null, axis: axisNow, consult: consultNow, choicesOffered: isV4 ? !!turn.choicesOffered : true,
@@ -31247,7 +31950,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     });
     s.chatLog = s.chatLog.slice(-60);
     s.scene = turn.scene || s.scene || "";
-    s.current = { reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, snag: turn.snag || null, mech: turn.mech || null, snagWhy: turn.snagWhy || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, axis: axisNow, axisPlanned: turn.axisPlanned || null, consult: consultNow, needChoices: !!turn.needChoices, mode: isV4 ? (turn.mode || "") : "", choicesOffered: isV4 ? !!turn.choicesOffered : true, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening, settle: null };
+    s.current = { reply: turn.reply, scene: s.scene, propId: propTagT.propId, propLabel: propTagT.propLabel, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, snag: turn.snag || null, mech: turn.mech || null, snagWhy: turn.snagWhy || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, axis: axisNow, axisPlanned: turn.axisPlanned || null, consult: consultNow, needChoices: !!turn.needChoices, mode: isV4 ? (turn.mode || "") : "", choicesOffered: isV4 ? !!turn.choicesOffered : true, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, rejoin: turn.rejoin || null, done: !!turn.done, isOpening: !!isOpening, settle: null };
     if (turn.clue && typeof turn.clue === "string") {
       const cl = exStoryClean(turn.clue, 40);
       if (cl && (s.clues || []).indexOf(cl) < 0) s.clues = (s.clues || []).concat([cl]).slice(-12);
@@ -31310,8 +32013,31 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
         s.used = (s.used || []).concat([{ id: picked.id, round: s.round, at: nowIso, source: picked.kind === "gift" ? "gift" : "item" }]);
       }
     }
+    if (V5t && !isOpening) {
+      /* v5 道具状态机：当前聚焦道具累计回合；本轮 stageDone / done / 推进两轮即标「已完成」，焦点自动移到下一个未探道具；
+         done 收尾时保证已解道具数 >= 设定关卡数（evaluateStageProgress 才能续关） */
+      const arrP = Array.isArray(s.props) ? s.props : [];
+      let actP = arrP.find(function (p) { return p && p.id === s.activePropId; }) || arrP.find(function (p) { return p && p.status === "active"; }) || null;
+      if (!actP && arrP.length) { actP = arrP.find(function (p) { return p && p.status !== "solved"; }) || arrP[0]; s.activePropId = actP.id; }
+      if (actP) {
+        actP.turns = (Number(actP.turns) || 0) + 1;
+        const solvedNowP = !!turn.done || !!turn.stageDone || (objEffNow === "推进" && actP.turns >= 2) || actP.turns >= 3;
+        if (solvedNowP) actP.status = "solved";
+        else if (actP.status === "idle") actP.status = "active";
+      }
+      if (turn.done) {
+        const cntP = Math.max(1, Number((s.build && s.build.count) || s.settingCount) || arrP.length || 4);
+        const needP = Math.min(arrP.length, cntP);
+        let solvedP = arrP.filter(function (p) { return p && p.status === "solved"; }).length;
+        for (let ip = 0; ip < arrP.length && solvedP < needP; ip++) {
+          if (arrP[ip] && arrP[ip].status !== "solved") { arrP[ip].status = "solved"; solvedP++; }
+        }
+        arrP.forEach(function (p) { if (p && p.status === "active") p.status = "solved"; });
+      }
+      exStoryReconcileActive(s);
+    }
     if (!isOpening) {
-      s.log = (s.log || []).concat([{ round: s.round, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, snag: turn.snag || null, mech: turn.mech || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, axis: axisNow, axisPlanned: turn.axisPlanned || null, consult: consultNow, needChoices: !!turn.needChoices, mode: isV4 ? (turn.mode || "") : "", choicesOffered: isV4 ? !!turn.choicesOffered : true, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
+      s.log = (s.log || []).concat([{ round: s.round, propId: propTagT.propId, propLabel: propTagT.propLabel, kid: kidText, reply: turn.reply, scene: s.scene, choices: (turn.choices || []).slice(), clue: turn.clue || null, fact: turn.fact || null, branch: turn.branch || null, rejoin: turn.rejoin || null, snag: turn.snag || null, mech: turn.mech || null, stakeCount: Number(turn.stakeCount) || 0, thinkType: thinkNow, optStats: turn.optStats || null, axis: axisNow, axisPlanned: turn.axisPlanned || null, consult: consultNow, needChoices: !!turn.needChoices, mode: isV4 ? (turn.mode || "") : "", choicesOffered: isV4 ? !!turn.choicesOffered : true, objEffect: effOut, objNote: noteOut, objDone: doneOut, objReplace: objReplaced, backfill: objBackfillNow.slice(), conflictNote: turn.conflictNote || null, stageDone: !!turn.stageDone, gift: gotGift ? gotGift.name : "", done: !!turn.done, via: via || "input", at: nowIso }]).slice(-40);
     }
     s.pendingAnswer = ""; s.pendingVia = ""; s.draft = ""; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle";
     if (turn.done) {
@@ -31353,6 +32079,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       const title = (s.story && s.story.title) || (s.build && s.build.theme) || "";
       try { exStoryGiftDeposit(s.gifts, title); } catch (eG) {}
     }
+    try { if (V5t) exV5SceneCache(s); } catch (eV5) {}
     exStorySync(e);
     s.bag = exStoryBagItems(e, 0).map(function (x) { return x.id; });
     exStorySync(e);
@@ -31684,6 +32411,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     const phase = s.phase || "build";
     const carried = exStoryCarriedGift(e);
     const isV4Card = exV4On(s);
+    const isV5Card = exV5On(s);
     /* 配置引导（离线示例不需要通道） */
     if (s.configNeeded || (!hasChannel("interest") && !story && !s.offline)) return exConfigHTML("");
     /* 失败卡：保留「再试一次」+ 明确标注的离线示例入口（不冒充 AI 生成） */
@@ -31753,6 +32481,20 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
         ${cur.reply ? `<div class="ex-reply"><span>布谷老师和尼克</span><p>${esc(cur.reply)}</p></div>` : ""}
         ${stlHTML}
         ${growthHTML}
+        ${(function () {
+          if (!isV5Card) return "";
+          const pgE = exV5Progress(s);
+          const propsE = (s.props || []).filter(function (p) { return p && p.status === "solved"; });
+          const doneList = propsE.length ? `<div class="ex-extend-done"><b>这一趟查清的道具</b>${propsE.map(function (p) { return `<span class="ex-extend-tag">✓ ${esc(p.label || "")}</span>`; }).join("")}</div>` : "";
+          const canEx = pgE.canExtend !== false;
+          return `<div class="ex-extend" data-ex-v5-extend>
+            <b>还想接着玩？</b>
+            <p>同一张场景图、已解道具和前面的线索都留着：在同一空间里追加 1~2 个新道具或突发条件（如停电、改布局、新线索），接着推演，不用重新搭世界。</p>
+            ${doneList}
+            <p class="ex-extend-note">已解道具 ${pgE.solvedCount}/${pgE.totalProps} · 设定关卡 ${pgE.targetCount} ${canEx ? "· 可以续关" : "· 先补充线索"} · 场景图不重画，续关不额外请求模型</p>
+            <div class="ex-extend-row"><button type="button" data-ex-story-extend${EX_BUSY || !canEx ? " disabled" : ""}>继续挑战（同场景续关 · 追加新变化）</button><button type="button" data-ex-story-new>换个主题 / 返回主页</button></div>
+          </div>`;
+        })()}
         ${saidHTML ? `<div class="ex-fin-goals"><span>你说过的想法</span><ol class="ex-story-done">${saidHTML}</ol></div>` : ""}
         ${giftHTML}${carriedLine}
         <div class="ex-acts"><button type="button" data-ex-story-again>再闯一遍</button><button type="button" data-ex-story-new>搭一个新世界</button><button type="button" data-ex-exit>今天先到这里</button></div>
@@ -31796,13 +32538,135 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       ${planHTML}
       ${bagHTML ? `<div class="ex-bag"><span class="ex-bag-lb">背包</span>${bagHTML}</div>` : ""}
       ${carried ? `<div class="ex-curitem ex-curitem-gift"><b>自带小礼物：🎁 ${esc(carried.name)}</b><span>${esc(carried.desc)}</span><em>可以在故事里用上；用了就在话里说说你是怎么用的</em></div>` : ""}
-      ${cur.reply ? `<div class="ex-reply"><span>布谷老师和尼克</span><p>${esc(cur.reply)}</p></div>` : ""}
+      ${isV5Card ? exV5SceneHTML(s) : ""}
+      ${isV5Card ? exV5ChatHTML(s) : (cur.reply ? `<div class="ex-reply"><span>布谷老师和尼克</span><p>${esc(cur.reply)}</p></div>` : "")}
       ${impHTML}
       ${clueHTML}
       ${optsHTML}
       ${busyHTML}
       <div class="ex-acts"><button type="button" data-ex-hint>给点提示</button><button type="button" data-ex-say>再听一遍</button><button type="button" data-ex-exit>今天先到这里</button></div>
     </div>`;
+  }
+
+  /* ---------- v5 图文互动空间渲染：场景图 + 可点道具热区 + 滚动对话流 + 续关 ---------- */
+  function exV5PropStatusText(st) { return st === "solved" ? "已完成" : (st === "active" ? "当前" : "未探"); }
+  function exV5ChatHTML(s) {
+    const log = Array.isArray(s.chatLog) ? s.chatLog : [];
+    const rows = log.slice(-24).map(function (t) {
+      if (!t) return "";
+      if (t.role === "user") {
+        const tagU = t.propLabel ? `<span class="ex-prop-tag">〔道具：${esc(t.propLabel)}〕</span>` : "";
+        return `<div class="ex-bub is-kid" data-ex-bub="kid"><span class="ex-bub-tag">孩子${t.via === "prop" ? " · 点了道具" : ""}</span>${tagU}<p>${esc(t.text || "")}</p></div>`;
+      }
+      const tagA = t.propLabel ? `<span class="ex-prop-tag">〔道具：${esc(t.propLabel)}〕</span>` : "";
+      const reply = (t.reply !== undefined && t.reply !== null && t.reply !== "") ? t.reply : (t.text || "");
+      const clash = t.conflictNote ? `<div class="ex-tip is-clash" data-ex-clash>冲突提醒：${esc(t.conflictNote)}</div>` : "";
+      const cs = (t.consult && t.consult.used) ? `<div class="ex-tip is-consult" data-ex-consult>学科参谋小贴士：${esc(t.consult.label || t.consult.subject || "")}${t.consult.note ? " · " + esc(t.consult.note) : ""}</div>` : "";
+      return `<div class="ex-bub is-host" data-ex-bub="host"><span class="ex-bub-tag">布谷老师和尼克</span>${tagA}<p>${esc(reply || "")}</p>${cs}${clash}</div>`;
+    }).join("");
+    if (!rows) {
+      const rr = (s.current && s.current.reply) || "";
+      return `<div class="ex-chat" data-ex-v5-chat tabindex="0" role="log" aria-live="polite" aria-label="这一趟的对话（可上下滑动）" style="overflow-y:auto"><div class="ex-bub is-host" data-ex-bub="host"><span class="ex-bub-tag">布谷老师和尼克</span><p>${esc(rr)}</p></div></div>`;
+    }
+    return `<div class="ex-chat" data-ex-v5-chat tabindex="0" role="log" aria-live="polite" aria-label="这一趟的对话（可上下滑动）" style="overflow-y:auto">${rows}</div>`;
+  }
+  function exV5SceneHTML(s) {
+    const V = exV5Api();
+    if (!V) return "";
+    const sc = exV5SceneCache(s) || {};
+    const props = Array.isArray(s.props) ? s.props : [];
+    const act = props.find(function (p) { return p && p.id === s.activePropId; }) || null;
+    const stat = V.propStats(props);
+    const themeTxt = (s.build && s.build.theme) || (s.story && s.story.theme) || "";
+    const hot = props.map(function (p) {
+      if (!p) return "";
+      const isAct = !!(act && p.id === act.id);
+      return `<button type="button" class="ex-hot is-${esc(p.status || "idle")}${isAct ? " is-active" : ""}" data-ex-prop="${esc(p.id)}" style="left:${Number(p.x) || 50}%;top:${Number(p.y) || 50}%" aria-pressed="${isAct ? "true" : "false"}" title="${esc(p.clue || p.label || "")}"><b>${esc(p.label || "")}</b><em>${exV5PropStatusText(p.status)}</em></button>`;
+    }).join("");
+    return `<div class="ex-scene" data-ex-v5-scene data-scene-key="${esc(sc.key || s.sceneKey || "")}" data-scene-cached="${sc.reused ? 1 : 0}">
+        <div class="ex-scene-map">${sc.svg || ""}</div>
+        <div class="ex-hotspots">${hot}</div>
+      </div>
+      <div class="ex-prop-legend"><span>主题：${esc(themeTxt)}</span><span>道具热区 ${props.length} 个：已完成 ${stat.solved} · 当前 ${stat.active} · 未探 ${stat.idle}</span><span>点一个道具就聚焦到它上面；同一主题+配置只画一次，续关不重画</span></div>
+      ${act ? `<div class="ex-focus-prop" data-ex-focus-prop>当前聚焦：<b>${esc(act.label || "")}</b>${act.clue ? "——" + esc(act.clue) : ""}（${exV5PropStatusText(act.status)}）</div>` : ""}`;
+  }
+  function exV5Progress(s) {
+    const V = exV5Api();
+    if (!V) return { solvedCount: 0, totalProps: 0, targetCount: 0, canExtend: false };
+    return V.evaluateStageProgress(Array.isArray(s.props) ? s.props : [], Number((s.build && s.build.count) || s.settingCount) || 4);
+  }
+  /* 点道具热区：只切当前任务焦点（不请求模型、不扣分）；已完成的道具提示换一个 */
+  function exStoryPropPick(id) {
+    const e = exEnsure();
+    if (!e || e.case !== "story" || EX_BUSY) return false;
+    const s = exStorySess(e);
+    if (!exV5On(s) || !s.story || s.phase !== "play" || s.done) return false;
+    const p = exStoryPropOf(s, String(id || ""));
+    if (!p) return false;
+    if (p.status === "solved") {
+      if (typeof toast === "function") toast("这个道具已经查清啦，换一个还没探的道具看看。");
+      return false;
+    }
+    if (p.status === "idle") {
+      (s.props || []).forEach(function (x) { if (x && x.id !== p.id && x.status === "active") x.status = "idle"; });
+      p.status = "active";
+    }
+    s.activePropId = p.id;
+    s.draft = "";
+    s.fail = false; s.failWhy = "";
+    exStorySync(e); try { fsSave(); } catch (e0) {}
+    exPaint();
+    return true;
+  }
+  /* 续关（Endless Extension）：同场景追加 1~2 个新道具/突发条件，场景图不重画、旧线索保留、不请求模型 */
+  function exStoryExtend() {
+    const e = exEnsure();
+    if (!e || e.case !== "story" || EX_BUSY || FS_BUSY) return false;
+    const s = exStorySess(e);
+    const V = exV5Api();
+    if (!V || !exV5On(s) || !s.story) return false;
+    if (!(s.done || s.phase === "done" || s.settlement)) return false;
+    const prog0 = exV5Progress(s);
+    if (s.props && s.props.length && prog0.solvedCount < prog0.targetCount) {
+      if (typeof toast === "function") toast("还有道具没探完，先把它们看一遍再续关。");
+      return false;
+    }
+    const nextRound = (Number(s.extensionRound) || 0) + 1;
+    s.extensionRound = nextRound;
+    const oldProps = Array.isArray(s.props) ? s.props : [];
+    const added = V.appendExtensionProps(oldProps, nextRound, []);
+    s.props = added;
+    const newOnes = added.slice(oldProps.length).filter(function (p) { return p && p.status !== "solved"; });
+    const label0 = newOnes.length ? newOnes[0].label : "突发条件";
+    s.settingCount = Math.min(8, Math.max(Number(s.settingCount) || 4, Number(s.build && s.build.count) || 4) + 1);
+    if (s.build) s.build.count = s.settingCount;
+    s.extRoundStart = Number(s.round) || 0;
+    const planX = exLivePlanOf(s);
+    if (planX && Array.isArray(planX.stages)) {
+      planX.stages.push({ name: "新变化·" + label0, aim: "面对同一空间里新出现的「" + label0 + "」，想想原来的办法要怎么改", snag: "突发条件（" + label0 + "）：原来的办法可能要改一改", done: false });
+      s.plan = planX;
+      s.stage = planX.stages.length - 1;
+    }
+    s.done = false; s.doneAt = ""; s.phase = "play"; s.settlement = null;
+    s.detour = 0; s.stageRounds = 0; s.stuckCount = 0; s.fail = false; s.failWhy = ""; s.failure = null; s.requestState = "idle";
+    s.draft = ""; s.pendingAnswer = ""; s.pendingVia = "";
+    /* 场景缓存保留原 key（不重画）；续关只叠加新热区 */
+    if (s.sceneCache && s.sceneCache.key) s.sceneKey = s.sceneCache.key;
+    s.activePropId = "";
+    exStoryReconcileActive(s);
+    if (newOnes.length) {
+      (s.props || []).forEach(function (p) { if (p && p.status === "active") p.status = "idle"; });
+      newOnes[0].status = "active";
+      s.activePropId = newOnes[0].id;
+    }
+    const intro = "同一张场景里又起了新变化：" + (newOnes.length ? newOnes.map(function (p) { return "「" + p.label + "」"; }).join("、") : "「" + label0 + "」") + "。前面查清的道具和线索都还留着——现在你想先看哪一个，或者原来的办法要怎么改？";
+    s.chatLog = (s.chatLog || []).concat([{ role: "assistant", text: intro, propId: s.activePropId, propLabel: "", v5: true, extend: true, choices: [], at: new Date().toISOString() }]).slice(-60);
+    s.current = { reply: intro, scene: s.scene || "", propId: s.activePropId, propLabel: "", choices: [], clue: null, fact: null, done: false, extend: true, isOpening: false, settle: null };
+    exStorySync(e); try { fsSave(); } catch (e0) {}
+    exPaint();
+    try { cwApiLog("v5_extend", 0, true, "续关第 " + nextRound + " 次：新增 " + newOnes.length + " 个道具（同场景不重画，不请求模型）"); } catch (eL) {}
+    if (typeof toast === "function") toast("续关啦：同一张场景里多了 " + newOnes.length + " 个新变化，接着推演吧。");
+    return true;
   }
 
   /* ---------- 故事模式的界面刷新（隐藏/启用底部输入框、回填草稿） ---------- */
@@ -31837,7 +32701,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       const stream0 = document.getElementById("fsStream");
       if (stream0) stream0.style.display = "none";
       const meta0 = panel0.querySelector(".fs-meta");
-      if (meta0) meta0.innerHTML = exV4On(s) ? `<i>决策推演 v4 · 先给判断，卡住再给方向 · 语音可选 · 程序只记住进度与礼物</i>` : `<i>动态任务蓝图 · 每轮 3 个可点行动 · 语音可选 · 程序只记住进度与礼物</i>`;
+      if (meta0) meta0.innerHTML = exV4On(s) ? `<i>决策推演 v4 · 图文空间 v5 · 先给判断，卡住再给方向 · 语音可选 · 程序只记住进度与礼物</i>` : `<i>动态任务蓝图 · 每轮 3 个可点行动 · 语音可选 · 程序只记住进度与礼物</i>`;
     } catch (eH) {}
     const wrap = document.querySelector(".fs-panel .fs-wrap");
     if (wrap) wrap.classList.add("ex-on");
@@ -31877,7 +32741,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     if (sendBtn) sendBtn.disabled = !ready;
     const hint = document.querySelector(".fs-panel .fs-hint");
     if (hint) {
-      hint.textContent = EX_STORY_MIC_NOTE || (ready ? (s.offline ? "离线示例 · 点选项或写一句 · Enter 发送" : (exV4On(s) ? "写下你的判断，或点 🎤 语音 · 卡住就点「给点提示」 · Enter 发送" : "点上面的选项，或打字 / 点 🎤 语音补充 · Enter 发送")) : (EX_BUSY ? "正在想…" : "现在还不能输入"));
+      hint.textContent = EX_STORY_MIC_NOTE || (ready ? (s.offline ? "离线示例 · 点选项或写一句 · Enter 发送" : (exV4On(s) ? "写下你的判断，或点上面的道具换焦点 · 点 🎤 语音 · 卡住就点「给点提示」 · Enter 发送" : "点上面的选项，或打字 / 点 🎤 语音补充 · Enter 发送")) : (EX_BUSY ? "正在想…" : "现在还不能输入"));
       hint.classList.toggle("is-warn", !!EX_STORY_MIC_NOTE);
     }
     exStoryMicSyncNote();
@@ -31888,7 +32752,11 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
       const body0 = document.querySelector(".fs-panel .sheet-body");
       if (body0) {
         if (ph0 === "build" || ph0 === "done" || !(s.current && s.current.reply)) body0.scrollTop = 0;
-        else { const rp = slot.querySelector(".ex-reply"); if (rp && rp.scrollIntoView) rp.scrollIntoView({ block: "start" }); }
+        else {
+          const ch0 = slot.querySelector(".ex-chat");
+          if (ch0) ch0.scrollTop = ch0.scrollHeight;
+          else { const rp = slot.querySelector(".ex-reply"); if (rp && rp.scrollIntoView) rp.scrollIntoView({ block: "start" }); }
+        }
       }
     } catch (eS) {}
   }
@@ -31908,6 +32776,19 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
   document.addEventListener("click", function (ev) {
     const t = ev.target;
     if (!t || !t.closest) return;
+    const preBtn = t.closest("[data-ex-theme-preset]");
+    if (preBtn) { exStoryThemePresetPick(preBtn.getAttribute("data-ex-theme-preset") || ""); return; }
+    const chipBtn = t.closest("[data-ex-prop-chip]");
+    if (chipBtn) { exStoryPropChipPick(chipBtn.getAttribute("data-ex-prop-chip") || ""); return; }
+    if (t.closest("[data-ex-prop-add]")) { exStoryPropAdd(); return; }
+    const dels = t.closest("[data-ex-prop-del]");
+    if (dels) { exStoryPropDel(dels.getAttribute("data-ex-prop-del") || "", false); return; }
+    const delc = t.closest("[data-ex-clue-del]");
+    if (delc) { exStoryPropDel(delc.getAttribute("data-ex-clue-del") || "", true); return; }
+    if (t.closest("[data-ex-ai-clues]")) { exStoryAiCluesRun(); return; }
+    const hotBtn = t.closest("[data-ex-prop]");
+    if (hotBtn && exStoryOn()) { ev.preventDefault(); exStoryPropPick(hotBtn.getAttribute("data-ex-prop") || ""); return; }
+    if (t.closest("[data-ex-story-extend]") && exStoryOn()) { ev.preventDefault(); exStoryExtend(); return; }
     const optBtn = t.closest("[data-ex-opt]");
     if (optBtn && exStoryOn()) { ev.preventDefault(); exStoryOptionPick(optBtn.getAttribute("data-ex-opt")); return; }
     const cntBtn = t.closest("[data-ex-story-count]");
@@ -31960,6 +32841,12 @@ try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0
     const t = ev.target;
     if (!t || !t.id) return;
     if (t.id === "fsInput" && exStoryOn()) { ev.preventDefault(); ev.stopPropagation(); exStorySend(); return; }
+    if (t.id === "exBuildPropInput") {
+      ev.preventDefault(); ev.stopPropagation();
+      const pb = document.querySelector("[data-ex-prop-add]");
+      if (pb && pb.click) pb.click();
+      return;
+    }
     if (t.id === "exBuildTheme" || t.id === "exBuildItems") {
       ev.preventDefault(); ev.stopPropagation();
       const b = document.querySelector("[data-ex-build]");
@@ -32768,7 +33655,9 @@ ${scope}
     storyV4: EX_V4,
     storyV4Directive: (st) => EX_V4.buildStoryV4Directive(st),
     storyV4GrowthCard: (st) => EX_V4.buildGrowthCard(st),
-    storyV4Preview: (st) => { try { const d = EX_V4.buildStoryV4Directive(Object.assign({}, st || {})); return JSON.parse(JSON.stringify({ version: d.version, mode: d.mode, axis: d.axis, axisLabel: d.axisLabel, consult: d.consult, offerChoices: d.offerChoices, snagCue: d.snagCue || "", snagAvoid: d.snagAvoid || [], turnBrief: d.turnBrief, systemRules: d.systemRules })); } catch (e) { return null; } }
+    storyV4Preview: (st) => { try { const d = EX_V4.buildStoryV4Directive(Object.assign({}, st || {})); return JSON.parse(JSON.stringify({ version: d.version, mode: d.mode, axis: d.axis, axisLabel: d.axisLabel, consult: d.consult, offerChoices: d.offerChoices, snagCue: d.snagCue || "", snagAvoid: d.snagAvoid || [], turnBrief: d.turnBrief, systemRules: d.systemRules })); } catch (e) { return null; } },
+    storyV5: EX_STORY_V5,
+    storyV5Scene: (opts) => { try { const o = opts || {}; const cnt = Number(o.count) || 4; const props = EX_STORY_V5.buildPropHotspots({ stageCount: cnt, customProps: o.props || [], extraClues: o.clues || [] }); const key = EX_STORY_V5.sceneCacheKey(o.theme || "", cnt, props); const svg = EX_STORY_V5.buildSceneSVG(o.theme || "", { count: cnt, key: key, props: props }); const ext = o.extend ? EX_STORY_V5.appendExtensionProps(props, o.extend, o.aiClues || []) : null; return JSON.parse(JSON.stringify({ version: EX_STORY_V5.VERSION, key: key, svg: svg, props: props, extended: ext, compact: EX_STORY_V5.compactContextForPrompt(o.messages || [], props[0] || null, o.maxTurns || 4), progress: EX_STORY_V5.evaluateStageProgress(props, cnt), palette: EX_STORY_V5.scenePalette(o.theme || "") })); } catch (e) { return null; } }
   };
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
