@@ -9277,6 +9277,61 @@ select.input {
 .ex-extend-row button[data-ex-story-extend] { border-color: var(--pink); background: var(--pink); color: #fff; font-weight: 600; }
 .ex-extend-row button[disabled] { opacity: .55; cursor: default; }
 @media (max-width: 520px) { .ex-chat { max-height: 240px; } .ex-hot { font-size: 10.5px; padding: 3px 5px; } }
+/* ===== v5.1 可用性修正：首屏紧凑布局 / 道具题目卡 / 对话流焦点标记 ===== */
+.ex-task { margin: 0 0 5px; padding: 6px 8px; border-radius: 11px; border: 1.5px solid var(--pink); background: var(--pink-soft); }
+.ex-task-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1px 8px; margin-bottom: 2px; }
+.ex-task-badge { font-size: 11px; font-weight: 700; color: #fff; background: var(--pink); border-radius: 999px; padding: 1px 8px; line-height: 1.5; }
+.ex-task-focus { font-size: 11.5px; color: var(--pink-deep); }
+.ex-task-focus b { color: var(--pink-deep); }
+.ex-task-q { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink); }
+.ex-task-snag { margin: 1px 0 0; font-size: 11px; line-height: 1.4; color: var(--ink-soft); }
+.ex-task-q > b, .ex-task-snag > b { display: inline-block; margin-right: 4px; font-size: 10.5px; color: var(--pink-deep); background: #fff; border: 1px solid var(--pink); border-radius: 6px; padding: 0 4px; line-height: 1.35; }
+.ex-task-dirs { margin-top: 4px; }
+.ex-task-dirs-lb { display: block; font-size: 10px; color: var(--ink-faint); margin-bottom: 2px; }
+.ex-task-dir-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.ex-task-dir, .ex-task-write { font: inherit; font-size: 11px; line-height: 1.25; padding: 4px 7px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: #fff; color: var(--ink); cursor: pointer; touch-action: manipulation; text-align: left; }
+.ex-task-dir { border-color: var(--pink); color: var(--pink-deep); }
+.ex-task-write { border-style: dashed; }
+.ex-task-dir[disabled] { opacity: .55; }
+.ex-chat-focus { align-self: stretch; padding: 4px 8px; border-radius: 8px; border: 1.2px dashed var(--pink); background: #fff; color: var(--pink-deep); font-size: 11px; line-height: 1.4; }
+.ex-chat-focus span { font-weight: 600; opacity: .75; margin-right: 3px; }
+.fs-panel.ex-story-mode .sheet-head { padding-top: 10px; padding-bottom: 4px; gap: 8px; }
+.fs-panel.ex-story-mode .sheet-eyebrow { display: none; }
+.fs-panel.ex-story-mode .sheet-title { font-size: 21px; }
+.fs-panel.ex-story-mode .sheet-sub { margin-top: 2px; font-size: 12px; line-height: 1.4; }
+.fs-panel.ex-story-mode .sheet-extra { margin-top: 3px; }
+.fs-panel.ex-story-mode .fs-topacts { margin-top: 2px; }
+.fs-panel.ex-story-mode .fs-topacts button { font-size: 12px; padding: 3px 10px; }
+.fs-panel.ex-story-mode .sheet-body { padding-top: 2px; padding-bottom: 8px; }
+.fs-panel.ex-story-mode .fs-wrap { padding: 0 0 6px; }
+.fs-panel.ex-story-mode .fs-meta { margin: 0 0 4px; font-size: 10px; line-height: 1.4; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-panel.ex-story-mode .fs-meta i { display: inline-block; max-width: 100%; padding: 1px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.ex-story-v5 > .ex-goal { display: none; }
+.ex-story-v5 .ex-story-bar { margin-bottom: 2px; font-size: 11.5px; line-height: 1.4; }
+.ex-story-v5 .ex-plan { margin: 2px 0 4px; padding: 5px 8px; border-radius: 9px; }
+.ex-story-v5 .ex-plan-goal { font-size: 11.5px; line-height: 1.4; margin-bottom: 3px; }
+.ex-story-v5 .ex-plan-stages { flex-wrap: nowrap; overflow-x: auto; gap: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.ex-story-v5 .ex-plan-stages::-webkit-scrollbar { display: none; }
+.ex-story-v5 .ex-plan-st { flex: 0 0 auto; white-space: nowrap; font-size: 10.5px; line-height: 1.35; padding: 2px 6px; }
+.ex-story-v5 .ex-scene { margin: 3px 0 2px; padding: 0; border-radius: 11px; white-space: normal; font-size: 0; line-height: 0; }
+.ex-story-v5 .ex-hot { font-size: 10px; line-height: 1.12; padding: 3px 5px; max-width: 27%; border-radius: 8px; }
+.ex-story-v5 .ex-hot em { font-size: 9.5px; }
+.ex-story-v5 .ex-prop-legend { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 0 4px; font-size: 10.5px; line-height: 1.45; }
+.ex-story-v5 .ex-prop-legend span { margin-right: 8px; }
+.ex-story-v5 .ex-chat { height: 138px; max-height: 138px; min-height: 104px; margin: 4px 0 5px; padding: 6px 8px; gap: 5px; }
+.ex-story-v5 .ex-bub { font-size: 12.5px; line-height: 1.48; padding: 5px 8px; border-radius: 10px; }
+.ex-story-v5 .ex-bub-tag { font-size: 10px; }
+.ex-story-v5 .ex-prop-tag { font-size: 10.5px; margin-top: 1px; }
+.ex-story-v5 .ex-tip { margin-top: 3px; padding: 3px 6px; font-size: 11px; line-height: 1.4; }
+.ex-story-v5 .ex-v4-open { display: none; }
+.ex-story-v5 .ex-opts { margin: 3px 0 0; }
+.ex-story-v5 .ex-opts-lb { font-size: 10.5px; margin-bottom: 3px; }
+.ex-story-v5 .ex-opt { font-size: 12px; padding: 5px 8px; }
+.ex-story-v5 .ex-acts { margin-top: 2px; gap: 5px; }
+.ex-story-v5 .ex-acts button { min-height: 28px; padding: 3px 8px; font-size: 11.5px; }
+.ex-story-v5 .ex-bag { margin: 2px 0; font-size: 11px; }
+.ex-story-v5 .ex-story-thinking { margin: 4px 0; font-size: 12px; }
+@media (max-width: 520px) { .ex-story-v5 .ex-chat { height: 138px; max-height: 138px; } }
 </style>
 </head>
 <body>
@@ -29503,60 +29558,186 @@ var EX_V4 = (function () {
 try { if (typeof window !== "undefined") window.EX_STORY_V4 = EX_V4; } catch (e0) {}
 /* =====================================================================
    work/ex_story_v5_scene.js —— 兴趣世界 v5 图文互动空间（纯函数，零外部依赖）
+   v5.1：道具池按主题隔离（THEME_PROP_CHIPS / 主题专属默认道具）；场景底图按主题构图
+   （海底火山：火山口/气泡/岩缝/潜艇舷窗轮廓；会说话的树：树洞/树皮/树根；班级图书角：书架/窗/圆桌）；
+   新增 buildPropTask（点击道具后的关卡任务卡：题目/卡点/3 个方向）。
    内容：
-   - 可点道具/线索池：DEFAULT_PROP_PRESETS / buildPropHotspots / appendExtensionProps
-   - 滚动上下文裁剪：compactContextForPrompt（只留最近 3~4 轮摘要 + 当前道具焦点）
+   - 可点道具/线索池：DEFAULT_PROP_PRESETS / themePropPresets / buildPropHotspots / appendExtensionProps
+   - 滚动上下文裁剪：compactContextForPrompt（只留最近 4 轮摘要 + 当前道具焦点）
    - 关卡进度：evaluateStageProgress（已解道具数 >= 关卡数 才能续关）
-   - 主题色板空间图：scenePalette / sceneCacheKey / buildSceneSVG（同一 主题+配置 只生成一次，
-     缓存存 storySession.sceneCache；本仓没有生图通道，统一用主题色板 SVG 兜底，不冒充生图）
+   - 主题色板空间图：scenePalette / sceneVariant / sceneCacheKey / buildSceneSVG（同一 主题+配置 只生成一次，
+     缓存存 storySession.sceneCache；本仓没有生图通道，统一用主题 SVG 兜底，不冒充生图）
    本文件不读写 DOM、不读写存档、不调用模型，可单独测试；宿主（ex_story_v3.js）通过
    EX_STORY_V5.* 取道具池、场景图与裁剪结果；测试/调试通过 window.__explore.storyV5 访问。
    ===================================================================== */
 var EX_STORY_V5 = (function () {
   "use strict";
 
-  var VERSION = "v5.0";
+  var VERSION = "v5.1";
 
   /* 搭建页快捷主题（孩子也可以完全自己写） */
   var THEME_PRESETS = Object.freeze(["班级图书角", "海底火山", "会说话的树"]);
 
-  /* 搭建页道具/线索候选芯片（点选进出 draft.props；不选时用 DEFAULT_PROP_PRESETS 兜底） */
-  var DEFAULT_PROP_CHIPS = Object.freeze(["书架", "圆桌", "通道", "标签牌", "窗边光线"]);
+  /* 每个主题自己的 5 个候选道具/线索芯片（按主题隔离，不跨主题串用） */
+  var THEME_PROP_CHIPS = Object.freeze({
+    "班级图书角": Object.freeze(["书架", "圆桌", "通道", "标签牌", "窗边光线"]),
+    "海底火山": Object.freeze(["火山口", "气泡", "岩缝", "潜艇舷窗", "热泉口"]),
+    "会说话的树": Object.freeze(["树洞", "树皮刻痕", "树干小门", "树根", "树冠回声"]),
+    "海底": Object.freeze(["礁石", "水流", "气泡", "沉船残骸", "舷窗"]),
+    "森林": Object.freeze(["大树", "石洞", "蘑菇", "小溪", "浆果丛"]),
+    "太空": Object.freeze(["舷窗", "控制台", "陨石坑", "信号灯", "储物舱"]),
+    "通用": Object.freeze(["入口", "角落", "光线", "可疑痕迹", "随身物"])
+  });
 
-  var DEFAULT_PROP_PRESETS = Object.freeze([
-    { id: "shelf", label: "书架", kind: "prop", x: 22, y: 46, clue: "层板承重与标签分类" },
-    { id: "table", label: "圆桌", kind: "prop", x: 52, y: 66, clue: "多人讨论与空间动线" },
-    { id: "passage", label: "通道", kind: "prop", x: 80, y: 52, clue: "进出口遮挡与通行效率" },
-    { id: "clue_a", label: "额外线索·光影", kind: "clue", x: 35, y: 26, clue: "窗边日照与反光变化" },
-    { id: "clue_b", label: "额外线索·暗号", kind: "clue", x: 68, y: 30, clue: "编号/英文标签对照" }
-  ]);
+  /* 向后兼容：默认导出仍是「班级图书角」的 5 个芯片 */
+  var DEFAULT_PROP_CHIPS = THEME_PROP_CHIPS["班级图书角"];
+
+  function P(id, label, kind, x, y, clue, ask, dirs) {
+    return { id: id, label: label, kind: kind || "prop", x: x, y: y, clue: clue, ask: ask, dirs: dirs || [] };
+  }
+
+  /* 各主题默认道具（含位置、卡点 clue、题目 ask、3 个可选方向 dirs） */
+  var THEME_PROP_PRESETS = {
+    "班级图书角": Object.freeze([
+      P("shelf", "书架", "prop", 24, 40, "层板往下弯，书快压不住了", "书架层板怎么弯了？书该怎么摆？", ["先看哪层弯得最厉害", "数数每层放了多少本书", "把重书和轻书换着放"]),
+      P("table", "圆桌", "prop", 50, 84, "圆桌挡着过道，大家坐不下", "圆桌怎么摆，坐着多又不挡道？", ["量量圆桌到门口多宽", "把圆桌挪开一点试试", "数数最多能围坐几人"]),
+      P("passage", "通道", "prop", 68, 70, "通道两头堆了书，人过不去", "通道堵在哪？怎样进出更快？", ["看看通道哪一段最窄", "先把堵路的书挪开", "想想借书还书分两边走"]),
+      P("labels", "标签牌", "prop", 32, 68, "标签牌歪了，编号对不上书", "标签为什么对不上？怎么分才好找？", ["抽查几本看标签对不对", "把标签按编号排一排", "试试按主题重新分类"]),
+      P("light", "窗边光线", "clue", 86, 30, "太阳晒得书页反光又发烫", "窗边光怎么用，才亮又不晒书？", ["看看几点阳光照到哪排", "拿纸挡一挡看反光", "想想书架要不要挪一挪"])
+    ]),
+    "海底火山": Object.freeze([
+      P("volcano", "火山口", "prop", 68, 28, "火山口冒泡，可能就要喷发", "火山口冒泡，是喷发前兆吗？", ["先看气泡是不是越来越多", "测一测附近水温和水流", "离远一点看它和别处哪不同"]),
+      P("bubbles", "气泡", "prop", 20, 54, "气泡从岩缝里一串串往上冒", "气泡从哪来？为什么越冒越快？", ["顺着气泡找它从哪冒出", "数数气泡冒得快不快", "碰破一个看里面是啥"]),
+      P("fissure", "岩缝", "clue", 16, 86, "岩缝发烫，好像还在裂开", "岩缝在发热吗？它通向哪里？", ["凑近看岩缝有没有变大", "用手靠近感受热不热", "把岩缝和气泡位置对一对"]),
+      P("porthole", "潜艇舷窗", "prop", 12, 23, "舷窗外一片浑，看不清远近", "从舷窗能看清什么？看不清什么？", ["从舷窗找最亮和最暗处", "用舷窗框住火山口估距离", "看看水色和气泡往哪流"]),
+      P("vent", "热泉口", "clue", 88, 84, "冷热两股泉在这里交汇", "冷热泉交汇，水会怎样分层？", ["分别试试冷泉和热泉", "看两股水交汇后往哪流", "想想热量能不能派上用场"])
+    ]),
+    "会说话的树": Object.freeze([
+      P("hollow", "树洞", "prop", 45, 50, "树洞里有回声，像在说话", "树洞的回声是从哪来的？", ["对树洞说一句听回声", "用手电照照树洞深处", "绕树找找有没有别的洞"]),
+      P("bark", "树皮刻痕", "clue", 38, 70, "刻痕一道深一道浅像记数", "刻痕是谁刻的？在记什么？", ["数数刻痕有几道", "比一比深浅有没有规律", "找找树上还有没有刻痕"]),
+      P("door", "树干小门", "prop", 47, 84, "小门缝里透出一点光", "树干小门后面有什么？", ["趴门缝看看里面的光", "轻轻敲几下听有回应吗", "看看门上有没有记号"]),
+      P("roots", "树根", "prop", 32, 90, "树根旁泥土被翻动过", "树根下的泥土里藏着什么？", ["找找哪里的土最新", "轻轻扒开一点土看看", "看看树根往哪边伸最远"]),
+      P("echo", "树冠回声", "clue", 62, 24, "树冠回声只重复半句话", "回声为什么漏掉一些词？", ["说长句听回声漏了啥", "看树冠动没动判断有没有风", "换到树另一边再听一次"])
+    ]),
+    "海底": Object.freeze([
+      P("reef", "礁石", "prop", 70, 78, "礁石后面有东西在动", "礁石后面藏着什么？", ["绕到礁石背面看看", "看看礁石缝里有没有动静", "敲一敲听声音空不空"]),
+      P("current", "水流", "clue", 52, 30, "水流忽然变急改了方向", "水流为什么变了方向？", ["放一片叶子看它往哪漂", "比一比上下层水流快慢", "找找是什么挡住了水"]),
+      P("bub", "气泡", "prop", 22, 54, "气泡一串串往上冒", "气泡是从哪里冒出来的？", ["顺着气泡找来源", "数数哪里冒得最密", "碰破一个看里面是什么"]),
+      P("wreck", "沉船残骸", "prop", 30, 82, "沉船里好像有东西在响", "沉船里藏着什么？", ["围着沉船找入口", "看看船舱里有没有光", "听听响声从哪传出来"]),
+      P("port", "舷窗", "clue", 14, 24, "舷窗玻璃上有一道新划痕", "舷窗上的划痕是哪来的？", ["摸摸划痕是新的还是旧的", "看看窗外有什么擦过", "比一比划痕和船身方向"])
+    ]),
+    "森林": Object.freeze([
+      P("bigtree", "大树", "prop", 76, 36, "大树树干上有一道门", "大树后面藏着什么？", ["绕到大树后面看看", "摸摸树干有没有缝", "抬头看树冠有没有动静"]),
+      P("cave", "石洞", "prop", 48, 64, "石洞里有风往外吹", "石洞的风是从哪里来的？", ["站在洞口感受风的方向", "用手电照照洞有多深", "找找洞口有没有脚印"]),
+      P("mushroom", "蘑菇", "clue", 24, 84, "蘑菇圈围成了奇怪的一圈", "蘑菇为什么围成一圈？", ["数数蘑菇圈有几个", "看看圈中间的地面", "比一比圈里圈外的草"]),
+      P("stream", "小溪", "prop", 58, 88, "溪水突然变浑了", "溪水为什么变浑了？", ["顺着小溪往上游找", "看看水里夹着什么", "比一比上游下游的水色"]),
+      P("berries", "浆果丛", "clue", 88, 76, "浆果少了一半，叶子被踩过", "浆果是谁摘走的？", ["看看地上有没有脚印", "找找被踩断的枝条", "数数还剩多少浆果"])
+    ]),
+    "太空": Object.freeze([
+      P("spaceport", "舷窗", "prop", 14, 24, "舷窗外飘过一块碎片", "那块碎片是什么？危险吗？", ["盯住碎片看它往哪飘", "估一估它离舱有多远", "看看它是不是在转圈"]),
+      P("console", "控制台", "prop", 62, 78, "控制台有一个灯在闪", "控制台的灯为什么闪？", ["看看闪的是哪个按钮", "按一下检查键看显示什么", "对照说明看灯是什么意思"]),
+      P("crater", "陨石坑", "prop", 84, 86, "陨石坑边有新翻的土", "陨石坑里有什么新发现？", ["看看坑底有什么反光", "比一比坑边土的颜色", "量一量坑有多宽"]),
+      P("signal", "信号灯", "clue", 72, 28, "信号灯闪的节奏不像平常", "信号灯的节奏在说什么？", ["数一数闪几下停一下", "记下节奏和别处比一比", "看看是不是有人在回应"]),
+      P("cargo", "储物舱", "prop", 30, 76, "储物舱门没有关严", "储物舱里少了什么？", ["打开门看看东西的摆放", "清点一下少了哪件", "看看舱门为什么没关严"])
+    ]),
+    "通用": Object.freeze([
+      P("entry", "入口", "prop", 20, 76, "入口处有刚踩过的痕迹", "入口的痕迹是谁留下的？", ["看看脚印朝哪个方向", "比一比脚印的大小和深浅", "顺着痕迹往前走几步"]),
+      P("corner", "角落", "prop", 82, 78, "角落里藏着一样东西", "角落里藏着的是什么？", ["凑近看看是什么形状", "伸手轻轻碰一碰", "想想为什么会藏在这里"]),
+      P("ray", "光线", "clue", 74, 24, "光线从奇怪的方向照过来", "光是从哪里照进来的？", ["顺着光找它的源头", "看看光里有没有飘着的东西", "挡一挡光看影子怎么变"]),
+      P("trace", "可疑痕迹", "clue", 50, 88, "地上有一道可疑的痕迹", "这道痕迹通向哪里？", ["蹲下看看痕迹的方向", "顺着它往前找", "比一比是新痕迹还是旧痕迹"]),
+      P("carry", "随身物", "prop", 32, 58, "随身物品里多了一样东西", "这样东西是谁放进来的？", ["把身上的东西都摆出来", "看看多出来的东西有什么特别", "回忆最后一次用它是什么时候"])
+    ])
+  };
+
+  /* 向后兼容：默认导出仍是「班级图书角」的 5 个默认道具 */
+  var DEFAULT_PROP_PRESETS = THEME_PROP_PRESETS["班级图书角"];
 
   function cleanLabel(s, n) {
     return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n || 12);
   }
 
+  /* 按主题归组（供道具芯片 / 默认道具 / 防跨主题过滤使用） */
+  function themePropGroup(theme) {
+    var t = String(theme == null ? "" : theme).trim();
+    if (!t) return "通用";
+    if (/火山/.test(t)) return "海底火山";
+    if (/会说话的树|说话.*树|老橡树|橡树/.test(t)) return "会说话的树";
+    if (/海底|潜水/.test(t)) return "海底";
+    if (/图书|书|阅览|阅读|教室|角/.test(t)) return "班级图书角";
+    if (/树|林|森|叶|花|草|园|洞|恐龙|动物|山/.test(t)) return "森林";
+    if (/海|岛|河|湖|船|港口|桥|水/.test(t)) return "海底";
+    if (/星|月|太空|宇宙|外星|夜/.test(t)) return "太空";
+    if (/班级|教室|角/.test(t)) return "班级图书角";
+    return "通用";
+  }
+
+  function themePropChips(theme) {
+    var g = themePropGroup(theme);
+    return (THEME_PROP_CHIPS[g] || THEME_PROP_CHIPS["通用"]).slice();
+  }
+
+  function themePropPresets(theme) {
+    var g = themePropGroup(theme);
+    return (THEME_PROP_PRESETS[g] || THEME_PROP_PRESETS["通用"]).slice();
+  }
+
+  /* 所有具体主题的专属芯片词（用于识别「上一主题的默认芯片」） */
+  var NAMED_CHIP_GROUPS = ["班级图书角", "海底火山", "会说话的树", "海底", "森林", "太空"];
+  function allNamedChipLabels() {
+    var out = [];
+    NAMED_CHIP_GROUPS.forEach(function (g) {
+      (THEME_PROP_CHIPS[g] || []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
+    });
+    return out;
+  }
+  var ALL_NAMED_CHIPS = allNamedChipLabels();
+
+  /**
+   * 是否属于「别的主题的默认芯片」：例如在海底火山里出现 书架 / 圆桌。
+   * 空主题或通用主题不判跨主题（保留孩子自己写的主题与自定义项）；通用芯片（入口/光线等）也不算跨主题。
+   */
+  function isAlienThemeChip(label, theme) {
+    var l = cleanLabel(label, 12);
+    var t = String(theme == null ? "" : theme).trim();
+    if (!l || !t) return false;
+    var g = themePropGroup(t);
+    if (g === "通用") return false;
+    var cur = THEME_PROP_CHIPS[g] || [];
+    if (cur.indexOf(l) >= 0) return false;
+    return ALL_NAMED_CHIPS.indexOf(l) >= 0;
+  }
+
   /**
    * 依据关卡数生成道具池（数量 >= stageCount，保证有余量可探索/续关）
-   * 自定义道具/线索排在内置预设前面（孩子自己点选的优先出现）；按标签去重。
+   * 自定义道具/线索排在内置预设前面（孩子自己点选的优先出现）；按标签去重；
+   * theme 决定默认道具组，并过滤掉上一主题遗留的默认芯片（避免海底火山里出现书架/圆桌）。
    */
   function buildPropHotspots(opts) {
     var o = opts || {};
     var stageCount = o.stageCount == null ? 4 : o.stageCount;
+    var theme = o.theme == null ? "" : String(o.theme);
     var customProps = Array.isArray(o.customProps) ? o.customProps : [];
     var extraClues = Array.isArray(o.extraClues) ? o.extraClues : [];
     var target = Math.max(3, Math.min(8, Number(stageCount) || 4));
+    var labelOf = function (item) { return typeof item === "string" ? item : ((item && (item.label || item.name)) || ""); };
+    var CUSTOM_PTS = [[44, 58], [80, 42], [56, 82], [66, 20], [32, 40], [88, 64]];
+    var CLUE_PTS = [[42, 26], [74, 64], [24, 72], [62, 46], [92, 30], [40, 88]];
+    var presets = themePropPresets(theme);
+    var byLabel = {};
+    presets.forEach(function (p) { if (p && p.label) byLabel[p.label] = p; });
+    /* 孩子点选的主题芯片如果正好是本主题内置道具（如 气泡/火山口），沿用内置的卡点、题目与 3 个方向 */
     var pool = [
-      ...customProps.map(function (item, idx) {
-        return (typeof item === "string"
-          ? { id: "c_" + (idx + 1), label: cleanLabel(item, 12), kind: "prop", x: 18 + ((idx * 19) % 68), y: 34 + ((idx * 15) % 42), clue: "" }
-          : item);
+      ...customProps.filter(function (item) { return !isAlienThemeChip(labelOf(item), theme); }).map(function (item, idx) {
+        if (typeof item !== "string") return item;
+        var lab = cleanLabel(item, 12), b = byLabel[lab], pt = b ? [b.x, b.y] : CUSTOM_PTS[idx % CUSTOM_PTS.length];
+        return { id: "c_" + (idx + 1), label: lab, kind: b ? b.kind : "prop", x: pt[0], y: pt[1], clue: b ? (b.clue || "") : "", ask: b ? (b.ask || "") : "", dirs: b ? (b.dirs || []).slice() : [] };
       }),
-      ...extraClues.map(function (item, idx) {
-        return (typeof item === "string"
-          ? { id: "e_" + (idx + 1), label: cleanLabel(item, 12), kind: "clue", x: 25 + ((idx * 21) % 58), y: 24 + ((idx * 17) % 45), clue: "" }
-          : item);
+      ...extraClues.filter(function (item) { return !isAlienThemeChip(labelOf(item), theme); }).map(function (item, idx) {
+        if (typeof item !== "string") return item;
+        var lab = cleanLabel(item, 12), b = byLabel[lab], pt = b ? [b.x, b.y] : CLUE_PTS[idx % CLUE_PTS.length];
+        return { id: "e_" + (idx + 1), label: lab, kind: b ? b.kind : "clue", x: pt[0], y: pt[1], clue: b ? (b.clue || "") : "", ask: b ? (b.ask || "") : "", dirs: b ? (b.dirs || []).slice() : [] };
       }),
-      ...DEFAULT_PROP_PRESETS
+      ...presets
     ];
 
     var seen = new Set();
@@ -29574,6 +29755,8 @@ var EX_STORY_V5 = (function () {
         x: Number.isFinite(Number(p.x)) ? Number(p.x) : 50,
         y: Number.isFinite(Number(p.y)) ? Number(p.y) : 50,
         clue: p.clue || "",
+        ask: p.ask || "",
+        dirs: Array.isArray(p.dirs) ? p.dirs.slice(0, 3) : [],
         status: "idle", /* idle | active | solved */
         turns: 0
       });
@@ -29581,6 +29764,34 @@ var EX_STORY_V5 = (function () {
 
     var desiredCount = Math.max(target, Math.min(deduped.length, target + 1));
     return deduped.slice(0, Math.max(target, desiredCount));
+  }
+
+  /**
+   * 点击道具后的「关卡任务卡」纯函数：题目 / 卡点 / 2~3 个可选方向（+ 自由回答提示）
+   */
+  function buildPropTask(theme, prop, stage) {
+    var p = prop || {};
+    var st = stage || {};
+    var label = cleanLabel(p.label || "道具", 12);
+    var dirs = Array.isArray(p.dirs) ? p.dirs.filter(Boolean).slice(0, 3) : [];
+    if (!dirs.length) {
+      dirs = [
+        "先仔细看看「" + label + "」什么样",
+        "动手试试「" + label + "」会怎样",
+        "把「" + label + "」和刚才的发现比一比"
+      ];
+    }
+    var snag = cleanLabel(p.clue || st.snag || "", 30) || ("「" + label + "」和眼前的任务似乎有牵连，先查清它的状况。");
+    var question = cleanLabel(p.ask || "", 40) || ("「" + label + "」就在眼前：你觉得它和" + (st.name ? "「" + cleanLabel(st.name, 12) + "」" : "眼前的事") + "有什么关系？");
+    return {
+      label: label,
+      status: p.status || "idle",
+      clue: snag,
+      snag: snag,
+      question: question,
+      dirs: dirs,
+      freeHint: "或者直接在下面写下你的想法，也可以按话筒说一说"
+    };
   }
 
   /**
@@ -29605,6 +29816,8 @@ var EX_STORY_V5 = (function () {
         x: 20 + ((base.length * 17) % 64),
         y: 28 + ((base.length * 13) % 48),
         clue: "续关新增条件，需结合前文取舍",
+        ask: "新变化「" + String(label).slice(0, 18) + "」出现了：原来的办法要怎么改？",
+        dirs: ["先看看新变化影响哪一步", "想想原来的办法要不要改", "把新旧线索放在一起比一比"],
         status: "idle",
         turns: 0
       });
@@ -29687,17 +29900,26 @@ var EX_STORY_V5 = (function () {
   var SCENE_PALETTES = {
     library: { wall: "#f3e2c7", wall2: "#e7d0aa", floor: "#c9a678", wood: "#8d6239", accent: "#d9774d", accent2: "#f0b35e", glass: "#bfe3f2", glow: "#fff1c9", ink: "#4a3524" },
     ocean: { wall: "#173a5e", wall2: "#0f2c4a", floor: "#0a2238", wood: "#274d72", accent: "#ff7a59", accent2: "#ffc857", glass: "#7fd3e6", glow: "#bfefff", ink: "#e8f4ff" },
+    volcano: { wall: "#0b2239", wall2: "#123a5b", floor: "#071827", wood: "#1b3a52", accent: "#ff6a3d", accent2: "#ffd166", glass: "#8fe3f2", glow: "#ffb347", ink: "#eaf6ff" },
     forest: { wall: "#e8f0d8", wall2: "#d3e3bd", floor: "#9fbf86", wood: "#7c5a3a", accent: "#4f9d63", accent2: "#e6b655", glass: "#c8ecf4", glow: "#f7f3c8", ink: "#2f4327" },
     space: { wall: "#2b2f4a", wall2: "#1d2037", floor: "#15182b", wood: "#3d4266", accent: "#f07f9b", accent2: "#7fd1e0", glass: "#a9c4ff", glow: "#ffe9c7", ink: "#eef0ff" }
   };
 
+  /* 底图构图变体：主题之间不共用同一套几何色块（火山/海洋/树/图书角/森林/太空/通用各画各的） */
+  function sceneVariant(theme) {
+    var g = themePropGroup(theme);
+    if (g === "海底火山") return "volcano";
+    if (g === "班级图书角") return "library";
+    if (g === "会说话的树") return "tree";
+    if (g === "海底") return "ocean";
+    if (g === "森林") return "forest";
+    if (g === "太空") return "space";
+    return "generic";
+  }
+
   function themeKind(theme) {
-    var t = String(theme || "");
-    if (/图书|书|阅览|阅读|教室|角/.test(t)) return "library";
-    if (/海|火山|潜水|海底|岛|水|河|湖|船|港口|桥/.test(t)) return "ocean";
-    if (/树|林|森|花|草|园|山|洞|恐龙|动物/.test(t)) return "forest";
-    if (/星|月|太空|宇宙|外星|火|夜/.test(t)) return "space";
-    return "";
+    var v = sceneVariant(theme);
+    return v === "volcano" ? "volcano" : (v === "library" ? "library" : (v === "ocean" ? "ocean" : (v === "forest" ? "forest" : (v === "space" ? "space" : ""))));
   }
 
   function scenePalette(theme) {
@@ -29727,61 +29949,238 @@ var EX_STORY_V5 = (function () {
     return "v5-" + hashStr(raw).toString(36) + "-" + (Number(count) || 4);
   }
 
+  /* ---------- 各主题底图构图 ---------- */
+
+  function artVolcano(pal, gid) {
+    var bubbles = '<g class="sc-bubbles" fill="#7fd3e6" fill-opacity="0.22" stroke="#bfefff" stroke-width="1.1">'
+      + '<circle cx="58" cy="114" r="4"/><circle cx="70" cy="98" r="2.8"/><circle cx="52" cy="86" r="2.2"/><circle cx="80" cy="78" r="3.2"/><circle cx="64" cy="60" r="2"/>'
+      + '<circle cx="198" cy="44" r="3"/><circle cx="252" cy="40" r="2.4"/><circle cx="260" cy="22" r="2.8"/><circle cx="200" cy="24" r="2"/>'
+      + '<circle cx="320" cy="112" r="3"/><circle cx="328" cy="96" r="2"/><circle cx="302" cy="70" r="2.2"/>'
+      + '</g>';
+    var volcano = '<g class="sc-volcano">'
+      + '<path d="M158 132 L200 68 Q218 44 236 68 L294 132 Z" fill="url(#' + gid + 'cone)" stroke="#081522" stroke-width="2"/>'
+      + '<path d="M200 68 Q216 52 230 66 L246 90 Q228 76 212 92 Z" fill="#3a607f" opacity="0.55"/>'
+      + '<path d="M168 128 L204 78 M276 128 L238 80" fill="none" stroke="#0a1a2a" stroke-width="2" opacity="0.5"/>'
+      + '<ellipse cx="218" cy="64" rx="21" ry="8" fill="#391913" stroke="#ffb347" stroke-width="1.6" stroke-opacity="0.85"/>'
+      + '<ellipse cx="218" cy="64" rx="15" ry="5" fill="url(#' + gid + 'lava)"/>'
+      + '<ellipse cx="218" cy="63" rx="7" ry="2.2" fill="#fff0b8" opacity="0.85"/>'
+      + '<path d="M212 68 Q204 88 186 104 Q202 97 214 82 Q220 102 238 116 Q230 90 226 68 Z" fill="url(#' + gid + 'lava)" opacity="0.98"/>'
+      + '<path d="M216 70 Q212 86 202 98" fill="none" stroke="#ffe08a" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>'
+      + '<path d="M212 56 Q202 42 214 30 Q226 20 242 26 Q232 32 233 42 Q228 50 224 58 Z" fill="#ffb347" opacity="0.45"/>'
+      + '<circle cx="224" cy="18" r="5" fill="#ffd08a" opacity="0.4"/><circle cx="236" cy="9" r="3.4" fill="#ffd08a" opacity="0.34"/><circle cx="212" cy="8" r="2.4" fill="#ffd08a" opacity="0.3"/>'
+      + '</g>';
+    var fissures = '<g class="sc-fissures" fill="none" stroke="url(#' + gid + 'lava)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">'
+      + '<path d="M22 136 L38 130 L46 134 L60 125 L72 132"/><path d="M42 132 L46 144"/><path d="M57 127 L59 141"/>'
+      + '<path d="M292 134 L304 127 L314 133 L326 126 L340 133"/><path d="M310 131 L312 143"/><path d="M328 129 L330 141"/>'
+      + '</g>';
+    var porthole = '<g class="sc-porthole">'
+      + '<circle cx="44" cy="34" r="31" fill="#04101a" opacity="0.45"/>'
+      + '<circle cx="44" cy="34" r="29" fill="none" stroke="#9fb6c9" stroke-width="6"/>'
+      + '<circle cx="44" cy="34" r="25" fill="#7fd3e6" fill-opacity="0.08" stroke="#3f5b70" stroke-width="2"/>'
+      + '<circle cx="44" cy="34" r="33" fill="none" stroke="#d7e6f2" stroke-opacity="0.4" stroke-width="1.2"/>'
+      + '<circle cx="73" cy="34" r="2.2" fill="#d7e6f2"/><circle cx="64.5" cy="54.5" r="2.2" fill="#d7e6f2"/><circle cx="44" cy="63" r="2.2" fill="#d7e6f2"/><circle cx="23.5" cy="54.5" r="2.2" fill="#d7e6f2"/><circle cx="15" cy="34" r="2.2" fill="#d7e6f2"/><circle cx="23.5" cy="13.5" r="2.2" fill="#d7e6f2"/><circle cx="44" cy="5" r="2.2" fill="#d7e6f2"/><circle cx="64.5" cy="13.5" r="2.2" fill="#d7e6f2"/>'
+      + '<path d="M29 24 A20 20 0 0 1 52 14" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round"/>'
+      + '</g>';
+    return '<rect width="360" height="150" fill="url(#' + gid + 'bg)"/>'
+      + '<path d="M120 0 L190 0 L140 150 L30 150 Z" fill="#8fe3f2" opacity="0.06"/>'
+      + '<path d="M250 0 L300 0 L330 150 L250 150 Z" fill="#8fe3f2" opacity="0.05"/>'
+      + '<path d="M0 102 Q60 94 120 100 T240 98 T360 102 V150 H0 Z" fill="' + pal.wall2 + '" opacity="0.85"/>'
+      + '<path d="M0 122 Q40 114 84 120 T170 122 T250 118 T360 122 V150 H0 Z" fill="' + pal.floor + '" stroke="#06121e" stroke-width="1.5"/>'
+      + fissures + volcano + bubbles + porthole;
+  }
+
+  function artTree(pal, gid) {
+    return '<rect width="360" height="150" fill="url(#' + gid + 'bg)"/>'
+      + '<rect width="360" height="150" fill="url(#' + gid + 'glow)"/>'
+      + '<circle cx="40" cy="24" r="14" fill="' + pal.glow + '" opacity="0.85"/>'
+      + '<g class="sc-canopy">'
+      + '<circle cx="278" cy="28" r="40" fill="' + pal.accent + '" opacity="0.9"/>'
+      + '<circle cx="228" cy="36" r="26" fill="' + pal.accent + '" opacity="0.78"/>'
+      + '<circle cx="320" cy="42" r="26" fill="' + pal.accent + '" opacity="0.82"/>'
+      + '<circle cx="190" cy="22" r="21" fill="' + pal.accent + '" opacity="0.7"/>'
+      + '<circle cx="252" cy="14" r="22" fill="#6fb377" opacity="0.75"/>'
+      + '</g>'
+      + '<path d="M0 132 Q60 122 120 128 T240 128 T360 124 V150 H0 Z" fill="' + pal.floor + '"/>'
+      + '<g class="sc-roots" fill="none" stroke="' + pal.wood + '" stroke-width="4" stroke-linecap="round">'
+      + '<path d="M134 140 Q112 134 94 142"/><path d="M192 140 Q216 134 234 142"/><path d="M144 144 Q132 140 124 144"/>'
+      + '</g>'
+      + '<g class="sc-tree">'
+      + '<path d="M128 146 Q140 110 138 76 Q136 42 152 24 Q164 12 180 20 Q194 32 188 66 Q184 108 198 146 Z" fill="' + pal.wood + '" stroke="#5a3e22" stroke-width="2"/>'
+      + '<path d="M152 30 Q146 68 150 104" fill="none" stroke="#5d4128" stroke-width="2" opacity="0.55"/>'
+      + '</g>'
+      + '<g class="sc-bark" fill="none" stroke="#5a3e22" stroke-width="2" stroke-linecap="round" opacity="0.7">'
+      + '<path d="M168 36 Q162 58 168 74"/><path d="M178 48 Q174 78 180 104"/><path d="M144 112 Q140 126 144 138"/>'
+      + '</g>'
+      + '<g class="sc-hollow">'
+      + '<ellipse cx="162" cy="86" rx="15" ry="19" fill="#2a1c12"/>'
+      + '<ellipse cx="162" cy="90" rx="8" ry="10" fill="#6b4326"/>'
+      + '<circle cx="151" cy="56" r="3" fill="#2a1c12"/><circle cx="172" cy="56" r="3" fill="#2a1c12"/>'
+      + '</g>'
+      + '<g class="sc-door">'
+      + '<rect x="150" y="118" width="25" height="28" rx="7" fill="#5a3e22" stroke="' + pal.accent2 + '" stroke-width="2"/>'
+      + '<circle cx="169" cy="133" r="2.2" fill="#ffd166"/>'
+      + '</g>'
+      + '<g class="sc-echo" fill="none" stroke="' + pal.accent2 + '" stroke-width="2.4" stroke-linecap="round" opacity="0.9">'
+      + '<path d="M194 76 Q206 86 194 96"/><path d="M204 68 Q222 86 204 104"/><path d="M214 60 Q238 86 214 112" opacity="0.55"/>'
+      + '</g>'
+      + '<g fill="' + pal.accent2 + '"><circle cx="48" cy="138" r="3"/><circle cx="82" cy="134" r="2.4"/><circle cx="304" cy="138" r="3"/><circle cx="332" cy="134" r="2.4"/></g>'
+      + '<g fill="' + pal.wall + '" opacity="0.85"><circle cx="62" cy="136" r="2"/><circle cx="290" cy="136" r="2"/></g>';
+  }
+
+  function artLibrary(pal, gid) {
+    var cols = [pal.accent, pal.accent2, pal.glass, "#6a9f7a", "#b07bac", "#e07a5f", "#5a8fb0", "#d9a441"];
+    var rows = [[32, 30, "r1"], [66, 30, "r2"], [100, 30, "r3"]];
+    var books = "";
+    rows.forEach(function (row) {
+      var y = row[0], h = row[1], seed = hashStr(gid + row[2]);
+      books += '<rect x="26" y="' + y + '" width="104" height="' + h + '" fill="#2b1c10" opacity="0.5"/>';
+      var x = 28, n = 0, rnd = seed;
+      while (x < 122 && n < 15) {
+        rnd = ((rnd * 1103515245) + 12345) >>> 0;
+        var w = 4 + (rnd % 5);
+        var bh = Math.min(h - 4, 14 + ((rnd >> 4) % (h - 6)));
+        books += '<rect x="' + x + '" y="' + (y + h - bh) + '" width="' + w + '" height="' + bh + '" rx="1" fill="' + cols[(rnd >> 8) % cols.length] + '"/>';
+        x += w + 1;
+        n++;
+      }
+    });
+    return '<rect width="360" height="150" fill="url(#' + gid + 'bg)"/>'
+      + '<rect y="118" width="360" height="32" fill="' + pal.floor + '" opacity="0.85"/>'
+      + '<path d="M0 118 H360" stroke="' + pal.wood + '" stroke-width="2" opacity="0.4"/>'
+      + '<g class="sc-window">'
+      + '<rect x="228" y="18" width="112" height="74" rx="6" fill="' + pal.glass + '" stroke="' + pal.wood + '" stroke-width="5"/>'
+      + '<line x1="284" y1="18" x2="284" y2="92" stroke="' + pal.wood + '" stroke-width="4"/>'
+      + '<line x1="228" y1="55" x2="340" y2="55" stroke="' + pal.wood + '" stroke-width="4"/>'
+      + '<path d="M236 88 L266 24 L286 24 L256 88 Z" fill="#ffffff" opacity="0.26"/>'
+      + '<rect x="220" y="12" width="128" height="7" rx="3" fill="' + pal.wood + '" opacity="0.9"/>'
+      + '<path d="M340 18 Q326 32 334 52 Q324 66 337 90 L340 90 Z" fill="' + pal.accent + '" opacity="0.5"/>'
+      + '</g>'
+      + '<g class="sc-shelf">'
+      + '<rect x="20" y="26" width="116" height="112" rx="5" fill="' + pal.wood + '"/>'
+      + books
+      + '<rect x="20" y="26" width="116" height="112" rx="5" fill="none" stroke="#5c3e22" stroke-width="2.5"/>'
+      + '</g>'
+      + '<g class="sc-labels">'
+      + '<rect x="34" y="96" width="15" height="10" rx="2" fill="#fff8e6" stroke="' + pal.wood + '"/>'
+      + '<rect x="54" y="78" width="15" height="10" rx="2" fill="#fff8e6" stroke="' + pal.wood + '"/>'
+      + '<rect x="94" y="46" width="15" height="10" rx="2" fill="#fff8e6" stroke="' + pal.wood + '"/>'
+      + '<path d="M37 100 H46 M57 82 H66 M97 50 H106" stroke="' + pal.wood + '" stroke-width="1.4"/>'
+      + '</g>'
+      + '<g class="sc-table">'
+      + '<ellipse cx="180" cy="128" rx="46" ry="11" fill="' + pal.wood + '" opacity="0.5"/>'
+      + '<ellipse cx="180" cy="122" rx="46" ry="12" fill="' + pal.wall + '" stroke="' + pal.wood + '" stroke-width="2.5"/>'
+      + '<ellipse cx="180" cy="122" rx="29" ry="7" fill="none" stroke="' + pal.wood + '" stroke-width="1.5" opacity="0.5"/>'
+      + '<circle cx="126" cy="126" r="9" fill="#e07a5f" opacity="0.9"/><circle cx="234" cy="126" r="9" fill="#6a9f7a" opacity="0.9"/>'
+      + '</g>'
+      + '<g fill="' + pal.wood + '" opacity="0.8"><rect x="224" y="104" width="18" height="5" rx="2"/><rect x="226" y="109" width="4" height="12"/><rect x="236" y="109" width="4" height="12"/></g>';
+  }
+
+  function artOcean(pal, gid) {
+    return '<rect width="360" height="150" fill="url(#' + gid + 'bg)"/>'
+      + '<circle cx="286" cy="36" r="24" fill="' + pal.glow + '" opacity="0.55"/>'
+      + '<g class="sc-waves" fill="none" stroke="' + pal.glass + '" stroke-width="3" opacity="0.45" stroke-linecap="round">'
+      + '<path d="M0 18 Q22 8 44 18 T88 18 T132 18 T176 18 T220 18 T264 18 T308 18 T352 18"/>'
+      + '<path d="M-10 30 Q12 20 34 30 T78 30 T122 30 T166 30 T210 30 T254 30 T298 30 T342 30" opacity="0.6"/>'
+      + '</g>'
+      + '<path d="M0 128 Q40 120 84 126 T170 126 T250 122 T360 126 V150 H0 Z" fill="' + pal.floor + '"/>'
+      + '<g class="sc-coral" fill="none" stroke="' + pal.accent + '" stroke-width="5" stroke-linecap="round">'
+      + '<path d="M52 132 V108 M52 118 Q40 108 36 96 M52 114 Q64 104 68 92"/>'
+      + '<path d="M304 132 V112 M304 122 Q292 112 288 100 M304 118 Q316 108 320 98"/>'
+      + '</g>'
+      + '<g class="sc-fish" fill="' + pal.accent2 + '" opacity="0.9">'
+      + '<path d="M144 72 q12 -9 24 0 q-12 9 -24 0 Z"/><path d="M144 72 l-8 -5 v10 Z"/>'
+      + '<path d="M182 88 q9 -7 18 0 q-9 7 -18 0 Z" opacity="0.7"/><path d="M182 88 l-6 -4 v8 Z"/>'
+      + '</g>'
+      + '<g class="sc-bubbles" fill="' + pal.glass + '" fill-opacity="0.25" stroke="' + pal.glass + '" stroke-width="1.2">'
+      + '<circle cx="96" cy="66" r="4"/><circle cx="108" cy="50" r="2.6"/><circle cx="88" cy="42" r="2"/>'
+      + '<circle cx="246" cy="60" r="3.4"/><circle cx="258" cy="44" r="2.2"/><circle cx="236" cy="34" r="1.8"/>'
+      + '</g>';
+  }
+
+  function artForest(pal, gid) {
+    return '<rect width="360" height="150" fill="url(#' + gid + 'bg)"/>'
+      + '<circle cx="52" cy="26" r="15" fill="' + pal.glow + '" opacity="0.9"/>'
+      + '<path d="M0 96 Q60 72 120 92 T240 86 T360 96 V150 H0 Z" fill="' + pal.wall2 + '"/>'
+      + '<path d="M0 124 Q60 110 120 120 T240 118 T360 122 V150 H0 Z" fill="' + pal.floor + '"/>'
+      + '<g class="sc-trees">'
+      + '<rect x="262" y="52" width="12" height="70" rx="4" fill="' + pal.wood + '"/>'
+      + '<circle cx="268" cy="46" r="26" fill="' + pal.accent + '" opacity="0.9"/><circle cx="246" cy="58" r="16" fill="' + pal.accent + '" opacity="0.78"/><circle cx="290" cy="58" r="16" fill="' + pal.accent + '" opacity="0.8"/>'
+      + '</g>'
+      + '<g class="sc-mushrooms">'
+      + '<rect x="70" y="112" width="5" height="16" fill="#f3e3cf"/><path d="M60 114 Q72 98 85 114 Z" fill="' + pal.accent + '"/>'
+      + '<rect x="90" y="118" width="4" height="12" fill="#f3e3cf"/><path d="M83 119 Q92 108 101 119 Z" fill="' + pal.accent2 + '"/>'
+      + '</g>'
+      + '<path d="M120 150 Q140 124 176 126 Q212 128 232 150 Z" fill="' + pal.glass + '" opacity="0.85"/>'
+      + '<path d="M138 138 Q164 132 190 138" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.5"/>'
+      + '<g fill="' + pal.accent + '" opacity="0.7"><circle cx="34" cy="134" r="8"/><circle cx="52" cy="128" r="6"/><circle cx="320" cy="132" r="9"/></g>';
+  }
+
+  function artSpace(pal, gid) {
+    var stars = '<g class="sc-stars" fill="' + pal.glass + '">'
+      + '<circle cx="38" cy="22" r="2"/><circle cx="84" cy="46" r="1.6"/><circle cx="128" cy="18" r="2"/><circle cx="170" cy="40" r="1.4"/><circle cx="204" cy="16" r="1.8"/><circle cx="300" cy="24" r="1.6"/><circle cx="324" cy="54" r="2"/><circle cx="146" cy="70" r="1.4"/><circle cx="72" cy="78" r="1.4"/>'
+      + '</g>';
+    return '<rect width="360" height="150" fill="url(#' + gid + 'bg)"/>'
+      + stars
+      + '<g class="sc-planet">'
+      + '<circle cx="292" cy="38" r="22" fill="' + pal.glow + '" opacity="0.92"/>'
+      + '<circle cx="284" cy="31" r="6" fill="' + pal.wall2 + '" opacity="0.4"/>'
+      + '<ellipse cx="292" cy="38" rx="34" ry="8" fill="none" stroke="' + pal.glass + '" stroke-width="2.4" opacity="0.65" transform="rotate(-14 292 38)"/>'
+      + '</g>'
+      + '<path d="M0 124 Q60 104 120 118 T240 114 T360 122 V150 H0 Z" fill="' + pal.floor + '"/>'
+      + '<g class="sc-lander">'
+      + '<rect x="52" y="94" width="74" height="32" rx="10" fill="' + pal.wood + '" stroke="' + pal.glass + '" stroke-width="2"/>'
+      + '<circle cx="76" cy="110" r="8" fill="' + pal.glass + '"/><circle cx="104" cy="110" r="8" fill="' + pal.accent + '"/>'
+      + '<path d="M66 126 L58 138 M112 126 L120 138 M82 126 L82 136 M96 126 L96 136" stroke="' + pal.wood + '" stroke-width="4" stroke-linecap="round"/>'
+      + '</g>'
+      + '<g class="sc-crater" fill="none" stroke="' + pal.wall2 + '" stroke-width="3"><ellipse cx="270" cy="134" rx="30" ry="8" fill="' + pal.wall2 + '" fill-opacity="0.55"/><ellipse cx="270" cy="132" rx="18" ry="4" opacity="0.6"/></g>';
+  }
+
+  function artGeneric(pal, gid) {
+    return '<rect width="360" height="150" fill="url(#' + gid + 'bg)"/>'
+      + '<rect y="118" width="360" height="32" fill="' + pal.floor + '" opacity="0.8"/>'
+      + '<g class="sc-door">'
+      + '<rect x="40" y="42" width="52" height="90" rx="6" fill="' + pal.wood + '" stroke="#5c3e22" stroke-width="2.5"/>'
+      + '<rect x="48" y="50" width="36" height="30" rx="3" fill="' + pal.wall2 + '" opacity="0.6"/>'
+      + '<circle cx="82" cy="90" r="3" fill="' + pal.accent2 + '"/>'
+      + '</g>'
+      + '<g class="sc-window">'
+      + '<rect x="238" y="22" width="82" height="58" rx="5" fill="' + pal.glass + '" stroke="' + pal.wood + '" stroke-width="5"/>'
+      + '<line x1="279" y1="22" x2="279" y2="80" stroke="' + pal.wood + '" stroke-width="3.5"/><line x1="238" y1="51" x2="320" y2="51" stroke="' + pal.wood + '" stroke-width="3.5"/>'
+      + '<path d="M320 30 L360 58 V150 H250 Z" fill="' + pal.glow + '" opacity="0.25"/>'
+      + '</g>'
+      + '<g class="sc-corners">'
+      + '<rect x="140" y="92" width="64" height="34" rx="5" fill="' + pal.wood + '" opacity="0.85"/>'
+      + '<rect x="146" y="98" width="52" height="8" rx="2" fill="' + pal.wall + '"/><rect x="146" y="110" width="38" height="8" rx="2" fill="' + pal.wall + '"/>'
+      + '</g>'
+      + '<g fill="' + pal.accent + '" opacity="0.8"><circle cx="114" cy="116" r="7"/><path d="M114 114 q10 -10 18 -2 q-12 -3 -18 2 Z" fill="' + pal.accent + '"/></g>';
+  }
+
   /**
-   * 生成主题色板 SVG 空间场景图（室内/现场底图，不含道具热区；热区由宿主用 HTML 按钮叠在上面，
+   * 生成主题 SVG 空间场景图（360×150：按主题构图；不含道具热区，热区由宿主用 HTML 按钮叠在上面，
    * 这样续关追加新道具时不用重画场景图）。输出稳定可复现（同 key 同字节），便于缓存比对。
    */
   function buildSceneSVG(theme, opts) {
     var o = opts || {};
     var pal = scenePalette(theme);
+    var variant = sceneVariant(theme);
     var key = String(o.key || sceneCacheKey(theme, o.count || 4, o.props || []));
     var gid = "exg" + hashStr(key).toString(36);
-    var kind = pal.kind;
-    var deco = "";
-    if (kind === "library") {
-      deco = '<rect x="18" y="74" width="64" height="80" rx="4" fill="' + pal.wood + '"/>'
-        + '<rect x="24" y="82" width="52" height="10" fill="' + pal.wall + '"/><rect x="24" y="104" width="52" height="10" fill="' + pal.wall + '"/>'
-        + '<rect x="28" y="84" width="7" height="8" fill="' + pal.accent + '"/><rect x="37" y="82" width="6" height="10" fill="' + pal.accent2 + '"/><rect x="46" y="85" width="8" height="7" fill="#5a8f6a"/>'
-        + '<rect x="30" y="106" width="6" height="8" fill="' + pal.accent2 + '"/><rect x="39" y="104" width="8" height="10" fill="' + pal.accent + '"/>'
-        + '<rect x="216" y="20" width="92" height="64" rx="6" fill="' + pal.glass + '" stroke="' + pal.wood + '" stroke-width="5"/>'
-        + '<line x1="262" y1="20" x2="262" y2="84" stroke="' + pal.wood + '" stroke-width="4"/><line x1="216" y1="52" x2="308" y2="52" stroke="' + pal.wood + '" stroke-width="4"/>';
-    } else if (kind === "ocean") {
-      deco = '<path d="M0 122 Q40 110 80 122 T160 122 T240 122 T320 122 V200 H0 Z" fill="' + pal.floor + '" opacity="0.85"/>'
-        + '<circle cx="270" cy="48" r="20" fill="' + pal.glow + '" opacity="0.75"/>'
-        + '<path d="M96 112 C112 92 136 92 150 112 C136 100 112 100 96 112 Z" fill="' + pal.accent + '" opacity="0.85"/>'
-        + '<circle cx="48" cy="70" r="5" fill="' + pal.glass + '" opacity="0.9"/><circle cx="62" cy="52" r="3" fill="' + pal.glass + '" opacity="0.8"/><circle cx="72" cy="76" r="2.5" fill="' + pal.glass + '" opacity="0.8"/>'
-        + '<circle cx="142" cy="60" r="4" fill="' + pal.glass + '" opacity="0.8"/><circle cx="156" cy="74" r="2.5" fill="' + pal.glass + '" opacity="0.7"/>'
-        + '<path d="M236 128 Q248 116 260 128 Q248 140 260 152 Q248 164 236 152 Q248 140 236 128 Z" fill="' + pal.accent2 + '" opacity="0.85"/>';
-    } else if (kind === "forest") {
-      deco = '<rect x="272" y="74" width="20" height="84" rx="5" fill="' + pal.wood + '"/>'
-        + '<circle cx="282" cy="66" r="34" fill="' + pal.accent + '" opacity="0.9"/><circle cx="258" cy="80" r="22" fill="' + pal.accent + '" opacity="0.8"/><circle cx="306" cy="82" r="20" fill="' + pal.accent + '" opacity="0.8"/>'
-        + '<circle cx="270" cy="140" r="7" fill="' + pal.accent2 + '"/><circle cx="312" cy="150" r="5" fill="' + pal.wall + '" opacity="0.8"/>'
-        + '<path d="M30 158 q10 -12 20 0 q10 -10 22 0 q8 -8 16 0" stroke="' + pal.accent + '" stroke-width="4" fill="none" opacity="0.7"/>'
-        + '<circle cx="60" cy="40" r="16" fill="' + pal.glow + '" opacity="0.8"/>';
-    } else if (kind === "space") {
-      deco = '<circle cx="270" cy="48" r="22" fill="' + pal.glow + '" opacity="0.9"/><circle cx="262" cy="42" r="6" fill="' + pal.wall2 + '" opacity="0.5"/>'
-        + '<circle cx="52" cy="42" r="2.5" fill="' + pal.glass + '"/><circle cx="96" cy="70" r="2" fill="' + pal.glass + '"/><circle cx="140" cy="34" r="2.5" fill="' + pal.glass + '"/><circle cx="182" cy="58" r="1.8" fill="' + pal.glass + '"/>'
-        + '<rect x="22" y="118" width="88" height="40" rx="10" fill="' + pal.wood + '" opacity="0.9"/><circle cx="48" cy="138" r="9" fill="' + pal.glass + '"/><circle cx="84" cy="138" r="9" fill="' + pal.accent + '"/>'
-        + '<path d="M0 168 Q80 150 160 168 T320 168 V200 H0 Z" fill="' + pal.floor + '"/>';
-    } else {
-      deco = '<rect x="26" y="86" width="58" height="68" rx="5" fill="' + pal.wood + '" opacity="0.85"/>'
-        + '<rect x="34" y="94" width="42" height="12" rx="3" fill="' + pal.wall + '"/><rect x="34" y="114" width="42" height="12" rx="3" fill="' + pal.wall + '"/>'
-        + '<circle cx="270" cy="56" r="24" fill="' + pal.glow + '" opacity="0.85"/>'
-        + '<path d="M70 150 q22 -16 44 0 q22 -12 44 0" stroke="' + pal.accent + '" stroke-width="5" fill="none" opacity="0.55"/>';
-    }
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" role="img" aria-label="' + escAttr(cleanLabel(theme, 20) + "的空间场景图") + '">'
+    var deco = variant === "volcano" ? artVolcano(pal, gid)
+      : variant === "library" ? artLibrary(pal, gid)
+      : variant === "tree" ? artTree(pal, gid)
+      : variant === "forest" ? artForest(pal, gid)
+      : variant === "ocean" ? artOcean(pal, gid)
+      : variant === "space" ? artSpace(pal, gid)
+      : artGeneric(pal, gid);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150" preserveAspectRatio="xMidYMid meet" role="img" data-scene-art="' + escAttr(variant) + '" aria-label="' + escAttr(cleanLabel(theme, 20) + "的空间场景图") + '">'
       + '<defs>'
-      + '<linearGradient id="' + gid + 'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.wall + '"/><stop offset="1" stop-color="' + pal.wall2 + '"/></linearGradient>'
-      + '<radialGradient id="' + gid + 'l" cx="0.5" cy="0.1" r="0.9"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity="0.85"/><stop offset="1" stop-color="' + pal.glow + '" stop-opacity="0"/></radialGradient>'
+      + '<linearGradient id="' + gid + 'bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + pal.wall + '"/><stop offset="1" stop-color="' + pal.wall2 + '"/></linearGradient>'
+      + '<radialGradient id="' + gid + 'glow" cx="0.5" cy="0.15" r="0.85"><stop offset="0" stop-color="' + pal.glow + '" stop-opacity="0.5"/><stop offset="1" stop-color="' + pal.glow + '" stop-opacity="0"/></radialGradient>'
+      + '<linearGradient id="' + gid + 'lava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="0.45" stop-color="#ff8a3d"/><stop offset="1" stop-color="#d93a1f"/></linearGradient>'
+      + '<linearGradient id="' + gid + 'cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a7494"/><stop offset="0.55" stop-color="#24445f"/><stop offset="1" stop-color="#122436"/></linearGradient>'
       + '</defs>'
-      + '<rect x="0" y="0" width="360" height="200" fill="url(#' + gid + 'w)"/>'
-      + '<rect x="0" y="132" width="360" height="68" fill="' + pal.floor + '"/>'
-      + '<path d="M0 132 H360" stroke="' + pal.wood + '" stroke-width="2" opacity="0.35"/>'
-      + '<rect x="0" y="0" width="360" height="200" fill="url(#' + gid + 'l)"/>'
-      + '<rect x="286" y="70" width="58" height="96" rx="4" fill="' + pal.wood + '" opacity="0.55"/>'
-      + '<circle cx="294" cy="118" r="2.6" fill="' + pal.glow + '"/>'
-      + '<g opacity="0.95">' + deco + '</g>'
-      + '<rect x="0" y="0" width="360" height="200" fill="none" stroke="' + pal.wood + '" stroke-opacity="0.25" stroke-width="2"/>'
+      + '<g opacity="0.97">' + deco + '</g>'
+      + '<rect x="0" y="0" width="360" height="150" fill="none" stroke="' + pal.wood + '" stroke-opacity="0.25" stroke-width="2"/>'
       + '</svg>';
     return svg;
   }
@@ -29795,13 +30194,21 @@ var EX_STORY_V5 = (function () {
     THEME_PRESETS: THEME_PRESETS,
     DEFAULT_PROP_CHIPS: DEFAULT_PROP_CHIPS,
     DEFAULT_PROP_PRESETS: DEFAULT_PROP_PRESETS,
+    THEME_PROP_CHIPS: THEME_PROP_CHIPS,
+    THEME_PROP_PRESETS: THEME_PROP_PRESETS,
+    themePropGroup: themePropGroup,
+    themePropChips: themePropChips,
+    themePropPresets: themePropPresets,
+    isAlienThemeChip: isAlienThemeChip,
     buildPropHotspots: buildPropHotspots,
+    buildPropTask: buildPropTask,
     appendExtensionProps: appendExtensionProps,
     compactContextForPrompt: compactContextForPrompt,
     evaluateStageProgress: evaluateStageProgress,
     propStatusLabel: propStatusLabel,
     propStats: propStats,
     normPropList: normPropList,
+    sceneVariant: sceneVariant,
     scenePalette: scenePalette,
     sceneCacheKey: sceneCacheKey,
     buildSceneSVG: buildSceneSVG
@@ -29849,7 +30256,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
        （每局最多 1 件/立刻进背包/结束时沉淀 qq.v2.storyGifts/下局默认不勾选手动勾）、离线示例明确标注、
        旧 plan/quest 机制保留为休眠代码。
      ===================================================================== */
-  var EX_STORY_VER = "v5.0";
+  var EX_STORY_VER = "v5.1";
   /* v4 引擎选择：新搭的冒险默认走 v4（决策主线 + 知识参谋 + 导师节奏）；
      "v3" 仅保留给经典剧情回归（window.__explore.storyEngine("v3")），不靠 UI 暴露。 */
   var EX_STORY_ENGINE = "v4";
@@ -29877,11 +30284,18 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     });
     return out;
   }
-  function exStoryBuildProps(count, props, extraClues) {
+  function exStoryBuildProps(count, props, extraClues, theme) {
     const V = exV5Api();
     if (!V) return [];
     const n = Number(count);
-    return V.buildPropHotspots({ stageCount: (n >= 3 && n <= 8) ? n : 4, customProps: props || [], extraClues: extraClues || [] });
+    return V.buildPropHotspots({ stageCount: (n >= 3 && n <= 8) ? n : 4, theme: String(theme || ""), customProps: props || [], extraClues: extraClues || [] });
+  }
+  /* 去掉「别的主题的默认芯片」（如海底火山里的书架/圆桌），孩子手填的自定义项保留 */
+  function exStoryCleanPropsForTheme(props, theme) {
+    const V = exV5Api();
+    const arr = Array.isArray(props) ? props : [];
+    if (!V || typeof V.isAlienThemeChip !== "function") return arr.slice();
+    return arr.filter(function (x) { return !V.isAlienThemeChip(x, theme); });
   }
   function exStoryPropOf(s, id) {
     return ((s && Array.isArray(s.props)) ? s.props : []).find(function (p) { return p && p.id === id; }) || null;
@@ -29918,16 +30332,18 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     if (!s.settingCount) s.settingCount = Math.min(5, Math.max(3, cnt0));
     if (!s.props.length && V && s.phase !== "done") {
       const d = exStoryDraftGet();
+      const thV = (s.build && s.build.theme) || (s.story && s.story.theme) || "";
       const cps = s.build.props && s.build.props.length ? s.build.props : d.props;
       const ecl = s.build.extraClues && s.build.extraClues.length ? s.build.extraClues : d.extraClues;
-      s.props = exStoryBuildProps(s.settingCount, cps, ecl);
+      s.props = exStoryBuildProps(s.settingCount, cps, ecl, thV);
       const priorDone = (s.plan && Array.isArray(s.plan.stages)) ? s.plan.stages.filter(function (x) { return x && x.done; }).length : 0;
       const doneN = Math.max(priorDone, s.done ? s.settingCount : 0);
       s.props.forEach(function (p, i) { if (i < doneN) p.status = "solved"; });
     }
     if (!s.props.length && V && s.phase === "done") {
       const d = exStoryDraftGet();
-      s.props = exStoryBuildProps(s.settingCount, s.build.props && s.build.props.length ? s.build.props : d.props, s.build.extraClues && s.build.extraClues.length ? s.build.extraClues : d.extraClues);
+      const thV2 = (s.build && s.build.theme) || (s.story && s.story.theme) || "";
+      s.props = exStoryBuildProps(s.settingCount, s.build.props && s.build.props.length ? s.build.props : d.props, s.build.extraClues && s.build.extraClues.length ? s.build.extraClues : d.extraClues, thV2);
       s.props.forEach(function (p) { p.status = "solved"; });
     }
     exStoryReconcileActive(s);
@@ -30305,14 +30721,18 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
       const s = cwStore();
       const d = s && s.storyDraft;
       if (d && typeof d === "object") {
+        const dTheme = String(d.theme || "").slice(0, 60);
+        const dPropsRaw = exStoryPropList(d.props, 6);
+        const dProps = exStoryCleanPropsForTheme(dPropsRaw, dTheme);
+        const dClues = exStoryPropList(d.extraClues, 6);
         return {
-          theme: String(d.theme || "").slice(0, 60),
+          theme: dTheme,
           count: [3, 4, 5].indexOf(Number(d.count)) >= 0 ? Number(d.count) : EX_STORY_DEFAULT_COUNT,
           itemHint: String(d.itemHint || "").slice(0, 40),
           giftId: String(d.giftId || "").slice(0, 60),
           mode: ["hybrid", "adventure", "decision"].indexOf(String(d.mode)) >= 0 ? String(d.mode) : "hybrid",
-          props: exStoryPropList(d.props, 6),
-          extraClues: exStoryPropList(d.extraClues, 6)
+          props: dProps,
+          extraClues: dProps.length === dPropsRaw.length ? dClues : []
         };
       }
     } catch (e) {}
@@ -30323,20 +30743,26 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
       const s = cwStore();
       const cur = exStoryDraftGet();
       const nx = Object.assign({}, cur, patchObj || {});
-      nx.theme = String(nx.theme || "").slice(0, 60);
+      const nt = String(nx.theme || "").slice(0, 60);
+      const themeChanged = !!(patchObj && patchObj.theme !== undefined && nt !== String(cur.theme || ""));
+      nx.theme = nt;
       nx.count = [3, 4, 5].indexOf(Number(nx.count)) >= 0 ? Number(nx.count) : EX_STORY_DEFAULT_COUNT;
       nx.itemHint = String(nx.itemHint || "").slice(0, 40);
       nx.giftId = String(nx.giftId || "").slice(0, 60);
       nx.mode = ["hybrid", "adventure", "decision"].indexOf(String(nx.mode)) >= 0 ? String(nx.mode) : "hybrid";
-      nx.props = exStoryPropList((patchObj && patchObj.props !== undefined) ? patchObj.props : cur.props, 6);
-      nx.extraClues = exStoryPropList((patchObj && patchObj.extraClues !== undefined) ? patchObj.extraClues : cur.extraClues, 6);
+      /* 换主题时：去掉上一主题的默认芯片（孩子手填的自定义项保留），上一主题的 AI 线索一并清空 */
+      const rawPropsN = (patchObj && patchObj.props !== undefined) ? patchObj.props : cur.props;
+      nx.props = exStoryPropList(exStoryCleanPropsForTheme(rawPropsN, nt), 6);
+      if (patchObj && patchObj.extraClues !== undefined) nx.extraClues = exStoryPropList(exStoryCleanPropsForTheme(patchObj.extraClues, nt), 6);
+      else if (themeChanged) nx.extraClues = [];
+      else nx.extraClues = exStoryPropList(exStoryCleanPropsForTheme(cur.extraClues, nt), 6);
       s.storyDraft = nx;
       cwWriteStore(s);
       const e = exEnsure();
       if (e && e.case === "story" && e.storySession && (e.storySession.phase || "build") === "build" && !e.storySession.story) {
         e.storySession.build = Object.assign({}, e.storySession.build || {}, { theme: nx.theme, count: nx.count, itemHint: nx.itemHint, mode: nx.mode, props: nx.props.slice(), extraClues: nx.extraClues.slice() });
         e.storySession.settingCount = nx.count;
-        e.storySession.props = exStoryBuildProps(nx.count, nx.props, nx.extraClues);
+        e.storySession.props = exStoryBuildProps(nx.count, nx.props, nx.extraClues, nx.theme);
         exStoryReconcileActive(e.storySession);
         const Vd = exV5Api();
         e.storySession.sceneKey = Vd ? Vd.sceneCacheKey(nx.theme, nx.count, e.storySession.props.slice(0, Math.max(1, nx.count + 1))) : "";
@@ -31444,9 +31870,9 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
         <div class="ex-b-count ex-b-modes">${modeBtns}<input type="hidden" id="exBuildMode" value="${esc(draft.mode)}"></div></div>
       <div class="ex-b-field"><label for="exBuildItems">想带的道具/装备（可选）</label>
         <input type="text" id="exBuildItems" maxlength="40" placeholder="例如：潜水灯、绳子、放大镜" value="${esc(draft.itemHint)}"></div>
-      <div class="ex-b-field ex-b-props"><label>场景里的道具 / 线索标签池<small>（点选候选芯片，或自己添加；会变成场景图上的可点热区，数量不少于关卡数）</small></label>
+      <div class="ex-b-field ex-b-props"><label>场景里的道具 / 线索标签池<small>（按主题给候选：气泡/火山口… 或 书架/圆桌…；会变成场景图上的可点热区，数量不少于关卡数）</small></label>
         <div id="exV5PropPool" data-ex-v5-pool>${exV5PropPoolHTML(draft)}</div>
-        <p class="ex-b-gift-note">「AI 补线索」只在你点按钮时请求 1 次（走本机已配置的模型通道）；平时不调用、不额外烧 Token。不选也有一组默认道具。</p>
+        <p class="ex-b-gift-note">换主题会自动换成该主题的默认道具（自己手填的保留）。「AI 补线索」只在点按钮时请求 1 次（走本机已配置的模型通道）；平时不调用、不额外烧 Token。不选也有一组与主题匹配的默认道具。</p>
       </div>
       ${giftHTML}
       <div class="ex-b-acts"><button type="button" class="ex-b-go" data-ex-build>开启这一趟冒险</button></div>
@@ -31454,7 +31880,8 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
   }
   function exV5PropPoolHTML(draft) {
     const V = exV5Api();
-    const chips = (V && V.DEFAULT_PROP_CHIPS) ? V.DEFAULT_PROP_CHIPS.slice() : ["书架", "圆桌", "通道", "标签牌", "窗边光线"];
+    const themeName = exStoryClean((draft && draft.theme) || "", 24);
+    const chips = (V && typeof V.themePropChips === "function") ? V.themePropChips(themeName) : ((V && V.DEFAULT_PROP_CHIPS) ? V.DEFAULT_PROP_CHIPS.slice() : ["书架", "圆桌", "通道", "标签牌", "窗边光线"]);
     const sel = Array.isArray(draft.props) ? draft.props.slice() : [];
     const clues = Array.isArray(draft.extraClues) ? draft.extraClues.slice() : [];
     const chipHTML = chips.map(function (c) {
@@ -31469,10 +31896,14 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     const clueHTML = clues.map(function (c) {
       return `<span class="ex-b-tag is-ai" data-ex-clue-tag="${esc(c)}">AI线索·${esc(c)}<button type="button" data-ex-clue-del="${esc(c)}" aria-label="移除${esc(c)}">×</button></span>`;
     }).join("");
-    const tagsHTML = (listHTML + clueHTML) || `<span class="ex-b-tags-none">还没选自定义标签；不选就用默认的 书架 / 圆桌 / 通道 / 线索</span>`;
-    return `<div class="ex-b-chips" data-ex-props-chips>${chipHTML}</div>
+    const noneText = themeName
+      ? `当前主题「${esc(themeName)}」的默认道具：${esc(chips.slice(0, 3).join(" / "))}…（换主题会自动换成该主题的默认道具，自己手填的保留）`
+      : `还没定主题：不选就按你写的主题给一组默认道具；也可以先点上面的快捷预设`;
+    const phText = themeName ? `自己加一个「${themeName}」里的道具/线索` : "自己加一个，如：旧铁盒、窗台、半截粉笔";
+    const tagsHTML = (listHTML + clueHTML) || `<span class="ex-b-tags-none">${noneText}</span>`;
+    return `<div class="ex-b-chips" data-ex-props-chips data-chips-theme="${esc(themeName)}">${chipHTML}</div>
       <div class="ex-b-tags" data-ex-prop-tags>${tagsHTML}</div>
-      <div class="ex-b-prop-add"><input type="text" id="exBuildPropInput" maxlength="12" placeholder="自己加一个，如：旧铁盒、窗台、半截粉笔" autocomplete="off"><button type="button" data-ex-prop-add>加入</button><button type="button" class="ex-b-ai${EX_V5_AI_BUSY ? " is-busy" : ""}" data-ex-ai-clues${EX_V5_AI_BUSY ? " disabled" : ""}>${EX_V5_AI_BUSY ? "AI 补线索中…" : "✨ AI 补线索"}</button></div>`;
+      <div class="ex-b-prop-add"><input type="text" id="exBuildPropInput" maxlength="12" placeholder="${esc(phText)}" autocomplete="off"><button type="button" data-ex-prop-add>加入</button><button type="button" class="ex-b-ai${EX_V5_AI_BUSY ? " is-busy" : ""}" data-ex-ai-clues${EX_V5_AI_BUSY ? " disabled" : ""}>${EX_V5_AI_BUSY ? "AI 补线索中…" : "✨ AI 补线索"}</button></div>`;
   }
   function exV5RefreshBuilderPool() {
     const host = document.getElementById("exV5PropPool");
@@ -31492,6 +31923,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
       all[i].setAttribute("aria-pressed", on ? "true" : "false");
       all[i].textContent = (on ? "✓ " : "") + label;
     }
+    exV5RefreshBuilderPool();
     return true;
   }
   function exStoryPropChipPick(label) {
@@ -31667,7 +32099,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     };
     exEnsure();
     const s5n = FS.explore.storySession;
-    s5n.props = exStoryBuildProps(s5n.settingCount, s5n.build.props, s5n.build.extraClues);
+    s5n.props = exStoryBuildProps(s5n.settingCount, s5n.build.props, s5n.build.extraClues, theme || "");
     s5n.activePropId = "";
     exStoryReconcileActive(s5n);
     const V5n = exV5Api();
@@ -31820,7 +32252,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     s.settingCount = stCntR;
     s.extensionRound = 0; s.extRoundStart = 0;
     s.build = Object.assign({}, s.build, { count: stCntR, props: exStoryPropList(d5r.props, 6), extraClues: exStoryPropList(d5r.extraClues, 6) });
-    s.props = exStoryBuildProps(stCntR, d5r.props, d5r.extraClues);
+    s.props = exStoryBuildProps(stCntR, d5r.props, d5r.extraClues, (s.build && s.build.theme) || "");
     s.activePropId = "";
     exStoryReconcileActive(s);
     const V5r = exV5Api();
@@ -32531,7 +32963,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
           return `<span class="ex-plan-st${cls}">${i + 1}. ${esc(st.name)}</span>`;
         }).join("")}</div>
       </div>`;
-    return `<div class="ex-card ex-story-play">
+    return `<div class="ex-card ex-story-play${isV5Card ? " ex-story-v5" : ""}">
       ${offHTML}
       <div class="ex-story-bar"><span class="ex-story-prog" title="${esc(objTip)}">已聊 ${Number(s.round) || 0} 轮 · 阶段 ${stIdx + 1}/${plan.stages.length} · 目标 ${oStatP.done}/${oStatP.total} · ${esc(cur.scene || s.scene || "")}</span></div>
       <div class="ex-goal">这一趟要去的地方：${esc(themeTxt)}</div>
@@ -32552,6 +32984,10 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
   function exV5PropStatusText(st) { return st === "solved" ? "已完成" : (st === "active" ? "当前" : "未探"); }
   function exV5ChatHTML(s) {
     const log = Array.isArray(s.chatLog) ? s.chatLog : [];
+    const actC = ((s && Array.isArray(s.props)) ? s.props : []).find(function (p) { return p && p.id === s.activePropId && p.status !== "solved"; }) || null;
+    const focusMk = actC
+      ? `<div class="ex-chat-focus" data-ex-chat-focus data-focus-prop="${esc(actC.id || "")}"><span>当前焦点道具</span><b>「${esc(actC.label || "")}」</b> · 题目卡已展开，点上面的方向或直接在这里说</div>`
+      : "";
     const rows = log.slice(-24).map(function (t) {
       if (!t) return "";
       if (t.role === "user") {
@@ -32566,9 +33002,37 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     }).join("");
     if (!rows) {
       const rr = (s.current && s.current.reply) || "";
-      return `<div class="ex-chat" data-ex-v5-chat tabindex="0" role="log" aria-live="polite" aria-label="这一趟的对话（可上下滑动）" style="overflow-y:auto"><div class="ex-bub is-host" data-ex-bub="host"><span class="ex-bub-tag">布谷老师和尼克</span><p>${esc(rr)}</p></div></div>`;
+      return `<div class="ex-chat" data-ex-v5-chat tabindex="0" role="log" aria-live="polite" aria-label="这一趟的对话（可上下滑动）" style="overflow-y:auto"><div class="ex-bub is-host" data-ex-bub="host"><span class="ex-bub-tag">布谷老师和尼克</span><p>${esc(rr)}</p></div>${focusMk}</div>`;
     }
-    return `<div class="ex-chat" data-ex-v5-chat tabindex="0" role="log" aria-live="polite" aria-label="这一趟的对话（可上下滑动）" style="overflow-y:auto">${rows}</div>`;
+    return `<div class="ex-chat" data-ex-v5-chat tabindex="0" role="log" aria-live="polite" aria-label="这一趟的对话（可上下滑动）" style="overflow-y:auto">${rows}${focusMk}</div>`;
+  }
+  /* 当前道具的关卡任务卡数据（题目/卡点/3 个方向）：由当前聚焦道具 + 当前阶段派生，点热区即时更新、不请求模型 */
+  function exV5TaskInfo(s) {
+    const V = exV5Api();
+    if (!V || typeof V.buildPropTask !== "function") return null;
+    const arr = Array.isArray(s && s.props) ? s.props : [];
+    const act = arr.find(function (p) { return p && p.id === s.activePropId; }) || arr.find(function (p) { return p && p.status === "active"; }) || null;
+    if (!act) return null;
+    const plan = (typeof exLivePlanOf === "function") ? exLivePlanOf(s) : null;
+    const stIdx = (typeof exLiveStageIdx === "function") ? exLiveStageIdx(s, plan) : 0;
+    const stage = (plan && Array.isArray(plan.stages) && plan.stages[stIdx]) ? plan.stages[stIdx] : null;
+    const theme = (s.build && s.build.theme) || (s.story && s.story.theme) || "";
+    const task = V.buildPropTask(theme, act, stage ? { name: stage.name || "", snag: stage.snag || "", aim: stage.aim || "" } : null);
+    return { act: act, task: task, stageNo: stIdx + 1, stageTotal: (plan && Array.isArray(plan.stages)) ? plan.stages.length : 0 };
+  }
+  function exV5TaskHTML(s) {
+    const info = exV5TaskInfo(s);
+    if (!info) return "";
+    const p = info.act, t = info.task;
+    const dirs = (t.dirs || []).map(function (d, i) {
+      return `<button type="button" class="ex-task-dir" data-ex-v5-dir="${i}"${EX_BUSY ? " disabled" : ""}>${esc(d)}</button>`;
+    }).join("");
+    return `<section class="ex-task" data-ex-v5-task data-task-prop="${esc(p.id || "")}" data-task-label="${esc(t.label || "")}" aria-label="当前道具题目卡">
+        <div class="ex-task-head"><span class="ex-task-badge">道具题目卡${info.stageTotal ? " · 第 " + info.stageNo + "/" + info.stageTotal + " 关" : ""}</span><span class="ex-task-focus" data-ex-focus-prop>当前聚焦：<b>${esc(t.label || "")}</b>（${exV5PropStatusText(p.status)}）</span></div>
+        <p class="ex-task-q" data-ex-task-question><b>题目</b>${esc(t.question || "")}</p>
+        <p class="ex-task-snag" data-ex-task-snag><b>卡点</b>${esc(t.snag || "")}</p>
+        <div class="ex-task-dirs" data-ex-task-dirs><span class="ex-task-dirs-lb">可选方向（点一下直接发给布谷老师）：</span><div class="ex-task-dir-list">${dirs}<button type="button" class="ex-task-write" data-ex-v5-write>✍️ 自己写</button></div></div>
+      </section>`;
   }
   function exV5SceneHTML(s) {
     const V = exV5Api();
@@ -32583,19 +33047,19 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
       const isAct = !!(act && p.id === act.id);
       return `<button type="button" class="ex-hot is-${esc(p.status || "idle")}${isAct ? " is-active" : ""}" data-ex-prop="${esc(p.id)}" style="left:${Number(p.x) || 50}%;top:${Number(p.y) || 50}%" aria-pressed="${isAct ? "true" : "false"}" title="${esc(p.clue || p.label || "")}"><b>${esc(p.label || "")}</b><em>${exV5PropStatusText(p.status)}</em></button>`;
     }).join("");
-    return `<div class="ex-scene" data-ex-v5-scene data-scene-key="${esc(sc.key || s.sceneKey || "")}" data-scene-cached="${sc.reused ? 1 : 0}">
+    return `<div class="ex-scene" data-ex-v5-scene data-scene-key="${esc(sc.key || s.sceneKey || "")}" data-scene-cached="${sc.reused ? 1 : 0}" data-scene-art="${esc(sc.svg && (sc.svg.match(/data-scene-art="([^"]+)"/) || [])[1] || "")}">
         <div class="ex-scene-map">${sc.svg || ""}</div>
         <div class="ex-hotspots">${hot}</div>
       </div>
-      <div class="ex-prop-legend"><span>主题：${esc(themeTxt)}</span><span>道具热区 ${props.length} 个：已完成 ${stat.solved} · 当前 ${stat.active} · 未探 ${stat.idle}</span><span>点一个道具就聚焦到它上面；同一主题+配置只画一次，续关不重画</span></div>
-      ${act ? `<div class="ex-focus-prop" data-ex-focus-prop>当前聚焦：<b>${esc(act.label || "")}</b>${act.clue ? "——" + esc(act.clue) : ""}（${exV5PropStatusText(act.status)}）</div>` : ""}`;
+      <div class="ex-prop-legend"><span>主题：${esc(themeTxt)}</span><span>道具热区 ${props.length} 个：已完成 ${stat.solved} · 当前 ${stat.active} · 未探 ${stat.idle}</span><span>点一个道具就展开它的题目卡；同一主题+配置只画一次，续关不重画</span></div>
+      ${act ? exV5TaskHTML(s) : `<div class="ex-focus-prop" data-ex-focus-prop>当前聚焦：道具都查完啦——点下面的选项或自己写下办法。</div>`}`;
   }
   function exV5Progress(s) {
     const V = exV5Api();
     if (!V) return { solvedCount: 0, totalProps: 0, targetCount: 0, canExtend: false };
     return V.evaluateStageProgress(Array.isArray(s.props) ? s.props : [], Number((s.build && s.build.count) || s.settingCount) || 4);
   }
-  /* 点道具热区：只切当前任务焦点（不请求模型、不扣分）；已完成的道具提示换一个 */
+  /* 点道具热区：立刻切焦点 + 展开该道具的题目卡（题目/卡点/3 个方向/自由写），并把题目卡与对话流滚进视野；不请求模型、不扣分 */
   function exStoryPropPick(id) {
     const e = exEnsure();
     if (!e || e.case !== "story" || EX_BUSY) return false;
@@ -32616,7 +33080,57 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     s.fail = false; s.failWhy = "";
     exStorySync(e); try { fsSave(); } catch (e0) {}
     exPaint();
+    exV5RevealTask();
     return true;
+  }
+  /* 把当前道具题目卡和对话流滚进可视区（不隐藏场景图：空间够就不滚；不够时优先保证题目卡与对话流可见） */
+  function exV5RevealTask() {
+    try {
+      const slot = document.getElementById("exSlot");
+      if (!slot) return;
+      const body0 = slot.closest(".sheet-body") || document.querySelector(".fs-panel .sheet-body");
+      const task = slot.querySelector("[data-ex-v5-task]");
+      const chat = slot.querySelector("[data-ex-v5-chat]");
+      if (chat) chat.scrollTop = chat.scrollHeight;
+      if (!body0 || !task) return;
+      const br = body0.getBoundingClientRect(), tr = task.getBoundingClientRect();
+      const cr = chat ? chat.getBoundingClientRect() : tr;
+      let delta = 0;
+      if (cr.bottom > br.bottom - 2) delta = cr.bottom - br.bottom + 8;
+      if (tr.top - delta < br.top + 2) delta = tr.top - br.top - 2;
+      if (tr.top < br.top + 2 && delta === 0) delta = tr.top - br.top - 2;
+      if (delta) body0.scrollTop += delta;
+    } catch (e0) {}
+  }
+  /* 题目卡的方向按钮：直接把该方向当成孩子这一轮的话发出去（走同一条 exStoryRun，带当前道具标注） */
+  function exStoryV5DirPick(idx) {
+    const e = exEnsure();
+    if (!e || e.case !== "story") return false;
+    if (EX_BUSY || FS_BUSY) {
+      if (typeof toast === "function") toast("上一句还在等 AI 回应，稍等一下再点。");
+      return false;
+    }
+    const s = exStorySess(e);
+    if (!exV5On(s) || !s.story || s.phase !== "play" || s.done) return false;
+    const info = exV5TaskInfo(s);
+    const txt = info && info.task && info.task.dirs ? info.task.dirs[Number(idx)] : "";
+    if (!txt) return false;
+    exStoryMicStop();
+    exStoryMicClearNote();
+    s.draft = ""; exStorySync(e);
+    exStoryRun(txt, false, "propdir");
+    return true;
+  }
+  /* 题目卡里的「自己写」：把焦点送回输入框（不代写、不自动发送） */
+  function exStoryV5Write() {
+    const box = document.getElementById("fsInput");
+    if (box && !box.disabled) {
+      try { box.scrollIntoView({ block: "nearest" }); } catch (e0) {}
+      try { box.focus(); } catch (e1) {}
+      return true;
+    }
+    if (typeof toast === "function") toast("等这一轮接上，再写你的想法。");
+    return false;
   }
   /* 续关（Endless Extension）：同场景追加 1~2 个新道具/突发条件，场景图不重画、旧线索保留、不请求模型 */
   function exStoryExtend() {
@@ -32664,6 +33178,7 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     s.current = { reply: intro, scene: s.scene || "", propId: s.activePropId, propLabel: "", choices: [], clue: null, fact: null, done: false, extend: true, isOpening: false, settle: null };
     exStorySync(e); try { fsSave(); } catch (e0) {}
     exPaint();
+    exV5RevealTask();
     try { cwApiLog("v5_extend", 0, true, "续关第 " + nextRound + " 次：新增 " + newOnes.length + " 个道具（同场景不重画，不请求模型）"); } catch (eL) {}
     if (typeof toast === "function") toast("续关啦：同一张场景里多了 " + newOnes.length + " 个新变化，接着推演吧。");
     return true;
@@ -32769,7 +33284,13 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     if (ct) patch.count = ct.value;
     if (it) patch.itemHint = it.value;
     if (EX_STORY_FORM_T) clearTimeout(EX_STORY_FORM_T);
-    EX_STORY_FORM_T = setTimeout(function () { EX_STORY_FORM_T = null; try { exStoryDraftSet(patch); } catch (e) {} }, 250);
+    EX_STORY_FORM_T = setTimeout(function () {
+      EX_STORY_FORM_T = null;
+      try {
+        exStoryDraftSet(patch);
+        if (document.getElementById("exV5PropPool")) exV5RefreshBuilderPool();
+      } catch (e) {}
+    }, 250);
   }
 
   /* ---------- 事件：搭建表单 / 实时剧场按钮 / 百宝箱 / 离线示例 ---------- */
@@ -32789,6 +33310,9 @@ try { if (typeof window !== "undefined") window.EX_STORY_V5 = EX_STORY_V5; } cat
     const hotBtn = t.closest("[data-ex-prop]");
     if (hotBtn && exStoryOn()) { ev.preventDefault(); exStoryPropPick(hotBtn.getAttribute("data-ex-prop") || ""); return; }
     if (t.closest("[data-ex-story-extend]") && exStoryOn()) { ev.preventDefault(); exStoryExtend(); return; }
+    const dirBtn = t.closest("[data-ex-v5-dir]");
+    if (dirBtn && exStoryOn()) { ev.preventDefault(); exStoryV5DirPick(dirBtn.getAttribute("data-ex-v5-dir") || ""); return; }
+    if (t.closest("[data-ex-v5-write]") && exStoryOn()) { ev.preventDefault(); exStoryV5Write(); return; }
     const optBtn = t.closest("[data-ex-opt]");
     if (optBtn && exStoryOn()) { ev.preventDefault(); exStoryOptionPick(optBtn.getAttribute("data-ex-opt")); return; }
     const cntBtn = t.closest("[data-ex-story-count]");
@@ -33657,7 +34181,7 @@ ${scope}
     storyV4GrowthCard: (st) => EX_V4.buildGrowthCard(st),
     storyV4Preview: (st) => { try { const d = EX_V4.buildStoryV4Directive(Object.assign({}, st || {})); return JSON.parse(JSON.stringify({ version: d.version, mode: d.mode, axis: d.axis, axisLabel: d.axisLabel, consult: d.consult, offerChoices: d.offerChoices, snagCue: d.snagCue || "", snagAvoid: d.snagAvoid || [], turnBrief: d.turnBrief, systemRules: d.systemRules })); } catch (e) { return null; } },
     storyV5: EX_STORY_V5,
-    storyV5Scene: (opts) => { try { const o = opts || {}; const cnt = Number(o.count) || 4; const props = EX_STORY_V5.buildPropHotspots({ stageCount: cnt, customProps: o.props || [], extraClues: o.clues || [] }); const key = EX_STORY_V5.sceneCacheKey(o.theme || "", cnt, props); const svg = EX_STORY_V5.buildSceneSVG(o.theme || "", { count: cnt, key: key, props: props }); const ext = o.extend ? EX_STORY_V5.appendExtensionProps(props, o.extend, o.aiClues || []) : null; return JSON.parse(JSON.stringify({ version: EX_STORY_V5.VERSION, key: key, svg: svg, props: props, extended: ext, compact: EX_STORY_V5.compactContextForPrompt(o.messages || [], props[0] || null, o.maxTurns || 4), progress: EX_STORY_V5.evaluateStageProgress(props, cnt), palette: EX_STORY_V5.scenePalette(o.theme || "") })); } catch (e) { return null; } }
+    storyV5Scene: (opts) => { try { const o = opts || {}; const cnt = Number(o.count) || 4; const props = EX_STORY_V5.buildPropHotspots({ stageCount: cnt, theme: o.theme || "", customProps: o.props || [], extraClues: o.clues || [] }); const key = EX_STORY_V5.sceneCacheKey(o.theme || "", cnt, props); const svg = EX_STORY_V5.buildSceneSVG(o.theme || "", { count: cnt, key: key, props: props }); const ext = o.extend ? EX_STORY_V5.appendExtensionProps(props, o.extend, o.aiClues || []) : null; return JSON.parse(JSON.stringify({ version: EX_STORY_V5.VERSION, key: key, svg: svg, props: props, extended: ext, compact: EX_STORY_V5.compactContextForPrompt(o.messages || [], props[0] || null, o.maxTurns || 4), progress: EX_STORY_V5.evaluateStageProgress(props, cnt), palette: EX_STORY_V5.scenePalette(o.theme || ""), variant: EX_STORY_V5.sceneVariant(o.theme || ""), chips: EX_STORY_V5.themePropChips(o.theme || ""), task: EX_STORY_V5.buildPropTask(o.theme || "", props[0] || null, null) })); } catch (e) { return null; } }
   };
   function fsSystem() {
     if (!FS) return FS_BASE_RULES;
